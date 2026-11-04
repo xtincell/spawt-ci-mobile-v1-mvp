@@ -1,0 +1,7 @@
+node_modules
+.env*
+scripts
+src
+public
+docs
+package*.json

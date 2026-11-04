@@ -1,0 +1,26 @@
+services:
+  web:
+    image: spawt-pro:${SPAWT_PRO_RELEASE:?set release}
+    container_name: spawt-pro
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /var/run]
+    mem_limit: 128m
+    cpus: 0.5
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    networks: [coolify]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: coolify
+      traefik.http.routers.spawt-pro-http.rule: Host(`pro.spawt.online`)
+      traefik.http.routers.spawt-pro-http.entrypoints: http
+      traefik.http.routers.spawt-pro-http.middlewares: redirect-to-https@docker
+      traefik.http.routers.spawt-pro-https.rule: Host(`pro.spawt.online`)
+      traefik.http.routers.spawt-pro-https.entrypoints: https
+      traefik.http.routers.spawt-pro-https.tls: 'true'
+      traefik.http.routers.spawt-pro-https.tls.certresolver: letsencrypt
+      traefik.http.services.spawt-pro.loadbalancer.server.port: '8080'
+networks:
+  coolify:
+    external: true

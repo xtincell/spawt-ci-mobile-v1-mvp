@@ -1,0 +1,35 @@
+{
+  "tool": "image_gen",
+  "date": "2026-11-04",
+  "status": "Lieu, plats, services et personnes fictifs. Images générées.",
+  "images": [
+    {
+      "id": "jardin-lieu",
+      "prompt": "Photographie éditoriale culinaire réaliste, haut de gamme et chaleureuse pour Le Jardin, un restaurant FICTIF à Abidjan Zone 4. Identité cohérente : jardin tropical luxuriant, bois brun, vert forêt, lin écru, laiton discret, céramique artisanale, lumière naturelle ivoirienne. Format paysage 3:2, photo pleine image sans bordure, sans collage, sans texte, sans logo, sans filigrane. Aucun client réel ou personne connue. Belle exposition, couleurs naturelles, pas de rendu 3D. Vue accueillante de la salle ouverte sur une terrasse-jardin tropicale : grandes plantes, tables en bois dressées avec lin écru, chaises en rotin, bar vert forêt, fin d'après-midi, photographe d'architecture à hauteur humaine. Le lieu est beau mais crédible pour Abidjan, pas un resort démesuré."
+    },
+    {
+      "id": "jardin-terrasse",
+      "prompt": "Photographie éditoriale culinaire réaliste, haut de gamme et chaleureuse pour Le Jardin, un restaurant FICTIF à Abidjan Zone 4. Identité cohérente : jardin tropical luxuriant, bois brun, vert forêt, lin écru, laiton discret, céramique artisanale, lumière naturelle ivoirienne. Format paysage 3:2, photo pleine image sans bordure, sans collage, sans texte, sans logo, sans filigrane. Aucun client réel ou personne connue. Belle exposition, couleurs naturelles, pas de rendu 3D. Autre vue du même restaurant, terrasse végétale intime de jour avec pergola en bois, ombres de palmes, tables pour deux et pour un brunch entre amis, quelques coussins moutarde. Composition vivante, une serveuse ivoirienne en tablier vert forêt au fond, visages non centraux."
+    },
+    {
+      "id": "jardin-service",
+      "prompt": "Photographie éditoriale culinaire réaliste, haut de gamme et chaleureuse pour Le Jardin, un restaurant FICTIF à Abidjan Zone 4. Identité cohérente : jardin tropical luxuriant, bois brun, vert forêt, lin écru, laiton discret, céramique artisanale, lumière naturelle ivoirienne. Format paysage 3:2, photo pleine image sans bordure, sans collage, sans texte, sans logo, sans filigrane. Aucun client réel ou personne connue. Belle exposition, couleurs naturelles, pas de rendu 3D. Dans le même restaurant, une serveuse ivoirienne et un chef ivoirien, adultes, sont attentifs à une table de deux clientes noires africaines. La serveuse en tablier vert forêt présente une assiette de poisson grillé avec gestes naturels. Photo documentaire de service attentionné, pas une photo de stock posée, diversité des visages originaux, plan moyen incluant lieu et plats."
+    },
+    {
+      "id": "jardin-burrata",
+      "prompt": "Photographie éditoriale culinaire réaliste, haut de gamme et chaleureuse pour Le Jardin, un restaurant FICTIF à Abidjan Zone 4. Identité cohérente : jardin tropical luxuriant, bois brun, vert forêt, lin écru, laiton discret, céramique artisanale, lumière naturelle ivoirienne. Format paysage 3:2, photo pleine image sans bordure, sans collage, sans texte, sans logo, sans filigrane. Aucun client réel ou personne connue. Belle exposition, couleurs naturelles, pas de rendu 3D. Gros plan appétissant sur une burrata crémeuse, tomates de saison rouges et jaunes, basilic frais, huile d'olive, pain grillé, assiette artisanale écrue sur table bois du restaurant. Cadre complet de l'assiette, angle trois-quarts, arrière-plan végétal très flou."
+    },
+    {
+      "id": "jardin-poisson",
+      "prompt": "Photographie éditoriale culinaire réaliste, haut de gamme et chaleureuse pour Le Jardin, un restaurant FICTIF à Abidjan Zone 4. Identité cohérente : jardin tropical luxuriant, bois brun, vert forêt, lin écru, laiton discret, céramique artisanale, lumière naturelle ivoirienne. Format paysage 3:2, photo pleine image sans bordure, sans collage, sans texte, sans logo, sans filigrane. Aucun client réel ou personne connue. Belle exposition, couleurs naturelles, pas de rendu 3D. Gros plan appétissant sur un filet de poisson grillé doré avec attiéké, légumes de saison grillés et sauce verte servie à part. Dressage généreux et élégant sur grande assiette artisanale écrue, citron vert, table bois et lin du même restaurant, angle trois-quarts. L'attiéké doit bien ressembler à de la semoule de manioc ivoirienne."
+    },
+    {
+      "id": "jardin-poulet",
+      "prompt": "Photographie éditoriale culinaire réaliste, haut de gamme et chaleureuse pour Le Jardin, un restaurant FICTIF à Abidjan Zone 4. Identité cohérente : jardin tropical luxuriant, bois brun, vert forêt, lin écru, laiton discret, céramique artisanale, lumière naturelle ivoirienne. Format paysage 3:2, photo pleine image sans bordure, sans collage, sans texte, sans logo, sans filigrane. Aucun client réel ou personne connue. Belle exposition, couleurs naturelles, pas de rendu 3D. Gros plan appétissant sur un beau poulet braisé ivoirien, peau dorée épicée, alloco et attiéké accompagnés de légumes frais, petite sauce à part. Grande assiette artisanale écrue, portions généreuses, bois et lin écru, lumière naturelle douce, angle trois-quarts sans découper l'assiette."
+    },
+    {
+      "id": "jardin-dessert",
+      "prompt": "Photographie éditoriale culinaire réaliste, haut de gamme et chaleureuse pour Le Jardin, un restaurant FICTIF à Abidjan Zone 4. Identité cohérente : jardin tropical luxuriant, bois brun, vert forêt, lin écru, laiton discret, céramique artisanale, lumière naturelle ivoirienne. Format paysage 3:2, photo pleine image sans bordure, sans collage, sans texte, sans logo, sans filigrane. Aucun client réel ou personne connue. Belle exposition, couleurs naturelles, pas de rendu 3D. Gros plan appétissant d'un dessert maison mangue et noix de coco : mousse coco légère, cubes de mangue fraîche, crumble doré et fine feuille de menthe, petite assiette artisanale écrue sur bois, rappel de végétation en bokeh, même style du restaurant, angle trois-quarts, pas de pâtisserie extravagante."
+    }
+  ]
+}
