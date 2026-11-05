@@ -33,7 +33,7 @@ test("current actions and published future programs drive the recommendations", 
   assert.equal(s.weakest.key, "service");
   assert.equal(s.attention.length, 2);
   assert.equal(s.actions.length, 2);
-  assert.notEqual(s.priority.id, "a1");
+  assert.equal(s.priority, undefined, "A cuisine action must not be presented as a fix for service");
   assert.equal(s.upcoming[0].id, "p3");
   assert.ok(s.profiles.some((p) => p.id === "awa"));
 });

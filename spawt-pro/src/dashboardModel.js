@@ -33,7 +33,7 @@ export function dashboardSnapshot(data, period = 30) {
   const weakest = [...ratings].filter((r) => r.value !== null).sort((a, b) => a.value - b.value)[0];
   const attention = weakest && weakest.value < 4 ? reviews.filter((r) => r[weakest.key] <= 3).sort((a, b) => b.date.localeCompare(a.date)) : [];
   const actions = data.actions.filter((a) => a.status !== "Terminé").sort((a, b) => a.date.localeCompare(b.date));
-  const priority = actions.find((a) => a.category === weakest?.label) || actions[0];
+  const priority = attention.length ? actions.find((a) => a.category === weakest?.label) : actions[0];
   const upcoming = data.programs.filter((p) => p.status === "Publié" && p.date >= through).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const tastes = Object.entries(reviews.reduce((counts, r) => {
     for (const taste of new Set(r.tastes)) counts[taste] = (counts[taste] || 0) + 1;
