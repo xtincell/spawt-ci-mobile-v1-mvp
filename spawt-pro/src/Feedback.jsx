@@ -83,6 +83,7 @@ export function ProfilePeek({ person, place, onOpen }) {
   );
 }
 export default function Feedback({
+  initialTab = "summary",
   rows,
   allReviews,
   visibleReviews,
@@ -99,7 +100,7 @@ export default function Feedback({
   onAction,
   onPlan,
 }) {
-  const [tab, setTab] = useState("summary"),
+  const [tab, setTab] = useState(initialTab),
     [peopleFilter, setPeopleFilter] = useState("relevant");
   const themes = Object.entries(
     rows.reduce((o, r) => ((o[r.theme] = (o[r.theme] || 0) + 1), o), {}),

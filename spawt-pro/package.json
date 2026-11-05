@@ -1,14 +1,15 @@
 {
   "name": "spawt-pro",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5180 --strictPort",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5180 --strictPort",
-    "test": "node --test src/model.test.js",
-    "test:ui": "node scripts/qa-connected.mjs"
+    "test": "node --test src/*.test.js",
+    "test:ui": "node scripts/qa-connected.mjs",
+    "test:dashboard": "node scripts/qa-dashboard.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.0",

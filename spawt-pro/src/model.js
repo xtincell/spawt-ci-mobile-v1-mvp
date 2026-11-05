@@ -1,3 +1,4 @@
+import { demoActivity } from "./demoActivity.js";
 export const STORAGE_KEY = "spawt-pro-demo-v1";
 export const DEMO_TODAY = "2026-11-04";
 export const emptyProgram = {
@@ -11,6 +12,7 @@ export const emptyProgram = {
   image: "jardin-lieu",
 };
 export const seed = {
+  activity: structuredClone(demoActivity),
   place: {
     name: "Le Jardin",
     category: "Cuisine de saison & terrasse",

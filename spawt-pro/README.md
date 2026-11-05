@@ -20,7 +20,11 @@ npm run preview
 
 `npm run test:ui` teste les parcours en ligne dans Chrome via Playwright. Une entrée masquée demande un objet JSON avec les champs `email` et `password`; ces identifiants ne sont pas conservés. Chrome doit être installé. `SPAWT_PRO_URL`, `SPAWT_PRO_QA_DIR` et `SPAWT_PRO_BROWSER` permettent de choisir l’URL, le dossier des preuves et le canal de navigateur.
 
-## Les quatre parcours
+`npm run test:dashboard` vérifie l’accueil, les périodes, le survol du graphique, les liens vers les éditeurs, les profils et la synthèse, puis le rendu mobile. Par défaut, il utilise le serveur local ; définir `SPAWT_PRO_URL=https://pro.spawt.online` pour une recette authentifiée en lecture seule, avec la même saisie masquée.
+
+## Les cinq rubriques
+
+- **Dashboard** : accueil par défaut, spawts et personnes distinctes, proportion de visiteurs de retour, graphique quotidien sur 7/30 jours, expérience cuisine/cadre/service, goûts des auteurs, amélioration prioritaire et prochain programme. Chaque bloc ouvre la rubrique ou l’éditeur correspondant. La fiche reste accessible dans le menu et depuis la préparation de sortie.
 
 - **Ma fiche** : coordonnées, goûts du lieu, photo locale, horaires, création / modification / retrait de plats et aperçu côté foodie.
 - **Programmes & promos** : création, modification, duplication, brouillon, publication de démonstration, pause, archive et calendrier filtrable.
@@ -41,6 +45,8 @@ Le Jardin, les personnes, leurs visites, réputations, badges, tarifs et program
 - Sans configuration Supabase en développement, le mode local reste disponible avec stockage sur cet appareil.
 
 Le contexte d’authentification est propre à SPAWT Pro. Une déconnexion locale à cette session évite de déconnecter le compte des autres applications SPAWT.
+
+Le dashboard s’appuie sur des événements de spawt fictifs conservés dans `data.activity`, et sur les retours, actions et programmes de cet espace. Le script `node scripts/seed-dashboard.mjs <version-lue>` produit l’ajout SQL initial, uniquement pour le Jardin fictif existant et uniquement si cette version n’a pas changé et que l’activité est encore absente. Les décisions de conception et définitions des indicateurs sont dans [docs/dashboard.md](docs/dashboard.md).
 
 ## Déploiement
 

@@ -16,6 +16,7 @@ import {
   Eye,
   Flower2,
   Leaf,
+  LayoutDashboard,
   Menu as MenuIcon,
   MessageCircle,
   Pencil,
@@ -50,14 +51,17 @@ import {
 } from "./model.js";
 
 import Feedback, { Reputation } from "./Feedback.jsx";
+import Dashboard from "./Dashboard.jsx";
 
 const titles = {
+  dashboard: "Dashboard",
   feedback: "Retour des spawters",
   place: "Ma fiche",
   programs: "Programmes & promos",
   actions: "Améliorer l’expérience",
 };
 const nav = [
+  ["dashboard", LayoutDashboard],
   ["place", Store],
   ["programs", CalendarDays],
   ["feedback", MessageCircle],
@@ -182,13 +186,14 @@ export default function App({
   const reviews = data.reviews || demoReviews;
   const readyToPersist = useRef(false);
   const [page, setPage] = useState(() =>
-    location.hash.slice(1) in titles ? location.hash.slice(1) : "feedback",
+    location.hash.slice(1) in titles ? location.hash.slice(1) : "dashboard",
   );
   const [mobileNav, setMobileNav] = useState(false),
     [modal, setModal] = useState(null),
     [toast, setToast] = useState(null),
     [storageError, setStorageError] = useState(false);
   const [query, setQuery] = useState(""),
+    [feedbackTab, setFeedbackTab] = useState("summary"),
     [filter, setFilter] = useState("all"),
     [sort, setSort] = useState("recent"),
     [period, setPeriod] = useState("30");
@@ -440,8 +445,8 @@ export default function App({
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <a
           className="brand"
-          href="#feedback"
-          aria-label="SPAWT Pro, retour des spawters"
+          href="#dashboard"
+          aria-label="SPAWT Pro, dashboard"
         >
           <span className="brand-cat">
             <Sparkles size={23} />
@@ -466,7 +471,7 @@ export default function App({
               key={key}
               className={`nav-item ${page === key ? "active" : ""}`}
               aria-current={page === key ? "page" : undefined}
-              onClick={() => setPage(key)}
+              onClick={() => { setFeedbackTab("summary"); setPage(key); }}
             >
               <Icon size={20} />
               <span>{titles[key]}</span>
@@ -566,7 +571,7 @@ export default function App({
           </div>
         )}
         <main id="main-content">
-          <div className="page-heading">
+          {page !== "dashboard" && <div className="page-heading">
             <div>
               <p className="page-intro">
                 {page === "feedback"
@@ -650,10 +655,24 @@ export default function App({
                 </Button>
               )}
             </div>
-          </div>
+          </div>}
+
+          {page === "dashboard" && <Dashboard
+            data={data}
+            onNavigate={setPage}
+            onFeedback={({ tab = "summary", period: selectedPeriod = "30", query: selectedQuery = "" } = {}) => {
+              setFeedbackTab(tab); setPeriod(selectedPeriod); setQuery(selectedQuery); setFilter("all"); setSort("recent"); setPage("feedback");
+            }}
+            onProfile={(review) => open({ type: "profile", review })}
+            onAction={(action) => open({ type: "action", draft: { ...action } })}
+            onPrepareAction={prepareAction}
+            onProgram={(program) => open({ type: "program", draft: { ...program } })}
+            onCreateProgram={() => open({ type: "program", draft: { ...emptyProgram } })}
+          />}
 
           {page === "feedback" && (
             <Feedback
+              initialTab={feedbackTab}
               rows={periodRows}
               allReviews={reviews}
               visibleReviews={visibleReviews}

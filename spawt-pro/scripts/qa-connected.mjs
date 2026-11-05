@@ -86,7 +86,7 @@ const saveChange = async (button) => {
 };
 const marker = "Recette " + Date.now();
 try {
-  await page.goto(base);
+  await page.goto(base + "/#feedback");
   await page
     .getByRole("heading", { name: "Heureux de te retrouver." })
     .waitFor();
