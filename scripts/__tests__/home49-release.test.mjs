@@ -5,9 +5,12 @@ import { androidPublicationProfile, validateAndroidReleaseProof } from '../valid
 import { verifyMirror } from '../verify-android-mirror.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
-const screens = ['accueil-49-320', 'accueil-49-393', 'fiche-49-le-cha', 'menu-49-le-cha', 'carte-49', 'envies-49-adresses', 'envies-49-plats'];
+const screens = ['accueil-49-320', 'accueil-49-393', 'fiche-49-le-cha', 'menu-49-le-cha', 'avis-49-alexandre-developpe', 'distinction-49-novembre', 'menu-49-le-cha-direct', 'carte-49', 'envies-49-adresses', 'envies-49-plats'];
 const checks = ['320: contextes visibles sur la meme ligne', '393: contextes visibles sur la meme ligne',
-  'fiche Le Cha chargee dans le binaire signe', 'informations du menu natif accessibles',
+  'accueil puis recherche ouvrent la fiche en direct', 'Rendu de la fiche approuvee dans la WebView signee',
+  'avis Alexandre developpe sur la meme carte', 'distinction : palmares de novembre consultable',
+  'distinction : le mois precedent est accessible', 'retour Android referme le palmares',
+  'carte du restaurant reformatee et consultable', 'informations du menu natif accessibles',
   'inventaire ou carte native accessible', 'lieu retrouve dans les envies', 'plat retrouve dans les favoris'];
 const fingerprints = Object.fromEntries(screens.map(name => [name + '.png', digest(name)]));
 const bytes = Buffer.from('504b030400020304', 'hex');

@@ -43,6 +43,7 @@ const missingReceipts = ['fullLiveReceipt', 'consoleModerationReceipt', 'physica
 const requireTrue = (record, keys) => record && keys.every(key => record[key] === true);
 const home49Screens = [
   'accueil-49-320.png', 'accueil-49-393.png', 'fiche-49-le-cha.png', 'menu-49-le-cha.png',
+  'avis-49-alexandre-developpe.png', 'distinction-49-novembre.png', 'menu-49-le-cha-direct.png',
   'carte-49.png', 'envies-49-adresses.png', 'envies-49-plats.png',
 ];
 
@@ -104,7 +105,10 @@ export function validateAndroidReleaseProof(recipe, metadata, proof) {
     if (qaMetadata.sourceCommit !== recipe.sourceCommit || qaMetadata.runId !== recipe.buildRun
       || qaMetadata.build !== recipe.build || qaMetadata.bytes !== recipe.bytes
       || ![320, 393].every(width => checks.has(`${width}: contextes visibles sur la meme ligne`))
-      || !['fiche Le Cha chargee dans le binaire signe', 'informations du menu natif accessibles',
+      || !['accueil puis recherche ouvrent la fiche en direct', 'Rendu de la fiche approuvee dans la WebView signee',
+        'avis Alexandre developpe sur la meme carte', 'distinction : palmares de novembre consultable',
+        'distinction : le mois precedent est accessible', 'retour Android referme le palmares',
+        'carte du restaurant reformatee et consultable', 'informations du menu natif accessibles',
         'inventaire ou carte native accessible', 'lieu retrouve dans les envies', 'plat retrouve dans les favoris'].every(name => checks.has(name))
       || !home49Screens.every(name => fingerprints[name] === recipe.screenshots[name])) {
       throw new Error('Build 49 native evidence differs from the received signed home and place');
