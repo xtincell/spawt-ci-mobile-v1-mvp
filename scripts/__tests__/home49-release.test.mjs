@@ -41,6 +41,7 @@ test('promotion checks resumable and complete APK from the first-party mirror', 
     assert.equal(options.redirect, 'error');
     assert.ok(url.startsWith('https://spawt.online/downloads/'));
     if (url.endsWith('.sha256')) return new Response(recipe.sha256 + '  spawt-1.1.8-build49.apk\n');
+    if (options.method === 'HEAD') return new Response(null, { headers: { 'content-length': String(bytes.length), 'accept-ranges': 'bytes' } });
     if (options.headers?.Range) return new Response(bytes.subarray(0, 4), {
       status: fault === 'resume' ? 200 : 206, headers: { 'content-range': 'bytes 0-3/' + bytes.length },
     });

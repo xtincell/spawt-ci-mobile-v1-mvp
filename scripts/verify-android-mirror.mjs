@@ -11,6 +11,10 @@ export async function verifyMirror(recipe, request = fetch) {
   const sum = await request(url + '.sha256', options);
   assert.equal(sum.status, 200, 'Mirror checksum');
   assert.equal((await sum.text()).trim(), recipe.sha256 + '  ' + name, 'Mirror checksum differs');
+  const head = await request(url, { ...options, method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(Number(head.headers.get('content-length')), recipe.bytes, 'Advertised size');
+  assert.equal(head.headers.get('accept-ranges'), 'bytes', 'Advertised download resumption');
   const range = await request(url, { ...options, headers: { Range: 'bytes=0-3' } });
   assert.equal(range.status, 206, 'Mirror must resume downloads');
   assert.equal(range.headers.get('content-range'), 'bytes 0-3/' + recipe.bytes);
@@ -18,7 +22,6 @@ export async function verifyMirror(recipe, request = fetch) {
   const apk = await request(url, options);
   assert.equal(apk.status, 200);
   assert.equal(apk.headers.get('content-type')?.split(';')[0], 'application/vnd.android.package-archive');
-  assert.equal(Number(apk.headers.get('content-length')), recipe.bytes);
   const digest = createHash('sha256');
   let bytes = 0;
   for await (const chunk of apk.body) { digest.update(chunk); bytes += chunk.length; }
