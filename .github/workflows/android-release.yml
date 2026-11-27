@@ -29,6 +29,7 @@ jobs:
       - name: Check the public download channel rules
         run: node --test scripts/__tests__/publish-android-channel.test.mjs scripts/__tests__/validate-android-release.test.mjs scripts/__tests__/pilot45-receipt.test.mjs scripts/__tests__/ui46-receipt.test.mjs scripts/__tests__/pilot47-receipt.test.mjs
       - name: Validate pinned build and native QA
+        id: recipe
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -43,6 +44,14 @@ jobs:
           }
           if(!Number.isSafeInteger(c.build) || !/^[a-f0-9]{64}$/.test(c.sha256) || !/^[a-f0-9]{40}$/.test(c.sourceCommit) || c.tag!==`local-build-android-${c.buildDate}-${c.build}` || !Number.isSafeInteger(c.bytes)) throw new Error('Invalid release recipe');
           const profile=androidPublicationProfile(c);
+          if (profile === 'home49-alpha') {
+            if (!['refs/tags/publish-android-49-assets', 'refs/tags/publish-android-49-channel'].includes(process.env.GITHUB_REF)) {
+              throw new Error('Use the build 49 asset or channel tag on the verified publication commit');
+            }
+            execFileSync('node', ['--test', 'scripts/__tests__/home49-release.test.mjs'], {stdio:'inherit'});
+            execFileSync('git', ['diff', '--exit-code', c.sourceCommit, c.buildWorkflowCommit, '--', 'app']);
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'profile='+profile+'\n');
           if(profile==='dish48-alpha') execFileSync('node',['--test','scripts/__tests__/validate-dish48.test.mjs'],{stdio:'inherit'});
           const required=[[c.buildRun,c.buildWorkflowCommit,'.github/workflows/android-local-build.yml','success'],[c.qaRun,c.qaWorkflowCommit,'.github/workflows/android-qa.yml','success']];
           if(profile==='pilot45-alpha') required.push([c.pilotRun,c.pilotWorkflowCommit,'.github/workflows/android-pilot-receipt.yml','failure'],[c.liveRun,c.liveWorkflowCommit,'.github/workflows/android-qa.yml','failure']);
@@ -107,6 +116,11 @@ jobs:
           console.log('Release assets ready for final verification: build '+c.build);
           JS
       - name: Advance the official website download channel
+        if: steps.recipe.outputs.profile != 'home49-alpha' || github.ref == 'refs/tags/publish-android-49-channel'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/publish-android-channel.mjs
+        run: |
+          if [ "${{ steps.recipe.outputs.profile }}" = 'home49-alpha' ]; then
+            node scripts/verify-android-mirror.mjs
+          fi
+          node scripts/publish-android-channel.mjs

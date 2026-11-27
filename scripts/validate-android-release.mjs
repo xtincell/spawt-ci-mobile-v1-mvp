@@ -41,11 +41,26 @@ const contributionChecks = ['nativeMenuPhotoReceivedAndModerated', 'contribution
 const profileChecks = ['homeCatalogueRead', 'placeSearchRead', 'placeOpenedFromSearch', 'profileLegacyGoldCopyAbsent', 'profileSettingsLabelVisible'];
 const missingReceipts = ['fullLiveReceipt', 'consoleModerationReceipt', 'physicalGuetReceipt'];
 const requireTrue = (record, keys) => record && keys.every(key => record[key] === true);
+const home49Screens = [
+  'accueil-49-320.png', 'accueil-49-393.png', 'fiche-49-le-cha.png', 'menu-49-le-cha.png',
+  'carte-49.png', 'envies-49-adresses.png', 'envies-49-plats.png',
+];
 
 export function androidPublicationProfile(recipe) {
   const profile = recipe.publicationProfile ?? 'complete';
+  if (recipe.build === 49 && profile !== 'home49-alpha') throw new Error('Build 49 was authorized as alpha');
   if (recipe.build === 48 && profile !== 'dish48-alpha') throw new Error('Signed build 48 dish and upgrade receipts are required');
-  if (!['complete', 'raccordements', 'pilot45-alpha', 'ui46-alpha', 'pilot47-signed', 'dish48-alpha'].includes(profile)) throw new Error('Unknown Android publication profile');
+  if (!['complete', 'raccordements', 'pilot45-alpha', 'ui46-alpha', 'pilot47-signed', 'dish48-alpha', 'home49-alpha'].includes(profile)) throw new Error('Unknown Android publication profile');
+  if (profile === 'home49-alpha') {
+    if (recipe.build !== 49 || recipe.version !== '1.1.8' || recipe.publicationDecision !== 'owner-approved-build49-alpha-with-pending-receipts'
+      || !['bytes', 'buildRun', 'qaRun'].every(key => Number.isSafeInteger(recipe[key]) && recipe[key] > 0)
+      || !['sourceCommit', 'buildWorkflowCommit', 'qaWorkflowCommit'].every(key => /^[a-f0-9]{40}$/.test(recipe[key]))
+      || !/^[a-f0-9]{64}$/.test(recipe.sha256) || !/^\d{4}-\d{2}-\d{2}$/.test(recipe.buildDate)
+      || recipe.tag !== `local-build-android-${recipe.buildDate}-49`
+      || !home49Screens.every(name => /^[a-f0-9]{64}$/.test(recipe.screenshots?.[name]))) {
+      throw new Error('Build 49 requires a signed alpha recipe and its native screen receipts');
+    }
+  }
   if (profile === 'dish48-alpha') requireDish48Recipe(recipe);
   if (profile === 'pilot47-signed') requirePilot47Recipe(recipe);
   if (profile === 'ui46-alpha') {
@@ -84,6 +99,31 @@ export function validateAndroidReleaseProof(recipe, metadata, proof) {
   if (recipe.build >= 41 && (upgrade?.from !== recipe.build - 1 || upgrade?.to !== recipe.build
     || upgrade?.installedOverPrevious !== true || upgrade?.backgroundLocationDeclared !== true)) throw new Error('Native upgrade receipt missing');
 
+  if (profile === 'home49-alpha') {
+    const checks = new Set(assertions.map(item => item.check));
+    if (qaMetadata.sourceCommit !== recipe.sourceCommit || qaMetadata.runId !== recipe.buildRun
+      || qaMetadata.build !== recipe.build || qaMetadata.bytes !== recipe.bytes
+      || ![320, 393].every(width => checks.has(`${width}: contextes visibles sur la meme ligne`))
+      || !['fiche Le Cha chargee dans le binaire signe', 'informations du menu natif accessibles',
+        'inventaire ou carte native accessible', 'lieu retrouve dans les envies', 'plat retrouve dans les favoris'].every(name => checks.has(name))
+      || !home49Screens.every(name => fingerprints[name] === recipe.screenshots[name])) {
+      throw new Error('Build 49 native evidence differs from the received signed home and place');
+    }
+    return {
+      profile,
+      copies: [
+        ['assertions.json', 'native-assertions.json'], ['upgrade-install.json', 'upgrade-install-proof.json'],
+        ['firebase-runtime.json', 'firebase-runtime-proof.json'], ['opening-visibility.json', 'opening-visibility-proof.json'],
+      ],
+      qualification: {
+        schemaVersion: 1, publicationProfile: profile, publicationDecision: recipe.publicationDecision, qualification: 'alpha',
+        version: recipe.version, build: recipe.build, sourceCommit: recipe.sourceCommit, sha256: recipe.sha256,
+        bytes: recipe.bytes, buildRun: recipe.buildRun, qaRun: recipe.qaRun, assertionsPassed: assertions.length,
+        upgradeFrom48: true, firebaseInitialized: true, openingVerified: true, screenshots: fingerprints,
+        fullLiveReceipt: false, consoleModerationReceipt: false, physicalGuetReceipt: false,
+      },
+    };
+  }
   if (profile === 'dish48-alpha') {
     const rating = receiveDish48(recipe, proof.dishRating);
     return { profile, copies: [
@@ -224,6 +264,12 @@ export function prepareAndroidReleaseProof(recipe, { artifactDirectory = 'releas
     proof.raccordements = read('raccordements-data.json');
     if (fs.existsSync(path.join(proofDirectory, 'live-data.json'))) throw new Error('Pending receipts must remain explicitly unverified');
     proof.fingerprints = Object.fromEntries(Object.keys(BUILD42_PROOF_SHA256).map(name => [name, createHash('sha256').update(fs.readFileSync(path.join(proofDirectory, name))).digest('hex')]));
+  } else if (profile === 'home49-alpha') {
+    proof.fingerprints = Object.fromEntries(home49Screens.map(name => {
+      const file = fs.readFileSync(path.join(proofDirectory, name));
+      if (!file.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) throw new Error('Invalid native PNG: ' + name);
+      return [name, createHash('sha256').update(file).digest('hex')];
+    }));
   } else if (profile === 'dish48-alpha') {
     proof.dishRating = readDish48Receipt(recipe, proofDirectory);
   } else if (profile === 'pilot47-signed') {
