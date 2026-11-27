@@ -987,7 +987,7 @@ try:
             if n.get('clickable')!='true' or len(rect)!=4 or rect[2]<=rect[0] or rect[3]<=rect[1]:
                 continue
             content=' '.join(label(child) for child in n.iter('node')).casefold()
-            if 'spawter' in content and '/5' in content and ('4,1' in content or '4.1' in content):
+            if 'spawter' in content and ('/5' in content or 'sur 5' in content) and ('4,1' in content or '4.1' in content):
                 badges.append(n)
         check('macaron de note et auteurs en un seul bouton',len(badges)==1)
         tap_node(badges[0])
