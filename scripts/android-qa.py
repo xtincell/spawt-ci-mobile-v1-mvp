@@ -978,6 +978,21 @@ try:
         snap('fiche-49-le-cha')
         check('Rendu de la fiche approuvee dans la WebView signee',
               bool(label(find('Agrandir la devanture de Le Cha'))))
+        # One accessibility link contains the score, author attribution and
+        # illustrations. Android can expose the inline text as child nodes.
+        tree, _ = nodes()
+        badges=[]
+        for n in tree.iter('node'):
+            rect=bounds(n)
+            if n.get('clickable')!='true' or len(rect)!=4 or rect[2]<=rect[0] or rect[3]<=rect[1]:
+                continue
+            content=' '.join(label(child) for child in n.iter('node')).casefold()
+            if 'spawter' in content and '/5' in content and ('4,1' in content or '4.1' in content):
+                badges.append(n)
+        check('macaron de note et auteurs en un seul bouton',len(badges)==1)
+        tap_node(badges[0])
+        check('le macaron unique ouvre tous les avis',bool(label(find('Fiche de Le Cha', timeout=18))))
+        tap('Fiche de Le Cha', exact=True)
         # The horizontal social rail reveals one review in place. Its next
         # control always stays above the rail, independently of line wrapping.
         scroll_tap('Avis suivants')
@@ -988,7 +1003,9 @@ try:
         check('avis Alexandre developpe sur la meme carte',
               bool(label(scroll_find('Replier l’avis · Alexandre'))))
         snap('avis-49-alexandre-developpe')
-        scroll_tap('Voir le palmarès de novembre')
+        award=scroll_find('Voir le palmarès de novembre')
+        snap('distinctions-49-cartes')
+        tap_node(award)
         find('Mois précédent', timeout=18)
         check('distinction : palmares de novembre consultable',
               bool(label(find('novembre 2026'))))
@@ -998,8 +1015,7 @@ try:
         back()
         check('retour Android referme le palmares', bool(label(find('Voir le palmarès de novembre'))))
 
-        deep('place/' + restaurant + '?vue=apercu')
-        find('Agrandir la devanture de Le Cha',timeout=35)
+        # Closing the modal keeps the scrolled overview and its sticky tabs.
         for _ in range(8):
             try:
                 menu_tab = find('Menu', timeout=2, exact=True)
