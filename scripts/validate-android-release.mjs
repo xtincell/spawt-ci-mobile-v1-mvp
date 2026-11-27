@@ -43,7 +43,7 @@ const missingReceipts = ['fullLiveReceipt', 'consoleModerationReceipt', 'physica
 const requireTrue = (record, keys) => record && keys.every(key => record[key] === true);
 const home49Screens = [
   'accueil-49-320.png', 'accueil-49-393.png', 'fiche-49-le-cha.png', 'menu-49-le-cha.png',
-  'avis-49-alexandre-developpe.png', 'distinction-49-novembre.png', 'menu-49-le-cha-direct.png',
+  'avis-49-alexandre-developpe.png', 'distinctions-49-cartes.png', 'distinction-49-novembre.png', 'menu-49-le-cha-direct.png',
   'carte-49.png', 'envies-49-adresses.png', 'envies-49-plats.png',
 ];
 
@@ -106,6 +106,7 @@ export function validateAndroidReleaseProof(recipe, metadata, proof) {
       || qaMetadata.build !== recipe.build || qaMetadata.bytes !== recipe.bytes
       || ![320, 393].every(width => checks.has(`${width}: contextes visibles sur la meme ligne`))
       || !['accueil puis recherche ouvrent la fiche en direct', 'Rendu de la fiche approuvee dans la WebView signee',
+        'macaron de note et auteurs en un seul bouton', 'le macaron unique ouvre tous les avis',
         'avis Alexandre developpe sur la meme carte', 'distinction : palmares de novembre consultable',
         'distinction : le mois precedent est accessible', 'retour Android referme le palmares',
         'carte du restaurant reformatee et consultable', 'informations du menu natif accessibles',

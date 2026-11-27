@@ -5,9 +5,10 @@ import { androidPublicationProfile, validateAndroidReleaseProof } from '../valid
 import { verifyMirror } from '../verify-android-mirror.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
-const screens = ['accueil-49-320', 'accueil-49-393', 'fiche-49-le-cha', 'menu-49-le-cha', 'avis-49-alexandre-developpe', 'distinction-49-novembre', 'menu-49-le-cha-direct', 'carte-49', 'envies-49-adresses', 'envies-49-plats'];
+const screens = ['accueil-49-320', 'accueil-49-393', 'fiche-49-le-cha', 'menu-49-le-cha', 'avis-49-alexandre-developpe', 'distinctions-49-cartes', 'distinction-49-novembre', 'menu-49-le-cha-direct', 'carte-49', 'envies-49-adresses', 'envies-49-plats'];
 const checks = ['320: contextes visibles sur la meme ligne', '393: contextes visibles sur la meme ligne',
   'accueil puis recherche ouvrent la fiche en direct', 'Rendu de la fiche approuvee dans la WebView signee',
+  'macaron de note et auteurs en un seul bouton', 'le macaron unique ouvre tous les avis',
   'avis Alexandre developpe sur la meme carte', 'distinction : palmares de novembre consultable',
   'distinction : le mois precedent est accessible', 'retour Android referme le palmares',
   'carte du restaurant reformatee et consultable', 'informations du menu natif accessibles',
