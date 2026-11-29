@@ -71,28 +71,38 @@ export function ModeStories({
                 width: itemWidth,
                 minHeight: 44,
                 alignItems: "center",
-                gap: theme.spacing.sm,
+                gap: 6,
                 opacity: pressed ? 0.8 : 1,
               })}
             >
+              {/* Mode actif : disque vert dans un anneau doré, séparés par un filet clair (maquette).
+                  L'anneau déborde du disque sans changer la hauteur de la rangée. */}
               <View
-                testID={`home-mode-disc-${mode}`}
+                testID={`home-mode-ring-${mode}`}
                 style={{
-                  width: 44,
-                  height: 44,
+                  width: 52,
+                  height: 52,
+                  margin: -4,
+                  padding: 2,
                   borderRadius: theme.radius.full,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderWidth: 1,
-                  borderColor: active
-                    ? theme.colors.brand.primary
-                    : theme.colors.surface.subtle,
-                  backgroundColor: active
-                    ? theme.colors.surface.inverse
-                    : theme.colors.surface.subtle,
+                  borderWidth: 2,
+                  borderColor: active ? theme.colors.brand.honey : "transparent",
                 }}
               >
-                <HomeModeIcon mode={mode} active={active} />
+                <View
+                  testID={`home-mode-disc-${mode}`}
+                  style={{
+                    flex: 1,
+                    borderRadius: theme.radius.full,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: active
+                      ? theme.colors.brand.deep
+                      : theme.colors.surface.subtle,
+                  }}
+                >
+                  <HomeModeIcon mode={mode} active={active} />
+                </View>
               </View>
               <View style={{ alignSelf: "stretch", alignItems: "center", gap: 2 }}>
                 <Text

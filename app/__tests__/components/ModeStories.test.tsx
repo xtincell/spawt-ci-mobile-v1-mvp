@@ -71,8 +71,17 @@ it("keeps five peers in order, with all subtitles and one active choice through 
           n.props.testID ===
           button.props.testID.replace("home-mode-", "home-mode-disc-"),
       )[0]!;
+      // Build 58 — mode actif : disque vert dans un anneau doré (maquette validée).
       expect(disc.props.style.backgroundColor).toBe(
-        active ? tokens.surface.inverse : tokens.surface.subtle,
+        active ? tokens.brand.deep : tokens.surface.subtle,
+      );
+      const ring = button.findAll(
+        (n) =>
+          n.props.testID ===
+          button.props.testID.replace("home-mode-", "home-mode-ring-"),
+      )[0]!;
+      expect(ring.props.style.borderColor).toBe(
+        active ? tokens.brand.honey : "transparent",
       );
       expect(style.minHeight).toBeGreaterThanOrEqual(44);
       expect(button.findAllByType(Text)[1]!.props.style.color).toBe(

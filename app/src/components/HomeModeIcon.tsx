@@ -12,8 +12,9 @@ export function HomeModeIcon({
   active?: boolean;
 }) {
   const { colors } = useTheme();
-  const ink = active ? colors.text.inverse : colors.text.primary;
-  const gold = colors.brand.primary;
+  // Mode actif : tout le picto en doré sur le disque vert (maquette validée).
+  const ink = active ? colors.brand.honey : colors.text.primary;
+  const gold = active ? colors.brand.honey : colors.brand.primary;
   return (
     <View
       accessible={false}
