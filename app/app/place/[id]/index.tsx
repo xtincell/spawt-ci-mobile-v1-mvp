@@ -41,6 +41,7 @@ import { subscribeReviewChanges } from "../../../src/lib/review-events";
 import { PlaceWeek } from "../../../src/components/place/PlaceWeek";
 import { PlacePractical, usePlacePractical } from "../../../src/components/place/PlacePractical";
 import { PlaceIdentity } from "../../../src/components/place/PlaceIdentity";
+import { EditorialArtwork } from "../../../src/components/HomeEditorial";
 import { PlaceRecognition } from "../../../src/components/place/PlaceRecognition";
 import { PlaceSectionHeader } from "../../../src/components/place/PlaceSectionHeader";
 import { PlaceTravel } from "../../../src/components/place/PlaceTravel";
@@ -486,9 +487,11 @@ function LivePlaceDetailScreen() {
 
       <ScrollView ref={scroll} stickyHeaderIndices={[1]} contentContainerStyle={{paddingBottom:theme.spacing.lg}}>
         <View>
-          <View testID={overview && hasCover ? "place-header-photo" : "place-header-no-gallery"} style={{minHeight:overview && hasCover ? 210 : 66}}>
+          <View testID={overview && hasCover ? "place-header-photo" : "place-header-no-gallery"} style={{minHeight:overview ? 210 : 66}}>
             {overview && hasCover ? <Image accessible={false} source={headerImage} onError={() => setCoverFailed(true)}
               style={{width:"100%",height:210}} resizeMode="cover"/> : null}
+            {/* Lieu sans photo : une bannière de marque, pour que l'en-tête garde la même hauteur que les autres fiches. */}
+            {overview && !hasCover ? <View testID="place-header-fallback" style={{width:"100%",height:210}}><EditorialArtwork alternate={false}/></View> : null}
             <View style={{position:"absolute",left:theme.spacing.base,right:theme.spacing.base,top:theme.spacing.sm,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
               <ActionIcon icon="arrow-left" label={t("place.back")} onPress={goBack}/>
               <View style={{flexDirection:"row",gap:theme.spacing.sm}}>

@@ -21,7 +21,7 @@ import { useOnboardingDraft } from "../../src/store/onboarding-draft";
 import { track } from "../../src/lib/analytics";
 import { isSupabaseConfigured } from "../../src/lib/data-source";
 import { backendAnonKey, backendUrl } from "../../src/lib/backend-identity";
-import { GoogleButton } from "../../src/components/auth/GoogleButton";
+import { GoogleButton, googleSignInAvailable } from "../../src/components/auth/GoogleButton";
 import { AppleButton } from "../../src/components/auth/AppleButton";
 
 // P7 — CIV mobile numbers (post-2022 renumbering, ARTCI). Tous les opérateurs :
@@ -258,25 +258,27 @@ export default function PhoneScreen() {
         {/* Story 2.3a AC #1+#2 — séparateur "Or" + méthodes secondaires.
             Google : tous OS via expo-auth-session (Expo Go compat).
             Apple  : iOS only, masqué sur Android par AppleButton interne. */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            marginTop: theme.spacing.xl,
-            gap: theme.spacing.sm,
-          }}
-        >
-          <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.border.subtle }} />
-          <Text
+        {googleSignInAvailable() || Platform.OS === "ios" ? (
+          <View
             style={{
-              color: theme.colors.text.tertiary,
-              fontSize: theme.typography.size.sm,
+              flexDirection: "row",
+              alignItems: "center",
+              marginTop: theme.spacing.xl,
+              gap: theme.spacing.sm,
             }}
           >
-            {t("auth.or_separator")}
-          </Text>
-          <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.border.subtle }} />
-        </View>
+            <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.border.subtle }} />
+            <Text
+              style={{
+                color: theme.colors.text.tertiary,
+                fontSize: theme.typography.size.sm,
+              }}
+            >
+              {t("auth.or_separator")}
+            </Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.border.subtle }} />
+          </View>
+        ) : null}
 
         <GoogleButton onError={onOauthError} />
         <AppleButton onError={onOauthError} />

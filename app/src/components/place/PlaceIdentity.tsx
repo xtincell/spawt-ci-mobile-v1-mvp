@@ -30,7 +30,10 @@ export function PlaceIdentity({ place, practical, score, reviewCount, onReviews,
       <View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:72,height:72,alignItems:"center",justifyContent:"center",overflow:"hidden",borderRadius:radius.lg,backgroundColor:colors.surface.base,borderWidth:1,borderColor:colors.border.subtle}}>
         {photo ? <Image accessible={false}
           source={photo.source} resizeMode={photo.type === "logo" ? "contain" : "cover"} style={{width:"100%",height:"100%",transform:[{scale:photo.type==="sign" ? 1.55 : 1}]}} onError={() => setAvatarAttempt(n => n + 1)}/> :
-          <Text adjustsFontSizeToFit numberOfLines={4} style={{...preset.h3,padding:3,color:colors.text.primary,textAlign:"center"}}>{place.name}</Text>}
+          // Pas de logo ni d'enseigne : le repère SPAWT, plutôt que le nom coupé en morceaux dans le carré.
+          <View testID="place-identity-fallback" style={{flex:1,alignSelf:"stretch",alignItems:"center",justifyContent:"center",backgroundColor:colors.brand.accent}}>
+            <Image accessible={false} source={require("../../../assets/brand/logo-icon.png")} resizeMode="contain" style={{width:"68%",height:"68%"}}/>
+          </View>}
       </View>
       <View style={{flex:1,gap:2}}>
         {cuisine ? <Text style={{...preset.overline,color:colors.brand.accent}}>{cuisine}</Text> : null}

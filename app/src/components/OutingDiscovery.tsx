@@ -25,8 +25,11 @@ export function EditorialDiscovery() {
         backgroundColor: theme.colors.surface.raised, borderColor: theme.colors.border.subtle,
         borderWidth: 1, opacity: pressed ? 0.88 : 1,
       })}>
-      <Image source={require("../../assets/editorial/le-cha.jpg")} resizeMode="cover"
-        accessible={false} style={{ width: "100%", aspectRatio: 1.7 }} />
+      {/* Cadre aux proportions fixes : sans lui, Android affiche l'image à sa taille d'origine. */}
+      <View style={{ width: "100%", aspectRatio: 1.7, overflow: "hidden" }}>
+        <Image source={require("../../assets/editorial/le-cha.jpg")} resizeMode="cover"
+          accessible={false} style={{ width: "100%", height: "100%" }} />
+      </View>
       <View style={{ padding: theme.spacing.base, gap: theme.spacing.xs }}>
         <Text style={{ ...theme.typography.preset.caption, color: theme.colors.brand.accent }}>{t("home.le_cha_context")}</Text>
         <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("home.le_cha_title")}</Text>

@@ -48,6 +48,8 @@ jest.mock("../../src/components/auth/GoogleButton", () => {
         <Text>google-mock</Text>
       </Pressable>
     ),
+    // La doublure affiche un bouton : l'écran peut donc annoncer « Ou continue avec ».
+    googleSignInAvailable: () => true,
   };
 });
 jest.mock("../../src/components/auth/AppleButton", () => {

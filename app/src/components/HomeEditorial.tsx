@@ -207,7 +207,8 @@ function EditorialCard({ item, index, onPress, activity }: {
   );
 }
 
-function EditorialArtwork({ alternate }: { alternate: boolean }) {
+/** Visuel de marque posé quand un lieu n'a pas de photo : sert aussi de bannière de secours sur la fiche. */
+export function EditorialArtwork({ alternate }: { alternate: boolean }) {
   const { colors } = useTheme();
   const mark = alternate
     ? require("../../assets/brand/logo-icon.png")

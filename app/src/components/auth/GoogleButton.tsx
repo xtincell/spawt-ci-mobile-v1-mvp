@@ -78,13 +78,21 @@ function generateSecureNonce(): string | null {
  * sans clientId — n'est monté que lorsqu'il est réellement configurable.
  */
 export function GoogleButton(props: Props) {
+  if (!googleSignInAvailable()) return null;
+  return <GoogleButtonConfigure {...props} />;
+}
+
+/**
+ * Vrai quand le bouton Google peut s'afficher. L'écran du numéro s'en sert pour
+ * ne pas annoncer « Ou continue avec » au-dessus de rien.
+ */
+export function googleSignInAvailable(): boolean {
   const identifiantPresent = Boolean(
     readClientId("googleClientId") ||
       readClientId("googleIosClientId") ||
       readClientId("googleAndroidClientId"),
   );
-  if (!isSupabaseConfigured || !identifiantPresent) return null;
-  return <GoogleButtonConfigure {...props} />;
+  return isSupabaseConfigured && identifiantPresent;
 }
 
 function GoogleButtonConfigure({ onError }: Props) {
