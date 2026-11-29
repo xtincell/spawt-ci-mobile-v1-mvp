@@ -40,7 +40,10 @@ export type IconName =
   | "check"
   | "fork"
   | "users"
-  | "paw";
+  | "paw"
+  | "doc"
+  | "car"
+  | "ribbon";
 
 interface Props {
   name: IconName;
@@ -264,6 +267,26 @@ export function Ico({ name, size = 20, color, filled = false }: Props) {
             d="M12 11 C15 11 17.5 13.5 17.5 16.2 C17.5 18.6 15.6 20 12 20 C8.4 20 6.5 18.6 6.5 16.2 C6.5 13.5 9 11 12 11 Z"
             fill={fill}
           />
+        </>,
+      );
+    case "doc":
+      // Carte de lieu — « Voir la fiche ».
+      return svg(<Path {...common} d="M7 3.5 H14 L18 7.5 V19.5 A1 1 0 0 1 17 20.5 H7 A1 1 0 0 1 6 19.5 V4.5 A1 1 0 0 1 7 3.5 Z M14 3.5 V7.5 H18 M9 12 H15 M9 15.5 H15" />);
+    case "car":
+      // Trajet trop long à pied : la durée est donnée en voiture.
+      return svg(
+        <>
+          <Path {...common} d="M4.5 15.8 V12.5 L6.2 8.1 A1.5 1.5 0 0 1 7.6 7.1 H16.4 A1.5 1.5 0 0 1 17.8 8.1 L19.5 12.5 V15.8 A0.9 0.9 0 0 1 18.6 16.7 H5.4 A0.9 0.9 0 0 1 4.5 15.8 Z M4.8 12.5 H19.2 M7 16.7 V18.5 M17 16.7 V18.5" />
+          <Circle cx={8} cy={14.5} r={0.8} {...common} />
+          <Circle cx={16} cy={14.5} r={0.8} {...common} />
+        </>,
+      );
+    case "ribbon":
+      // Badge à décrocher (médaille et son ruban).
+      return svg(
+        <>
+          <Circle cx={12} cy={9.6} r={5.6} {...common} fill={fill} />
+          <Path {...common} d="M8.6 14.2 L7.4 20.2 L12 17.8 L16.6 20.2 L15.4 14.2" />
         </>,
       );
     default:

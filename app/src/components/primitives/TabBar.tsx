@@ -1,7 +1,8 @@
-// TabBar 5 onglets — Accueil · Carte · [FAB +] · La bande · Palais.
+// TabBar 5 onglets — Accueil · Carte · [Spawter] · La bande · Palais.
 // Cf. midfi-kit.jsx ligne 120 + ux-design-spec § "Navigation patterns".
 // Hauteur minimale 78pt, extensible avec le texte + safe-area home indicator.
-// FAB central 48px débord -22, bg noir, Ico plus or, elevation md.
+// Bouton central : pastille dorée à patte (maquette validée le 27/11/2026),
+// 56 px de doré dans un anneau de 4 px, débord de 24 px au-dessus de la barre.
 
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -70,19 +71,24 @@ export function TabBar({ active, onTabPress }: Props) {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={{ flex: 0.8, minHeight: 48, alignItems: "center", justifyContent: "center" }}
             >
+              {/* Pastille dorée à patte de la maquette : le même « Spawt le ! » que sur la fiche,
+                  détouré de la couleur de la barre pour se lire au-dessus de son filet. */}
               <View
+                testID="tabbar-spawt"
                 style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: theme.colors.surface.inverse,
+                  width: 64,
+                  height: 64,
+                  borderRadius: 32,
+                  backgroundColor: theme.colors.brand.honey,
+                  borderWidth: 4,
+                  borderColor: theme.colors.surface.base,
                   alignItems: "center",
                   justifyContent: "center",
-                  marginTop: -22,
+                  marginTop: -24,
                   ...theme.elevation.md,
                 }}
               >
-                <Ico name="plus" size={22} color={theme.colors.brand.primary} />
+                <Ico name="paw" size={28} filled color={theme.colors.text.onBrand} />
               </View>
             </Pressable>
           );

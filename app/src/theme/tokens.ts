@@ -28,6 +28,12 @@ export const palette = {
   pureWhite: "#FFFFFF",
   graphite: "#333333",
   grisMoyen: "#8A8A8A",
+  // Maquette de l'accueil et de la fiche validée les 27 et 28/11/2026 : quatre
+  // teintes que le brandbook n'a pas. Les verts et le rouge du cœur y sont déjà.
+  mielAction: "#EAC36A", // doré des actions : patte de la barre, « Spawt le ! »
+  papierCarte: "#F9F4E7", // fond des cartes de lieu
+  filetCarte: "#E6DCC6", // filets à l'intérieur des cartes
+  briqueFerme: "#8A4424", // « Fermé »
 } as const;
 
 // Raccord et papier du pack d’ouverture fenêtre V2 fourni le 9 octobre 2026.
@@ -47,6 +53,8 @@ export const tokens = {
   brand: {
     primary: palette.gold, // Or SPAWT #C8A44E
     accent: palette.greenChat, // Vert Chat #2D6B4F — CTAs / success
+    deep: palette.greenChatDeep, // titres verts et aplats sombres des écrans portés de la maquette
+    honey: palette.mielAction, // actions dorées (texte dessus : text.onBrand)
   },
   surface: {
     // R14 (MAJ consolidée 07/2026) — fond beige → blanc pur ; le blanc cassé
@@ -57,6 +65,7 @@ export const tokens = {
     subtle: palette.cremeSable, // --bg-warm : encarts, cartes douces
     editorial: palette.blancCasse, // contrôles et contenus secondaires
     recommendation: palette.goldLight, // recommandation rare de la bande
+    paper: palette.papierCarte, // cartes de lieu de l'accueil, bloc « L'essentiel » de la fiche
   },
   text: {
     primary: palette.black, // --ink
@@ -69,9 +78,11 @@ export const tokens = {
   border: {
     subtle: line, // --line
     strong: lineStrong, // --line-strong
+    hairline: palette.filetCarte, // filets sur fond papier
   },
   state: {
     success: palette.greenChat,
+    closed: palette.briqueFerme, // lieu fermé à cette heure
     // alert-red — absent du brandbook v1.0 ; les mid-fi screens y réfèrent
     // (états erreur, badge trending). Valeur tranchée Alexandre 2026-05-15 :
     // rouge chaud distinct de --amber-warm, contraste AA ≈5.2:1 sur --bg.
