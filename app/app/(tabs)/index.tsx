@@ -30,6 +30,7 @@ import { DataSourceBanner } from "../../src/components/DataSourceBanner";
 import { EmptyState } from "../../src/components/EmptyState";
 import { Masthead } from "../../src/components/Masthead";
 import { ModeStories, type ModeKey } from "../../src/components/ModeStories";
+import { ModeHeader } from "../../src/components/ModeHeader";
 import { RapideContent } from "../../src/components/RapideContent";
 import { SpotsMap } from "../../src/components/SpotsMap";
 import {
@@ -316,36 +317,17 @@ export default function HomeD() {
                 }}
               >
                 {mode === "suggestions" && selectedMode === "suggestions" ? <AndroidGuetDisclosure placement="home" /> : null}
+                {/* En-tête de la maquette : titre vert à point doré, phrase, une pose de Moka par mode.
+                    Le mode Rapide pose le sien dans RapideContent, au-dessus de sa pile. */}
                 {mode !== "rapide" ? (
-                  <View
-                    style={{
-                      paddingHorizontal: theme.spacing.base,
-                      paddingTop: theme.spacing.lg,
-                      paddingBottom: theme.spacing.base,
-                      gap: theme.spacing.xs,
-                      backgroundColor: theme.colors.surface.subtle,
-                    }}
-                  >
-                    <Text
-                      accessibilityRole="header"
-                      style={{
-                        ...(mode === "suggestions" ? theme.typography.preset.display : theme.typography.preset.h1),
-                        color: theme.colors.text.primary,
-                      }}
-                    >
-                      {mode === "suggestions"
-                        ? t("home.discover_city", { city: getActiveCity().name })
-                        : t(`home.interfaces.${mode}.title`)}
-                    </Text>
-                    {mode !== "suggestions" && <Text
-                      style={{
-                        ...theme.typography.preset.body,
-                        color: theme.colors.text.secondary,
-                      }}
-                    >
-                      {t(`home.interfaces.${mode}.subtitle`)}
-                    </Text>}
-                  </View>
+                  <ModeHeader
+                    mode={mode}
+                    tight={mode === "suggestions"}
+                    title={mode === "suggestions"
+                      ? t("home.discover_city", { city: getActiveCity().name })
+                      : t(`home.interfaces.${mode}.title`)}
+                    subtitle={mode === "suggestions" ? undefined : t(`home.interfaces.${mode}.subtitle`)}
+                  />
                 ) : null}
                 {mode === "rapide" ? (
                   <RapideContent
@@ -383,6 +365,7 @@ export default function HomeD() {
                       onPlacePress={onUnePress}
                       refreshKey={editorialRefresh}
                       inventoryPending={loading || failed}
+                      hasGps={position.source === "gps"}
                       activity={activity}
                       onImpression={(item, position) =>
                         track({

@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { SwipeDeck } from "./place/SwipeDeck";
 import { DataLoadNotice } from "./DataLoadNotice";
+import { ModeHeader } from "./ModeHeader";
 import { Ico } from "./primitives/Ico";
 import { listPlaces } from "../lib/data-source";
 import { buildRapideDeck } from "../lib/rapide-deck";
@@ -187,7 +188,10 @@ export function RapideContent({
           : theme.colors.surface.base,
       }}
     >
-      <View
+      {/* Sur l'accueil, le mode porte le même en-tête que les quatre autres. */}
+      {embedded ? (
+        <ModeHeader mode="rapide" title={t("rapide.title")} subtitle={t("home.interfaces.rapide.subtitle")} />
+      ) : <View
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -225,7 +229,7 @@ export function RapideContent({
             {t("rapide.subtitle")}
           </Text>
         </View>
-      </View>
+      </View>}
 
       <DataLoadNotice
         loading={false}

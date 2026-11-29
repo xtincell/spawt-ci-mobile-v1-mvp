@@ -35,6 +35,20 @@ export function getPlaceBudgetLabel(price: PriceRange, t: TFunction, monetary = 
 }
 
 /**
+ * Le repère de prix en deux morceaux, pour l'afficher comme dans la maquette :
+ * « Moins de » en petit, « 10 000 » en grand, la devise à côté. `null` si aucun prix n'est connu.
+ */
+export function getPlaceBudgetParts(price: PriceRange, t: TFunction): { qualifier: string; amount: string } | null {
+  const tier = getPlaceBudgetTier(price);
+  if (tier === null) return null;
+  const middle = formatXofAmount(MID_BUDGET_START) ?? "";
+  const high = formatXofAmount(HIGH_BUDGET_START) ?? "";
+  if (tier === 1) return { qualifier: t("place.budget_parts_under"), amount: middle };
+  if (tier === 2) return { qualifier: t("place.budget_parts_between", { min: middle }), amount: high };
+  return { qualifier: t("place.budget_parts_from"), amount: high };
+}
+
+/**
  * Formate un montant XOF en string groupée par milliers (« 8 000 »).
  *
  * Retourne `null` si le montant est absent, invalide ou non strictement
