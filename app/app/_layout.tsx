@@ -36,7 +36,8 @@ import {
 } from "../src/lib/guet";
 import { AppOpening } from "../src/components/brand/AppOpening";
 import { MokaSays } from "../src/components/MokaSays";
-import { hasDarkTop } from "../src/lib/status-bar";
+import { hasDarkTop, useSettled } from "../src/lib/status-bar";
+import { AppStatusBar } from "../src/components/AppStatusBar";
 import { BadgePremierSpawt } from "../src/components/BadgePremierSpawt";
 import { StadeCelebration } from "../src/components/StadeCelebration";
 // Progression — célébration « badge débloqué » (file FIFO du store, flag
@@ -222,6 +223,16 @@ export default function RootLayout() {
   // de `spawter === null` et le badge serait perdu à jamais).
   const hydrating = useSpawterStore((s) => s.hydrating);
 
+  // Les célébrations (premier spawt, stade, badge) couvrent l'écran d'un fond nuit, dans une
+  // fenêtre à part. Une telle fenêtre recopie le style des pictos d'état à son ouverture :
+  // elle ne s'ouvre donc qu'un instant après le passage des pictos en clair (`nightReady`).
+  const nightOverlay = !hydrating && (
+    pendingBadge !== null
+    || pendingStadeCelebration !== null
+    || (badgesV2Enabled && pendingBadgeCelebrations.length > 0)
+  );
+  const nightReady = useSettled(nightOverlay);
+
   const [openingVisible, setOpeningVisible] = useState(true);
   const [openingStarted, setOpeningStarted] = useState(Platform.OS === "web");
   const [routeReady, setRouteReady] = useState(false);
@@ -351,20 +362,13 @@ export default function RootLayout() {
     );
   }
 
-  // Les célébrations (premier spawt, stade, badge) couvrent l'écran d'un fond nuit.
-  const nightOverlay = !hydrating && (
-    pendingBadge !== null
-    || pendingStadeCelebration !== null
-    || (badgesV2Enabled && pendingBadgeCelebrations.length > 0)
-  );
   const lightStatusIcons = !openingVisible && (darkTop || nightOverlay);
 
   return (
     <GestureHandlerRootView onLayout={onRootLayout} style={{ flex: 1, backgroundColor: openingVisible ? palette.pureWhite : palette.black }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <StatusBar style={lightStatusIcons ? "light" : "dark"}
-            backgroundColor={lightStatusIcons ? palette.black : palette.pureWhite} />
+          <AppStatusBar light={lightStatusIcons} />
           <RouteGuard onReady={setRouteReady} />
           <Stack
             screenOptions={{
@@ -408,14 +412,14 @@ export default function RootLayout() {
           </Stack>
           <PilotReturn />
           <BadgePremierSpawt
-            visible={!hydrating && pendingBadge !== null}
+            visible={nightReady && pendingBadge !== null}
             place_name={pendingBadge?.place_name}
             onDismiss={() => {
               void consumePendingBadge();
             }}
           />
           <StadeCelebration
-            visible={!hydrating && pendingStadeCelebration !== null}
+            visible={nightReady && pendingStadeCelebration !== null}
             from_stade={pendingStadeCelebration?.from_stade}
             to_stade={pendingStadeCelebration?.to_stade}
             unique_spots={pendingStadeCelebration?.unique_spots}
@@ -425,7 +429,7 @@ export default function RootLayout() {
           />
           <BadgeUnlocked
             visible={
-              !hydrating &&
+              nightReady &&
               badgesV2Enabled &&
               pendingStadeCelebration === null &&
               pendingBadgeCelebrations.length > 0

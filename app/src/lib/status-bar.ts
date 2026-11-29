@@ -1,3 +1,5 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+
 // Barre d'état : quels écrans ont un haut sombre ?
 //
 // Android dessine l'app sous la barre d'état : c'est l'écran qui en peint le fond. Le fond de
@@ -16,4 +18,42 @@ export function hasDarkTop(route: readonly string[]): boolean {
   if (group === "place") return route.length <= 2; // fiche (pas la liste de tous ses avis)
   if (group === "(onboarding)") return screen === "palais-reveal";
   return group === "wrapped";
+}
+
+// Fenêtres superposées (Modal). Sous Android, une fenêtre recopie le style des pictos de
+// l'écran du dessous au moment où elle s'ouvre, puis ne le suit plus. Une fenêtre plein écran
+// doit donc savoir quel style elle a reçu : la racine le publie ici, `FullScreenModal` le lit.
+let lightIcons = false;
+const listeners = new Set<() => void>();
+
+/** La racine annonce le style des pictos qu'elle vient de poser (clairs ou sombres). */
+export function publishStatusIcons(light: boolean): void {
+  if (light === lightIcons) return;
+  lightIcons = light;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** Les pictos d'état sont-ils clairs (haut d'écran noir) en ce moment ? */
+export function useLightStatusIcons(): boolean {
+  return useSyncExternalStore(subscribe, () => lightIcons, () => lightIcons);
+}
+
+/**
+ * Vrai une fois que `flag` est resté vrai `delay` ms. Sert aux fenêtres « nuit » (célébrations) :
+ * elles ne s'ouvrent qu'après le passage des pictos en clair, puisqu'elles en recopient le
+ * style à l'ouverture.
+ */
+export function useSettled(flag: boolean, delay = 80): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!flag) { setSettled(false); return undefined; }
+    const timer = setTimeout(() => setSettled(true), delay);
+    return () => clearTimeout(timer);
+  }, [flag, delay]);
+  return flag && settled;
 }

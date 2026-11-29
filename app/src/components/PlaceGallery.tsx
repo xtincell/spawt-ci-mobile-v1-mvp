@@ -7,10 +7,11 @@
 // ou d'un CDN seedé côté admin (Story 6.2/6.3). Aucune migration.
 
 import { useState } from "react";
-import { View, Text, Image, ScrollView, Modal, Pressable, type ImageSourcePropType } from "react-native";
+import { View, Text, Image, ScrollView, Pressable, type ImageSourcePropType } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
+import { FullScreenModal } from "./primitives/FullScreenModal";
 import { Ico } from "./primitives/Ico";
 
 const MIN_SLOTS = 3;
@@ -59,13 +60,13 @@ export function PlaceGallery({ urls, pictures = [], minSlots = MIN_SLOTS, title 
           <GalleryPlaceholder key={`placeholder-${idx}`} />
         ))}
       </ScrollView>
-      {opened ? <Modal animationType="fade" onRequestClose={() => setOpened(null)}>
-        <View accessibilityViewIsModal style={{flex:1,backgroundColor:theme.colors.surface.inverse,padding:theme.spacing.lg}}>
+      {opened ? <FullScreenModal animationType="fade" background={theme.colors.surface.inverse} onRequestClose={() => setOpened(null)}>
+        <View accessibilityViewIsModal style={{flex:1,padding:theme.spacing.lg,paddingTop:theme.spacing.sm}}>
           <Pressable accessibilityRole="button" onPress={()=>setOpened(null)} style={{minHeight:48,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...theme.typography.preset.body,color:theme.colors.text.inverse}}>{t("common.close")}</Text></Pressable>
           <Image source={opened.source} resizeMode="contain" style={{flex:1,width:"100%"}}/>
           {opened.caption ? <Text style={{...theme.typography.preset.body,color:theme.colors.text.inverse}}>{opened.caption}</Text> : null}
         </View>
-      </Modal> : null}
+      </FullScreenModal> : null}
     </View>
   );
 }

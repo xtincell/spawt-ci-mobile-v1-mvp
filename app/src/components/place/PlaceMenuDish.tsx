@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Alert, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -8,6 +8,7 @@ import type { MenuItem } from "../../lib/outings";
 import { useOutingsStore } from "../../store/outings-store";
 import { useSpawterStore } from "../../store/spawter-store";
 import { OutingActions } from "../OutingActions";
+import { FullScreenModal } from "../primitives/FullScreenModal";
 import { Ico } from "../primitives/Ico";
 
 function Prices({ dish }: { dish: CatalogDish }) {
@@ -61,8 +62,8 @@ function DishImage({ source, large }: { source?: ImageSourcePropType | undefined
 export function DishSheet({ dish, photo, close }: { dish: CatalogDish; photo?: ImageSourcePropType | undefined; close: () => void }) {
   const { t } = useTranslation();
   const { colors, spacing, typography: { preset } } = useTheme();
-  return <Modal visible animationType="slide" onRequestClose={close}>
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.base }}><ScrollView contentContainerStyle={{ padding: spacing.base, gap: spacing.base }}>
+  return <FullScreenModal animationType="slide" onRequestClose={close}>
+    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.surface.base }}><ScrollView contentContainerStyle={{ padding: spacing.base, gap: spacing.base }}>
       <Pressable testID="menu-dismiss" accessibilityRole="button" onPress={close} style={{ alignSelf: "flex-start", minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Ico name="arrow-left" size={18} color={colors.brand.accent} /><Text style={{ ...preset.body, color: colors.brand.accent }}>{t("common.close")}</Text>
       </Pressable>
@@ -73,7 +74,7 @@ export function DishSheet({ dish, photo, close }: { dish: CatalogDish; photo?: I
       {dish.choices.length ? <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("menu_detail.choices", { choices: dish.choices.join(", ") })}</Text> : null}
       {dish.published && <OutingActions placeId={dish.published.place_id} dish={dish.published} />}
     </ScrollView></SafeAreaView>
-  </Modal>;
+  </FullScreenModal>;
 }
 
 interface DishProps {

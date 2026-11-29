@@ -4,11 +4,12 @@
 // Aucune URL → état vide élégant « Le menu arrive bientôt » (EmptyState).
 
 import { useEffect, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../theme/ThemeProvider";
 import { EmptyState } from "../EmptyState";
+import { FullScreenModal } from "../primitives/FullScreenModal";
 import { Ico } from "../primitives/Ico";
 import { resolveMenuUrls } from "../../lib/place-contributions";
 import { PlaceMenuCatalog, type PlaceMenuProps } from "./PlaceMenuCatalog";
@@ -63,7 +64,7 @@ function MenuPhotos({ urls, hideEmpty = false }: { urls: readonly string[]; hide
       {valid.map((url, idx) => (
         <Pressable key={`menu-${idx}`} accessibilityRole="button" accessibilityLabel={t("contribution.menu_open")} onPress={() => setExpanded(url)} style={{ width: "48%" }}><MenuTile url={url} /></Pressable>
       ))}
-      {expanded ? <Modal visible onRequestClose={() => setExpanded(null)} animationType="fade"><View style={{ flex: 1, backgroundColor: theme.colors.surface.base, paddingTop: theme.spacing["2xl"] }}><Pressable accessibilityRole="button" onPress={() => setExpanded(null)} style={{ padding: theme.spacing.lg, minHeight: 48 }}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("contribution.menu_close")}</Text></Pressable><ScrollView maximumZoomScale={5} minimumZoomScale={1} contentContainerStyle={{ flexGrow: 1 }}><Image source={{ uri: expanded }} resizeMode="contain" style={{ width: "100%", height: 750 }} /></ScrollView></View></Modal> : null}
+      {expanded ? <FullScreenModal onRequestClose={() => setExpanded(null)} animationType="fade"><View style={{ flex: 1 }}><Pressable accessibilityRole="button" onPress={() => setExpanded(null)} style={{ padding: theme.spacing.lg, minHeight: 48 }}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("contribution.menu_close")}</Text></Pressable><ScrollView maximumZoomScale={5} minimumZoomScale={1} contentContainerStyle={{ flexGrow: 1 }}><Image source={{ uri: expanded }} resizeMode="contain" style={{ width: "100%", height: 750 }} /></ScrollView></View></FullScreenModal> : null}
     </View>
   );
 }

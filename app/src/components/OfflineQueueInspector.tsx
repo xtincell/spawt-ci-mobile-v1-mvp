@@ -5,15 +5,14 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   FlatList,
-  Modal,
   Pressable,
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
+import { FullScreenModal } from "./primitives/FullScreenModal";
 import { flush, inspect, purge, type QueueEntry } from "../lib/offline-queue";
 
 interface Props {
@@ -80,16 +79,12 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
   };
 
   return (
-    <Modal
+    <FullScreenModal
       visible={visible}
       animationType="slide"
-      presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView
-        edges={["top"]}
-        style={{ flex: 1, backgroundColor: theme.colors.surface.base }}
-      >
+      <View style={{ flex: 1 }}>
         <View
           style={{
             flexDirection: "row",
@@ -243,7 +238,7 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
             </Pressable>
           ) : null}
         </View>
-      </SafeAreaView>
-    </Modal>
+      </View>
+    </FullScreenModal>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { portalSelection } from "../../data/portal-selection";
@@ -7,6 +7,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { useFlag } from "../../store/feature-flags";
 import { useContentRevision } from "../../lib/content-sync";
 import { getPlaceSelections, type PlaceSelection } from "../../lib/place-selections";
+import { FullScreenModal } from "../primitives/FullScreenModal";
 import { Ico, type IconName } from "../primitives/Ico";
 import { PlaceSectionHeader } from "./PlaceSectionHeader";
 import { DataLoadNotice } from "../DataLoadNotice";
@@ -71,8 +72,8 @@ export function PlaceRecognition({ placeId, name, signals }: {placeId: string; n
         </View>
       </Pressable>)}
     </ScrollView>
-    {showPortal ? <Modal animationType="slide" onRequestClose={()=>setShowPortal(false)}>
-      <ScrollView contentContainerStyle={{padding:spacing.lg,gap:spacing.base}}>
+    {showPortal ? <FullScreenModal animationType="slide" onRequestClose={()=>setShowPortal(false)}>
+      <ScrollView contentContainerStyle={{padding:spacing.lg,paddingTop:spacing.sm,gap:spacing.base}}>
         <Pressable accessibilityRole="button" onPress={()=>setShowPortal(false)} style={{minHeight:44,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...preset.body,color:colors.brand.accent}}>{t("common.close")}</Text></Pressable>
         <PlaceSectionHeader icon="map" title={portalTitle} eyebrow={t("place.in_selection")} meta={t("place.portal_selection_area")}/>
         {portalSelection.map(row=><Pressable key={row.id} accessibilityRole="button" onPress={()=>{
@@ -84,7 +85,7 @@ export function PlaceRecognition({ placeId, name, signals }: {placeId: string; n
           <Ico name="chevron-right" color={colors.brand.accent}/>
         </Pressable>)}
       </ScrollView>
-    </Modal> : null}
+    </FullScreenModal> : null}
     {failed ? <DataLoadNotice loading={false} failed onRetry={() => setRetry(n => n + 1)}/> : null}
   </View>;
 }

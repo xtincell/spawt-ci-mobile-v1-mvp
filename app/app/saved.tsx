@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,7 @@ import { useCrewStore } from "../src/store/crew-store";
 import { useMenuItems } from "../src/lib/use-menu-items";
 import { listShareUrl, discardRejectedOutings, type Occasion } from "../src/lib/outings";
 import { DataLoadNotice } from "../src/components/DataLoadNotice";
+import { FullScreenModal } from "../src/components/primitives/FullScreenModal";
 import { DishRatingButton } from "../src/components/DishRatingButton";
 import { OutingActions } from "../src/components/OutingActions";
 import { SavedItemRow } from "../src/components/SavedItemRow";
@@ -136,8 +137,8 @@ export default function SavedScreen() {
       {hasItems && (failed || outings.failed) && <DataLoadNotice loading={false} failed onRetry={() => { void reload(); void outings.refresh(); }} />}
       <Pressable accessibilityRole="button" style={button} onPress={() => router.push({ pathname: "/support", params: { context: activeList ? `liste:${activeList.id}` : "envies" } } as never)}><Text style={ink}>{t("outings.feedback")}</Text></Pressable>
     </ScrollView>
-    <Modal visible={editor} animationType="slide" onRequestClose={() => setEditor(false)}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}><ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.base }}>
+    <FullScreenModal visible={editor} animationType="slide" onRequestClose={() => setEditor(false)}>
+      <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: theme.colors.surface.base }}><ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.base }}>
         <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }}>{t(editing ? "outings.edit_list" : "outings.new_list")}</Text>
         <TextInput accessibilityLabel={t("outings.list_name")} placeholder={t("outings.list_name")} placeholderTextColor={theme.colors.text.secondary} value={title} onChangeText={setTitle} maxLength={80} style={{ ...theme.typography.preset.body, color: theme.colors.text.primary, borderBottomWidth: 1, borderColor: theme.colors.text.tertiary, minHeight: 48 }} />
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}>{occasions.map(o => <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: occasion === o }} style={{ ...button, backgroundColor: occasion === o ? theme.colors.surface.subtle : theme.colors.surface.base }} onPress={() => { setOccasion(o); if (!title.trim()) setTitle(t(`outings.occasions.${o}`)); }}><Text style={ink}>{t(`outings.occasions.${o}`)}</Text></Pressable>)}</View>
@@ -145,6 +146,6 @@ export default function SavedScreen() {
         {editing ? <Pressable accessibilityRole="button" style={button} disabled={busy} onPress={() => Alert.alert(t("outings.delete_list"), t("outings.delete_keeps_saves"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("outings.delete_list"), style: "destructive", onPress: () => void run(async () => { await outings.perform("list_delete", { list_id: editing }); setSelected(null); setEditor(false); }) }])}><Text style={ink}>{t("outings.delete_list")}</Text></Pressable> : null}
         <Pressable accessibilityRole="button" style={button} onPress={() => setEditor(false)}><Text style={ink}>{t("common.cancel")}</Text></Pressable>
       </ScrollView></SafeAreaView>
-    </Modal>
+    </FullScreenModal>
   </SafeAreaView>;
 }
