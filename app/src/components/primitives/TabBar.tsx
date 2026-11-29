@@ -4,7 +4,7 @@
 // Bouton central : pastille dorée à patte (maquette validée le 27/11/2026),
 // 56 px de doré dans un anneau de 4 px, débord de 24 px au-dessus de la barre.
 
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Ico, type IconName } from "./Ico";
@@ -42,6 +42,8 @@ export function TabBar({ active, onTabPress }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  // Écran étroit (320 px) : la pastille centrale passe de 64 à 56 px pour laisser respirer ses voisins.
+  const fab = useWindowDimensions().width < 360 ? 56 : 64;
 
   return (
     <View
@@ -76,9 +78,9 @@ export function TabBar({ active, onTabPress }: Props) {
               <View
                 testID="tabbar-spawt"
                 style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: 32,
+                  width: fab,
+                  height: fab,
+                  borderRadius: fab / 2,
                   backgroundColor: theme.colors.brand.honey,
                   borderWidth: 4,
                   borderColor: theme.colors.surface.base,
@@ -88,7 +90,7 @@ export function TabBar({ active, onTabPress }: Props) {
                   ...theme.elevation.md,
                 }}
               >
-                <Ico name="paw" size={28} filled color={theme.colors.text.onBrand} />
+                <Ico name="paw" size={fab === 64 ? 28 : 24} filled color={theme.colors.text.onBrand} />
               </View>
             </Pressable>
           );

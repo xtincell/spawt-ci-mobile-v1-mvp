@@ -76,13 +76,12 @@ export function ModeStories({
               })}
             >
               {/* Mode actif : disque vert dans un anneau doré, séparés par un filet clair (maquette).
-                  L'anneau déborde du disque sans changer la hauteur de la rangée. */}
+                  L'anneau fait partie de la rangée : la liste défilante ne le rogne pas. */}
               <View
                 testID={`home-mode-ring-${mode}`}
                 style={{
                   width: 52,
                   height: 52,
-                  margin: -4,
                   padding: 2,
                   borderRadius: theme.radius.full,
                   borderWidth: 2,

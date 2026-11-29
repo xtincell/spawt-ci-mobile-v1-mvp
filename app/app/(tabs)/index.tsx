@@ -257,7 +257,7 @@ export default function HomeD() {
 
       <View
         style={{
-          paddingTop: theme.spacing.sm,
+          paddingTop: theme.spacing.xs,
           paddingBottom: theme.spacing.sm,
           borderBottomWidth: 1,
           borderBottomColor: theme.colors.border.subtle,

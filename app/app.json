@@ -44,7 +44,7 @@
         "policy": "fingerprint"
       },
       "googleServicesFile": "./google-services.json",
-      "versionCode": 58,
+      "versionCode": 59,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0A0A0A"

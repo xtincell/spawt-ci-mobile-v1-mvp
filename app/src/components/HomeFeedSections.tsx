@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import type { PlaceWithScore } from "../lib/matching";
@@ -22,10 +22,12 @@ export function SectionHead({ icon, title, pine = false, action }: {
   action?: ReactNode;
 }) {
   const { colors, spacing, elevation, typography: { preset } } = useTheme();
+  // Écran étroit : comme dans la maquette, la pastille s'efface pour que le titre tienne sur une ligne.
+  const narrow = useWindowDimensions().width < 360;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, minHeight: 44 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flex: 1, minWidth: 0 }}>
-        <View
+        {narrow ? null : <View
           accessible={false}
           importantForAccessibility="no-hide-descendants"
           testID="section-seal"
@@ -37,8 +39,8 @@ export function SectionHead({ icon, title, pine = false, action }: {
           }}
         >
           <Ico name={icon} size={16} filled color={pine ? colors.brand.honey : colors.brand.deep} />
-        </View>
-        <Text accessibilityRole="header" style={{ ...preset.h2, fontSize: 22, lineHeight: 26, flexShrink: 1, color: colors.brand.deep }}>
+        </View>}
+        <Text accessibilityRole="header" style={{ ...preset.h2, fontSize: narrow ? 20 : 22, lineHeight: narrow ? 24 : 26, flexShrink: 1, color: colors.brand.deep }}>
           {title}
         </Text>
       </View>
