@@ -39,6 +39,8 @@ import {
 import { useNavigationAction } from "../../src/lib/use-navigation-action";
 import { HomeEditorial } from "../../src/components/HomeEditorial";
 import { FeuilletonRow } from "../../src/components/FeuilletonRow";
+import { FeedSkeleton } from "../../src/components/FeedSkeleton";
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { Ico } from "../../src/components/primitives/Ico";
 import { listPlaceActivity } from "../../src/lib/data-source";
 // Événements & promos (0049/0050) — pastilles par LOT + rangée « Ça bouge
@@ -116,6 +118,16 @@ export default function HomeD() {
   }, [places, ctx, outings.snapshot.dismissed]);
 
   const [editorialRefresh, setEditorialRefresh] = useState(0);
+  // Chargement progressif : la suite de la liste arrive quand le bas de page approche.
+  const [feedAutoLoad, setFeedAutoLoad] = useState(0);
+  const feedLoadedAt = useRef(0);
+  const onFeedScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+    if (contentSize.height === feedLoadedAt.current) return;
+    if (contentOffset.y + layoutMeasurement.height < contentSize.height - 900) return;
+    feedLoadedAt.current = contentSize.height;
+    setFeedAutoLoad((n) => n + 1);
+  };
 
   // feed_viewed — 1× par mount (dedup via ref).
   useEffect(() => {
@@ -283,6 +295,8 @@ export default function HomeD() {
               <ScrollView
                 nestedScrollEnabled
                 testID={`home-scroll-${mode}`}
+                scrollEventThrottle={200}
+                {...(mode === "suggestions" ? { onScroll: onFeedScroll } : {})}
                 refreshControl={
                   mode === "suggestions" ? (
                     <RefreshControl
@@ -352,6 +366,7 @@ export default function HomeD() {
                       failed={failed}
                       onRetry={() => void reload()}
                     />
+                    {loading && ranked.length === 0 ? <FeedSkeleton /> : null}
                     {/* SPAWT Wrapped — bannière saisonnière vers /wrapped. */}
                     {wrappedSeason ? (
                       <View style={{ marginTop: theme.spacing.lg }}>
@@ -415,6 +430,7 @@ export default function HomeD() {
                         <FeuilletonRow
                           places={ranked}
                           startIndex={1}
+                          autoLoadKey={feedAutoLoad}
                           onPlacePress={onUnePress}
                           activity={activity}
                         />

@@ -13,15 +13,20 @@ export function DataLoadNotice({ loading, failed, onRetry }: {
   const router = useRouter();
   if (!loading && !failed) return null;
   return (
-    <View style={{ padding: theme.spacing.lg, gap: theme.spacing.sm }}>
+    <View style={loading ? { padding: theme.spacing.lg, gap: theme.spacing.sm } : {
+      margin: theme.spacing.base, padding: theme.spacing.base, gap: theme.spacing.sm,
+      borderRadius: theme.radius.card, borderWidth: 1, borderColor: theme.colors.border.subtle,
+      backgroundColor: theme.colors.surface.subtle,
+    }}>
       {loading ? <ActivityIndicator accessibilityLabel={t("common.loading")} color={theme.colors.brand.primary} /> : (
         <>
           <Text accessibilityRole="alert" style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>
             {t("common.data_read_error")}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.retry")} onPress={onRetry}
-            style={{ minHeight: 44, justifyContent: "center" }}>
-            <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("common.retry")}</Text>
+            style={{ minHeight: 44, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: theme.spacing.lg,
+              borderRadius: theme.radius.full, backgroundColor: theme.colors.brand.accent }}>
+            <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.inverse }}>{t("common.retry")}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.push("/support?context=data_load")}
             style={{ minHeight: 44, justifyContent: "center" }}>

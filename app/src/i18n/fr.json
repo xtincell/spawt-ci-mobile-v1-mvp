@@ -35,6 +35,8 @@
     "error_network": "Pas de réseau. Le Chat patiente.",
     "data_read_error": "Je n’ai pas pu charger les données. Réessaie dans un instant.",
     "retry": "Réessayer",
+    "load_error_title": "Cette page ne charge pas",
+    "load_error_body": "Vérifie ta connexion internet, puis réessaie.",
     "dataSourceBanner": "Mode démo · données locales",
     "catalogue_unavailable": "Le catalogue est indisponible.",
     "ok": "OK"
@@ -1035,6 +1037,7 @@
     "card_aria_label": "{{name}}, {{score}}% pour ton Palais",
     "back": "Retour",
     "not_found": "Lieu introuvable",
+    "not_found_body": "Cette adresse n’est plus dans SPAWT, ou le lien est incomplet.",
     "spawter_required_title": "Tu n'es pas encore dans la bande",
     "spawter_required_body": "Finis ton inscription pour pouvoir spawter.",
     "spawter_required_cta": "Rejoindre la bande",

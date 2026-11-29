@@ -2,6 +2,7 @@ import { useContentRevision } from "../../../src/lib/content-sync";
 import { PlaceEditorial } from "../../../src/components/place/PlaceEditorial";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DataLoadNotice } from "../../../src/components/DataLoadNotice";
+import { ErrorScreen } from "../../../src/components/ErrorScreen";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -271,10 +272,8 @@ function LivePlaceDetailScreen() {
 
   if (failed) {
     return <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
-      <DataLoadNotice loading={false} failed onRetry={() => setAttempt((n) => n + 1)} />
-      <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={goBack} style={{ padding: theme.spacing.lg }}>
-        <Text style={{ color: theme.colors.text.primary }}>{t("common.back")}</Text>
-      </Pressable>
+      <ErrorScreen title={t("common.load_error_title")} body={t("common.load_error_body")}
+        onRetry={() => setAttempt((n) => n + 1)} onBack={goBack} supportContext="data_load" />
     </SafeAreaView>;
   }
 
@@ -283,23 +282,7 @@ function LivePlaceDetailScreen() {
       <SafeAreaView
         style={{ flex: 1, backgroundColor: theme.colors.surface.base }}
       >
-        <View
-          style={{
-            flex: 1,
-            justifyContent: "center",
-            alignItems: "center",
-            padding: 24,
-          }}
-        >
-          <Text style={{ color: theme.colors.text.secondary }}>
-            {t("place.not_found")}
-          </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={goBack} style={{ marginTop: 16 }}>
-            <Text style={{ color: theme.colors.brand.accent }}>
-              ← {t("common.back")}
-            </Text>
-          </Pressable>
-        </View>
+        <ErrorScreen title={t("place.not_found")} body={t("place.not_found_body")} onBack={goBack} />
       </SafeAreaView>
     );
   }

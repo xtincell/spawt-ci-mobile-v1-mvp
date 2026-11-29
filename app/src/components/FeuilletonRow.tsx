@@ -1,7 +1,7 @@
 // Story 3.3c — FeuilletonRow : liste verticale numérotée du feed (sous le carrousel).
 // Compose ListeCard pour le feed personnalisé. Variant léger avec numéro à gauche.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -19,12 +19,20 @@ interface Props {
   /** Pastilles événements/promos par lieu (0049/0050), chargées par LOT en
    *  amont. Absente/vide → rendu strictement identique (flag off). */
   activity?: PlaceActivityMap | undefined;
+  /** Chargement progressif : chaque changement de valeur révèle la page suivante. */
+  autoLoadKey?: number | undefined;
 }
 
-export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity }: Props) {
+export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, autoLoadKey }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const handledKey = useRef(autoLoadKey);
+  useEffect(() => {
+    if (autoLoadKey === undefined || autoLoadKey === handledKey.current) return;
+    handledKey.current = autoLoadKey;
+    setVisibleCount((count) => count + PAGE_SIZE);
+  }, [autoLoadKey]);
   if (places.length === 0) return null;
   return (
     <View>

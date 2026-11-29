@@ -27,6 +27,8 @@ export function AppOpening({ onFinished, onArtworkReady, start = true, ready = t
   const { t } = useTranslation();
   const overlayOpacity = useRef(new Animated.Value(1)).current;
   const artworkOpacity = useRef(new Animated.Value(1)).current;
+  // Sortie en zoom : la marque avance vers l'écran pendant qu'elle laisse place à l'accueil.
+  const artworkScale = useRef(artworkOpacity.interpolate({ inputRange: [0, 1], outputRange: [1.5, 1] })).current;
   const onFinishedRef = useRef(onFinished);
   onFinishedRef.current = onFinished;
   const completedRef = useRef(false);
@@ -96,7 +98,7 @@ export function AppOpening({ onFinished, onArtworkReady, start = true, ready = t
         testID="app-opening-skip"
       >
         <View style={styles.root}>
-          <Animated.View style={[styles.artwork, { opacity: artworkOpacity }]}>
+          <Animated.View style={[styles.artwork, { opacity: artworkOpacity, transform: [{ scale: artworkScale }] }]}>
             <WindowOpeningMark
               animate={start && reduceMotion === false && !skipped}
               staticPose={reduceMotion === true || skipped}
