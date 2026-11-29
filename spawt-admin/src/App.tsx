@@ -39,6 +39,7 @@ import { PushCampaigns } from "./pages/push";
 import { PlaceEditorial } from "./pages/editorial";
 import { ResearchQueue } from "./pages/editorial/research";
 import { ExploreCuration } from "./pages/explore";
+import { QuizPage } from "./pages/quiz";
 
 // CR Chunk B C6 — Guard d'auth wrapper. Refine v5 `<Authenticated>` redirige
 // vers `/login` si l'utilisateur n'est pas authentifié OU si le check()
@@ -136,6 +137,9 @@ export const App = () =>
         { name: "b2b_accounts", list: "/b2b", meta: { label: "Comptes B2B" } },
         { name: "push_campaigns", list: "/push", meta: { label: "Push" } },
         { name: "explore_collections", list: "/explore", meta: { label: "Explore" } },
+        // Quiz Palais : pas une table de cette base. La page parle au serveur du
+        // quiz avec la session de cet admin (src/lib/quizAdmin.ts).
+        { name: "quiz", list: "/quiz", meta: { label: "Quiz" } },
       ]}
       options={{
         syncWithLocation: true,
@@ -178,6 +182,7 @@ export const App = () =>
           <Route path="/activite" element={<ActiviteList />} />
           <Route path="/push" element={<PushCampaigns />} />
           <Route path="/explore" element={<ExploreCuration />} />
+          <Route path="/quiz" element={<QuizPage />} />
         </Route>
       </Routes>
     </Refine>

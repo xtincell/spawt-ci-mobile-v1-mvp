@@ -79,6 +79,10 @@ export const Layout = () => {
           <NavLink to="/push" className={({ isActive }) => (isActive ? "active" : "")}>
             Push
           </NavLink>
+          {/* Le back-office du Quiz Palais, avec la connexion de cet admin. */}
+          <NavLink to="/quiz" className={({ isActive }) => (isActive ? "active" : "")}>
+            Quiz
+          </NavLink>
           {identity?.role === "admin" && <NavLink to="/pilote" className={({ isActive }) => isActive ? "active" : ""}>Funnel d’activation</NavLink>}
           <NavLink to="/metriques" className={({ isActive }) => (isActive ? "active" : "")}>
             Métriques

@@ -388,6 +388,21 @@ export const RUNBOOK: RunbookSection[] = [
     ],
   },
   {
+    id: "quiz-dans-la-console",
+    titre: "Le Quiz Palais dans la console",
+    resume: "La section Quiz lit le back-office du quiz avec la connexion de la console, sans mot de passe partagé.",
+    blocs: [
+      { type: "p", texte: "Le quiz est un autre serveur (quiz.spawt.online), avec sa propre base. La section Quiz lui envoie le jeton de session de la personne connectée ici. Le serveur du quiz ne le croit pas sur parole : il le présente au serveur d’identité, qui répond avec la ligne d’équipe active du porteur du jeton, ou rien. Aucune clé du quiz ne se trouve dans le navigateur." },
+      { type: "liste", lignes: [
+        "Côté console : l’adresse du quiz est figée au build (VITE_QUIZ_ADMIN_URL, par défaut https://quiz.spawt.online dans le Dockerfile).",
+        "Côté quiz (Coolify, application spawt-quiz) : STAFF_AUTH_URL (adresse de la passerelle d’identité) et STAFF_AUTH_ANON_KEY (clé publique anon), puis redéployer. Sans elles le pont est éteint.",
+        "Qui entre : les rôles listés dans STAFF_ADMIN_ROLES côté quiz (admin par défaut). Les autres voient « Ton rôle ne donne pas accès au quiz ».",
+        "Ce qui reste hors de la console : le mot de passe partagé et le code de récupération de l’ancien back-office (quiz.spawt.online/admin), toujours en service.",
+      ] },
+      { type: "alerte", texte: "Publier la console avant d’avoir posé les deux variables côté quiz n’abîme rien : la section affiche « Le quiz n’accepte pas encore la connexion de l’admin » et renvoie vers l’ancien back-office. Changer la version d’une table dans Galerie modifie aussitôt le quiz public ; l’auteur est écrit dans les journaux du serveur du quiz, pas dans le journal d’audit de la console." },
+    ],
+  },
+  {
     id: "reste",
     titre: "Ce qui dépend d'un humain",
     resume: "Ni le code ni l'infrastructure ne peuvent le faire.",

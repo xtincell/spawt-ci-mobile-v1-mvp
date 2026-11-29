@@ -129,6 +129,9 @@
 
 /* Le bouton « Afficher » vit dans le champ : on lui réserve sa largeur. */
 .staff-access__control--reveal input { padding-right: 96px; }
+/* Edge ajoute son propre œil dans les champs de mot de passe : un seul bouton suffit. */
+.staff-access__field input::-ms-reveal,
+.staff-access__field input::-ms-clear { display: none; }
 
 .staff-access__reveal {
   position: absolute;

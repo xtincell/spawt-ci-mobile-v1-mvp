@@ -47,6 +47,27 @@ npm run build         # produit dist/
 
 Provisioning Cloudflare live = handoff Stéphanie (defer D-601).
 
+## Section Quiz (Quiz Palais)
+
+`/quiz` reprend le back-office du quiz (`quiz.spawt.online/admin`) : aperçu,
+leads, export des contacts, version A/B des tables. Elle s'ouvre avec la
+connexion de cet admin.
+
+- **Pont d'authentification** : la page envoie au serveur du quiz le jeton de
+  session de la personne connectée (`Authorization: Bearer …`, jamais de
+  cookie). Le quiz le fait vérifier par `current_staff()` sur la passerelle
+  Supabase, puis répond ou refuse. Aucun secret dans ce bundle. Code :
+  `src/lib/quizAdmin.ts` ici, `server/staff-bridge.mjs` dans `spawt-meute-quiz`.
+- **Variable de build** : `VITE_QUIZ_ADMIN_URL` (adresse publique du quiz ;
+  défaut `https://quiz.spawt.online` dans le `Dockerfile`). Absente en dev, la
+  section affiche « non configurée ».
+- **Côté quiz** (application Coolify `spawt-quiz`) : `STAFF_AUTH_URL`,
+  `STAFF_AUTH_ANON_KEY`, et au besoin `STAFF_ADMIN_ORIGINS`,
+  `STAFF_ADMIN_ROLES` (défaut `admin`). Tant qu'elles manquent, la section dit
+  que le pont n'est pas activé et renvoie vers l'ancien back-office.
+- **Hors périmètre, volontairement** : le mot de passe partagé et le code de
+  récupération de l'ancien back-office ne sont ni lus ni modifiés d'ici.
+
 ## Sécurité
 
 - **Jamais `SUPABASE_SERVICE_ROLE_KEY` côté client.** Toute opération privilégiée passe par une Edge Function.
