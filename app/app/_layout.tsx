@@ -35,6 +35,7 @@ import {
   shutdownGuet,
 } from "../src/lib/guet";
 import { AppOpening } from "../src/components/brand/AppOpening";
+import { MokaSays } from "../src/components/MokaSays";
 import { BadgePremierSpawt } from "../src/components/BadgePremierSpawt";
 import { StadeCelebration } from "../src/components/StadeCelebration";
 // Progression — célébration « badge débloqué » (file FIFO du store, flag
@@ -422,6 +423,9 @@ export default function RootLayout() {
             queueLength={pendingBadgeCelebrations.length}
             onDismiss={consumeBadgeCelebration}
           />
+          {/* Moka réagit aux gestes (lieu gardé, coup de cœur, partage) : une bulle au-dessus
+              de la barre du bas, sur tous les écrans, sans capter aucun toucher. */}
+          <MokaSays />
           {/* R23 — l'ouverture animée est le DERNIER enfant : elle recouvre
               tout (Stack + overlays) jusqu'à sa fin ou un tap. */}
           {openingVisible ? (
