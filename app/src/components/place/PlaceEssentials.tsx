@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import type { Place } from "../../types/place";
@@ -29,6 +29,8 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
   const { colors, spacing, radius, typography: { preset } } = useTheme();
   const { t } = useTranslation();
   const facts = usePlaceFacts(place, distanceKm, { detailed: true });
+  // Écran étroit (320 px) : le panneau du prix prend un peu plus de place, les chevrons s'effacent.
+  const narrow = useWindowDimensions().width < 360;
   const tone = (kind: FactTone, part: "icon" | "main" | "sub") => {
     if (kind === "soon") return colors.text.tertiary;
     if (kind === "open" && part !== "sub") return colors.state.success;
@@ -39,13 +41,18 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
 
   const pricePanel = (
     <>
-      <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 13, lineHeight: 16, color: muted }}>
+      {/* La mention (« Moins de », « Entre 10 000 et ») tient toujours sur une ligne. */}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} testID="place-essentials-qualifier"
+        style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 13, lineHeight: 16, color: muted }}>
         {price ? price.qualifier : t("place.budget_title")}
       </Text>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", flexWrap: "wrap", columnGap: spacing.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", columnGap: spacing.xs }}>
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
           accessibilityLabel={price ? t("place.price_aria", { value: `${price.qualifier} ${price.amount} ${t("place.currency_short")}` }) : undefined}
-          style={{ ...preset.h1, fontSize: price ? 28 : 20, lineHeight: price ? 30 : 24, letterSpacing: -0.3, color: price ? colors.brand.deep : colors.text.tertiary }}
+          style={{ ...preset.h1, fontSize: price ? (narrow ? 24 : 28) : (narrow ? 17 : 20), lineHeight: price ? 30 : 24, letterSpacing: -0.3, flexShrink: 1, color: price ? colors.brand.deep : colors.text.tertiary }}
         >
           {price ? price.amount : t("place.budget_soon_amount")}
         </Text>
@@ -61,7 +68,7 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
     </>
   );
   const panelStyle = {
-    maxWidth: "44%", flexShrink: 0, justifyContent: "center", gap: 6, paddingVertical: spacing.base, paddingHorizontal: 14,
+    maxWidth: narrow ? "48%" : "44%", flexShrink: 0, justifyContent: "center", gap: 6, paddingVertical: spacing.base, paddingHorizontal: narrow ? spacing.md : 14,
     backgroundColor: colors.surface.subtle, borderRightWidth: 1, borderRightColor: colors.border.hairline,
   } as const;
 
@@ -91,7 +98,7 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
                 <Text numberOfLines={1} style={{ ...preset.body, fontFamily: "Gotham-Bold", lineHeight: 18, color: tone(fact.tone, "main") }}>{fact.main}</Text>
                 {fact.sub ? <Text numberOfLines={1} style={{ ...preset.small, fontSize: 13, lineHeight: 17, color: tone(fact.tone, "sub") }}>{fact.sub}</Text> : null}
               </View>
-              {onPress ? <Ico name="chevron-right" size={16} color={colors.text.tertiary} /> : null}
+              {onPress && !narrow ? <Ico name="chevron-right" size={16} color={colors.text.tertiary} /> : null}
             </>
           );
           const rowStyle = {

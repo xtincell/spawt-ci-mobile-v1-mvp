@@ -35,7 +35,7 @@ export function ModeHeader({ mode, title, subtitle, tight = false }: {
         alignItems: "flex-end",
         gap: spacing.md,
         paddingHorizontal: spacing.base,
-        paddingTop: 20,
+        paddingTop: spacing.base,
         paddingBottom: tight ? spacing.xs : spacing.md,
         backgroundColor: colors.surface.subtle,
       }}

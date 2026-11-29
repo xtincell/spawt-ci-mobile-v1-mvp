@@ -23,6 +23,7 @@ const MACARON_OVERLAP = 40;
  * et ses deux boutons remontent le plus possible au-dessus de la barre du bas.
  */
 export function homeCardCoverHeight(cardWidth: number, windowHeight = 900): number {
+  if (windowHeight < 960) return 88;
   return Math.max(88, Math.min(150, Math.round(Math.min(cardWidth / 3, windowHeight * 0.115))));
 }
 
@@ -37,6 +38,11 @@ interface Props {
   /** Hauteur commune du bloc « nom » sur tout le carrousel : les zones suivantes restent alignées. */
   nameHeight?: number | undefined;
   onNameLayout?: ((height: number) => void) | undefined;
+  /** Même principe pour la zone des spécialités : une ligne si aucune carte n'en demande deux. */
+  specHeight?: number | undefined;
+  onSpecLayout?: ((height: number) => void) | undefined;
+  /** Écran court : mêmes zones, mêmes textes, un peu moins d'air entre elles. */
+  dense?: boolean;
 }
 
 /**
@@ -45,7 +51,7 @@ interface Props {
  * deux actions. Une donnée manquante garde sa place et invite à spawter : aucune note,
  * aucun prix, aucun horaire n'est jamais inventé.
  */
-export function HomePlaceCard({ item, index, width, hasGps, onPress, activity, nameHeight, onNameLayout }: Props) {
+export function HomePlaceCard({ item, index, width, hasGps, onPress, activity, nameHeight, onNameLayout, specHeight, onSpecLayout, dense = false }: Props) {
   const theme = useTheme();
   const { colors, spacing, radius, typography: { preset } } = theme;
   const { t } = useTranslation();
@@ -85,8 +91,9 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, activity, n
     if (kind === "closed" && part !== "sub") return colors.state.closed;
     return part === "main" ? colors.brand.deep : part === "icon" ? colors.brand.accent : colors.text.secondary;
   };
-  const rule = { borderTopWidth: 1, borderTopColor: colors.border.hairline, marginTop: 10, paddingTop: 10 } as const;
-  const action = { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.md, borderRadius: 14 } as const;
+  const air = dense ? spacing.sm : 10;
+  const rule = { borderTopWidth: 1, borderTopColor: colors.border.hairline, marginTop: air, paddingTop: air } as const;
+  const action = { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: dense ? 44 : 48, paddingHorizontal: spacing.md, borderRadius: 14 } as const;
   const actionText = { ...preset.body, fontFamily: "Gotham-Bold", lineHeight: 18 } as const;
 
   return (
@@ -124,7 +131,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, activity, n
         </View>
 
         <View style={{ paddingHorizontal: spacing.base }}>
-          <View style={{ width: MACARON, height: MACARON, marginTop: -MACARON_OVERLAP, marginBottom: spacing.sm }}>
+          <View style={{ width: MACARON, height: MACARON, marginTop: -MACARON_OVERLAP, marginBottom: dense ? 6 : spacing.sm }}>
             <PlaceMacaron place={place} size={MACARON} />
           </View>
 
@@ -160,13 +167,14 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, activity, n
 
           <Text
             numberOfLines={2}
-            style={{ ...preset.body, fontSize: 15, lineHeight: 22, marginTop: 10, minHeight: 44,
+            onLayout={onSpecLayout ? (e: LayoutChangeEvent) => onSpecLayout(e.nativeEvent.layout.height) : undefined}
+            style={{ ...preset.body, fontSize: 15, lineHeight: 22, marginTop: air, minHeight: specHeight ?? 22,
               color: specialties ? colors.text.secondary : colors.text.tertiary }}
           >
             {specialties || t("home.card_specialties_soon")}
           </Text>
 
-          <View style={{ ...rule, gap: 6 }}>
+          <View style={{ ...rule, gap: dense ? spacing.xs : 6 }}>
             {facts.map((fact) => (
               <View key={fact.key} style={{ flexDirection: "row", alignItems: "center", gap: 7, minHeight: 20 }}>
                 <Ico name={fact.icon} size={18} color={tone(fact.tone, "icon")} />
@@ -200,7 +208,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, activity, n
       </Pressable>
 
       {/* Deux actions à picto : la fiche (principale) et la carte (secondaire). */}
-      <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: 10, paddingHorizontal: spacing.base, paddingBottom: spacing.base }}>
+      <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: air, paddingHorizontal: spacing.base, paddingBottom: dense ? spacing.md : spacing.base }}>
         <Pressable
           testID={`home-card-open-${place.id}`}
           accessibilityRole="button"

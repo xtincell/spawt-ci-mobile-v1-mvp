@@ -43,7 +43,10 @@ export function HomeEditorial({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // Écran court (un Pixel 7 fait 914 dp de haut) : la carte se resserre pour que ses deux
+  // boutons restent visibles au-dessus de la barre du bas quand la page est en haut.
+  const dense = height < 960;
   const places = useMemo(
     () => selectHomeEditorial(ranked, mode),
     [ranked, mode],
@@ -75,10 +78,12 @@ export function HomeEditorial({
   const rail = useRef<FlatList<PlaceWithScore>>(null);
   const [current, setCurrent] = useState(0);
   const [nameHeight, setNameHeight] = useState(0);
+  const [specHeight, setSpecHeight] = useState(0);
   const ids = places.map((item) => item.place.id).join("|");
   useEffect(() => {
     setCurrent(0);
     setNameHeight(0);
+    setSpecHeight(0);
   }, [ids]);
 
   if (mode === "selections")
@@ -109,7 +114,7 @@ export function HomeEditorial({
           <View
             style={{
               flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.md,
-              minHeight: 40, paddingHorizontal: theme.spacing.base, marginBottom: theme.spacing.sm,
+              minHeight: 40, paddingHorizontal: theme.spacing.base, marginBottom: dense ? theme.spacing.xs : theme.spacing.sm,
             }}
           >
             <Text style={{ ...theme.typography.preset.body, fontSize: 15, lineHeight: 22, flexShrink: 1, color: theme.colors.text.secondary }}>
@@ -128,7 +133,7 @@ export function HomeEditorial({
             ref={rail}
             key={mode}
             data={places}
-            extraData={nameHeight}
+            extraData={nameHeight + specHeight}
             keyExtractor={(item) => item.place.id}
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -150,8 +155,11 @@ export function HomeEditorial({
                 hasGps={hasGps}
                 activity={activity}
                 onPress={() => onPlacePress(item)}
+                dense={dense}
                 nameHeight={nameHeight || undefined}
-                onNameLayout={(height) => setNameHeight((known) => (height > known + 0.5 ? Math.ceil(height) : known))}
+                onNameLayout={(measured) => setNameHeight((known) => (measured > known + 0.5 ? Math.ceil(measured) : known))}
+                specHeight={specHeight || undefined}
+                onSpecLayout={(measured) => setSpecHeight((known) => (measured > known + 0.5 ? Math.ceil(measured) : known))}
               />
             )}
           />
