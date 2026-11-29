@@ -1549,6 +1549,27 @@
     "read_error": "Ta note n’a pas pu être chargée.",
     "write_error": "La note n’a pas été confirmée. Réessaie."
   },
+  "menu_detail": {
+    "title": "Menu",
+    "info": "Informations sur le menu",
+    "menu_snapshot": "Relevé du menu",
+    "other": "Autres plats",
+    "choose_format": "Choisir une carte",
+    "actions": "Afficher les actions du plat",
+    "close": "Fermer",
+    "documents": "Menus en images",
+    "photo_name": "Photo du menu {{number}}",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "page": "Page {{index}} sur {{count}}",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "zoom_in": "Agrandir",
+    "zoom_out": "Réduire",
+    "image_failed": "Cette page du menu est indisponible.",
+    "see_all": "Voir toute la carte",
+    "no_metadata": "La source et la date de ce menu ne sont pas renseignées."
+  },
   "outings": {
     "title": "Mes envies",
     "save_place": "Enregistrer le lieu",
