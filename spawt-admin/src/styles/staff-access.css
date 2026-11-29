@@ -1,74 +1,254 @@
-/* Candidate DS — parcours connexion et récupération staff, isolé du shell admin. */
+/* Connexion et récupération de l'équipe — gabarit isolé du reste de la console.
+   Deux zones : panneau de marque (crème sablé, logo, Moka) et formulaire sur
+   fond blanc, aligné à gauche sur un seul axe. Sous 900 px le panneau devient
+   un bandeau. Toutes les couleurs viennent des jetons de layout.css. */
+
 .staff-access {
+  --access-gutter: clamp(32px, 4.4vw, 56px);
+  --access-danger-ink: #8f2a20; /* rouge de marque assombri : 7,6:1 sur son fond teinté */
+  --access-danger-bg: #fbefed;
+  --access-ok-bg: #edf5f0;
+  --access-field-line: #8a8a8a; /* 3,5:1 sur blanc : contour de champ perceptible */
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  place-items: center;
-  padding: 24px;
+  grid-template-columns: minmax(380px, 42%) minmax(0, 1fr);
   background: var(--bg);
+  color: var(--ink);
 }
 
-.staff-access__card {
-  width: min(100%, 440px);
-  padding: 32px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--bg-card);
-  box-shadow: 0 4px 16px rgba(10, 10, 10, 0.06);
+.staff-access ::selection { background: var(--spawt-gold-light); color: var(--ink); }
+
+/* ── Panneau de marque ─────────────────────────────────────────────── */
+.staff-access__brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 48px var(--access-gutter) 40px;
+  overflow: hidden;
+  background: var(--bg-warm);
+}
+
+.staff-access__logo {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 30px;
+  align-self: flex-start;
+  color: var(--ink);
+}
+
+.staff-access__tagline {
+  margin: 56px 0 0;
+  max-width: 9.6em;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 3.4vw, 46px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .staff-access__moka {
-  display: block;
-  width: 88px;
-  height: auto;
-  margin: 0 auto 12px;
+  position: absolute;
+  right: calc(var(--access-gutter) - 16px);
+  bottom: 32px;
+  width: auto;
+  height: min(48vh, 420px);
+  pointer-events: none;
+  user-select: none;
+  animation: staff-access-moka 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.staff-access__title { margin: 0; font-size: 30px; line-height: 1.15; text-align: center; }
-.staff-access__description { margin: 10px auto 0; max-width: 34ch; color: var(--ink-soft); font-size: 14px; text-align: center; }
+@keyframes staff-access-moka {
+  from { opacity: 0.4; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
 
-.staff-access__form { display: grid; gap: 18px; margin-top: 28px; }
-.staff-access__field { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+/* ── Formulaire ────────────────────────────────────────────────────── */
+.staff-access__main {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  padding: 48px clamp(32px, 8vw, 120px);
+}
+
+.staff-access__panel { width: 100%; max-width: 400px; }
+
+.staff-access__title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.staff-access__description {
+  margin: 10px 0 0;
+  max-width: 38ch;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.staff-access__form { display: grid; gap: 20px; margin-top: 32px; }
+
+.staff-access__field { display: grid; gap: 8px; min-width: 0; }
+
+.staff-access__field > label,
+.staff-access__label {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.staff-access__control { position: relative; display: grid; min-width: 0; }
+
 .staff-access__field input {
   width: 100%;
   min-width: 0;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 1px solid var(--spawt-gold-deep);
-  border-radius: 8px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--access-field-line);
+  border-radius: 10px;
   background: var(--bg-card);
   color: var(--ink);
+  caret-color: var(--spawt-gold-deep);
   font: inherit;
-  font-size: 16px;
+  font-size: 16px; /* 16 px : pas de zoom automatique à la saisie sur iOS */
   font-weight: 400;
+  line-height: 1.2;
+  transition: border-color 120ms ease;
 }
+
+.staff-access__field input:hover { border-color: var(--ink-soft); }
+.staff-access__field input:focus-visible { border-color: var(--ink); }
+.staff-access__field input[readonly] { background: #f6f4ef; color: var(--ink-soft); }
 .staff-access__field input[aria-invalid="true"] { border-color: var(--danger); }
-.staff-access__field-error { margin: 0; color: var(--danger); font-size: 14px; font-weight: 400; }
+
+/* Le bouton « Afficher » vit dans le champ : on lui réserve sa largeur. */
+.staff-access__control--reveal input { padding-right: 96px; }
+
+.staff-access__reveal {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  min-width: 84px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--spawt-gold-deep);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.staff-access__reveal:hover { background: rgba(138, 111, 44, 0.1); }
+
+.staff-access__field-error {
+  margin: 0;
+  color: var(--access-danger-ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 .staff-access__title:focus-visible,
 .staff-access__field input:focus-visible,
+.staff-access__reveal:focus-visible,
 .staff-access__button:focus-visible,
 .staff-access__link:focus-visible,
 .staff-access__alert:focus-visible,
 .staff-access__status:focus-visible {
-  outline: 3px solid var(--spawt-black);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-.staff-access__button { width: 100%; min-height: 48px; padding: 10px 16px; font-size: 14px; font-weight: 700; }
-.staff-access__link {
+
+.staff-access__title:focus-visible { border-radius: 4px; outline-offset: 6px; }
+
+.staff-access__button {
   display: inline-flex;
-  min-height: 44px;
   align-items: center;
   justify-content: center;
-  padding: 4px 8px;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  margin-top: 4px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+.staff-access__button:hover:not(:disabled) { background: #b9943f; border-color: #b9943f; }
+.staff-access__button:active:not(:disabled) { transform: translateY(1px); }
+/* En attente, le bouton reste lisible : c'est lui qui dit ce qui se passe. */
+.staff-access__button:disabled { opacity: 1; cursor: progress; }
+
+.staff-access__spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(10, 10, 10, 0.25);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: staff-access-spin 700ms linear infinite;
+}
+
+@keyframes staff-access-spin { to { transform: rotate(360deg); } }
+
+.staff-access__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
   color: var(--spawt-gold-deep);
   font-size: 14px;
   font-weight: 700;
-  text-underline-offset: 3px;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
-.staff-access__alert, .staff-access__status { margin: 0; padding: 12px; border-radius: 8px; font-size: 14px; }
-.staff-access__alert { border: 1px solid var(--danger); color: var(--danger); }
-.staff-access__status { border: 1px solid var(--green); color: var(--chat-green-deep); }
-.staff-access__card > :is(.staff-access__alert, .staff-access__status) { margin-top: 24px; }
-.staff-access__footer { margin: 12px 0 0; text-align: center; }
+
+.staff-access__link:hover { color: var(--ink); }
+
+.staff-access__alert,
+.staff-access__status {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.staff-access__alert {
+  border: 1px solid rgba(192, 57, 43, 0.45);
+  background: var(--access-danger-bg);
+  color: var(--access-danger-ink);
+}
+
+.staff-access__status {
+  border: 1px solid rgba(45, 107, 79, 0.45);
+  background: var(--access-ok-bg);
+  color: var(--chat-green-deep);
+}
+
+.staff-access__panel > :is(.staff-access__alert, .staff-access__status) { margin-top: 28px; }
+
+.staff-access__footer { margin: 12px 0 0; }
+.staff-access__form + .staff-access__footer,
+.staff-access__pending + .staff-access__footer { margin-top: 16px; }
+.staff-access__footer + .staff-access__footer { margin-top: 0; }
+
 .staff-access__pending {
   position: absolute;
   width: 1px;
@@ -79,9 +259,35 @@
   white-space: nowrap;
 }
 
-@media (max-width: 480px) {
-  .staff-access { align-items: start; padding: 16px; }
-  .staff-access__card { margin-top: 16px; padding: 24px 20px; }
-  .staff-access__moka { width: 72px; }
-  .staff-access__title { font-size: 27px; }
+/* ── Écrans étroits : le panneau devient un bandeau ─────────────────── */
+@media (max-width: 899px) {
+  .staff-access { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+
+  .staff-access__brand {
+    min-height: 168px;
+    padding: 20px 20px 24px;
+  }
+
+  .staff-access__logo { height: 24px; }
+
+  /* Plus petit que le titre de l'écran : le bandeau accompagne, il ne dirige pas. */
+  .staff-access__tagline {
+    margin-top: 20px;
+    max-width: min(8.6em, 100% - 128px);
+    font-size: 22px;
+    line-height: 1.14;
+  }
+
+  .staff-access__moka { right: 12px; bottom: 0; height: 140px; }
+
+  .staff-access__main { align-items: start; padding: 28px 20px 40px; }
+  .staff-access__panel { max-width: 440px; }
+  .staff-access__title { font-size: 28px; }
+  .staff-access__form { margin-top: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-access__moka { animation: none; }
+  .staff-access__spinner { animation-duration: 1.6s; }
+  .staff-access__button, .staff-access__field input { transition: none; }
 }

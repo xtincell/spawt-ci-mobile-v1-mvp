@@ -98,7 +98,7 @@ it("place le lien après le formulaire et le masque si la récupération est dé
   const { unmount } = renderLogin(login);
   const password = screen.getByLabelText("Mot de passe", { exact: true });
   const link = screen.getByRole("link", { name: /Mot de passe oublié/ });
-  expect(password.closest("label")).not.toContainElement(link);
+  expect(password.closest("form")).not.toContainElement(link);
   expect(link).toHaveAttribute("href", "/mot-de-passe-oublie");
   expect(screen.getByRole("button", { name: "Se connecter" }).compareDocumentPosition(link))
     .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -111,5 +111,30 @@ it("place le lien après le formulaire et le masque si la récupération est dé
 
 it("replace le focus sur le titre au retour de la récupération", () => {
   renderLogin(vi.fn(), true);
-  expect(screen.getByRole("heading", { name: "SPAWT admin" })).toHaveFocus();
+  expect(screen.getByRole("heading", { name: "Connexion" })).toHaveFocus();
+});
+
+it("affiche ou masque le mot de passe sans toucher à la saisie ni à l’envoi", async () => {
+  const login = vi.fn().mockResolvedValue({ success: false });
+  renderLogin(login);
+  const password = screen.getByLabelText("Mot de passe");
+  fireEvent.change(password, { target: { value: "test-password" } });
+  expect(password).toHaveAttribute("type", "password");
+
+  const reveal = screen.getByRole("button", { name: "Afficher" });
+  expect(reveal).toHaveAttribute("type", "button");
+  fireEvent.click(reveal);
+  expect(password).toHaveAttribute("type", "text");
+  expect(password).toHaveValue("test-password");
+  expect(login).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Masquer" }));
+  expect(password).toHaveAttribute("type", "password");
+});
+
+it("expose le logo et garde Moka décoratif pour les lecteurs d’écran", () => {
+  renderLogin(vi.fn());
+  expect(screen.getByRole("img", { name: "SPAWT" })).toBeInTheDocument();
+  expect(screen.getAllByRole("img")).toHaveLength(1);
+  expect(screen.getByRole("main")).toContainElement(screen.getByRole("heading", { name: "Connexion" }));
 });

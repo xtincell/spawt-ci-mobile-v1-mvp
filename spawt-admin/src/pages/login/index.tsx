@@ -5,7 +5,7 @@ import { staffRecoveryEnabled } from "../recovery";
 
 import { useState } from "react";
 import { useLogin } from "@refinedev/core";
-import { StaffAccess } from "../../components/StaffAccess";
+import { StaffAccess, StaffAccessSpinner } from "../../components/StaffAccess";
 
 export const LoginPage = () => {
   const { mutate: login, isPending } = useLogin<{ email: string; password: string }>();
@@ -13,11 +13,14 @@ export const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [hasError, setHasError] = useState(false);
+  // Affichage seulement : ne change rien à ce qui est envoyé.
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
   return (
     <StaffAccess
-      title="SPAWT admin"
-      description="Connexion réservée à l’équipe interne."
+      title="Connexion"
+      description="Réservée à l’équipe SPAWT."
+      pose={hasError ? "erreur" : "salut"}
       focusTitleOnMount={state?.focusStaffAccessTitle === true}
     >
       <form
@@ -37,32 +40,51 @@ export const LoginPage = () => {
         className="staff-access__form"
         aria-busy={isPending}
       >
-        <label className="staff-access__field">
-          Email
+        <div className="staff-access__field">
+          <label htmlFor="staff-login-email">Email</label>
           <input
+            id="staff-login-email"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            readOnly={isPending}
           />
-        </label>
-        <label className="staff-access__field">
-          Mot de passe
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-          />
-        </label>
+        </div>
+        <div className="staff-access__field">
+          <label htmlFor="staff-login-password">Mot de passe</label>
+          <div className="staff-access__control staff-access__control--reveal">
+            <input
+              id="staff-login-password"
+              type={passwordVisible ? "text" : "password"}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              autoCapitalize="none"
+              spellCheck={false}
+              readOnly={isPending}
+            />
+            <button
+              type="button"
+              className="staff-access__reveal"
+              aria-controls="staff-login-password"
+              onClick={() => setPasswordVisible((visible) => !visible)}
+            >
+              {passwordVisible ? "Masquer" : "Afficher"}
+            </button>
+          </div>
+        </div>
         {hasError && (
           <p className="staff-access__alert" role="alert">
             Impossible de se connecter. Vérifie tes identifiants ou réessaie.
           </p>
         )}
         <button type="submit" className="btn-primary staff-access__button" disabled={isPending}>
+          {isPending && <StaffAccessSpinner />}
           {isPending ? "Connexion…" : "Se connecter"}
         </button>
       </form>
