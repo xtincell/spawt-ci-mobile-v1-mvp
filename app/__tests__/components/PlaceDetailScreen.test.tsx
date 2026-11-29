@@ -170,7 +170,9 @@ describe("PlaceDetailScreen — R22 (fiche lieu sans données ne crash pas)", ()
     const rendered = JSON.stringify(renderer.toJSON());
     expect(rendered).toContain("Chez Test");
     expect(rendered).not.toContain("NaN");
-    const tabs = renderer.root.findAllByProps({accessibilityRole:"tab"}).map(node => node.props.testID);
+    const tabs = renderer.root.findAllByProps({accessibilityRole:"tab"}).map(node => node.props.testID)
+      // La fiche porte aussi la barre de navigation de l'app : on ne compte ici que ses propres onglets.
+      .filter((id): id is string => typeof id === "string" && id.startsWith("place-tab-"));
     expect(new Set(tabs)).toEqual(new Set(["place-tab-overview","place-tab-avis","place-tab-menu","place-tab-media","place-tab-infos"]));
 
     TestRenderer.act(() => renderer.unmount());

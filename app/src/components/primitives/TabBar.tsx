@@ -14,7 +14,8 @@ type TabId = "home" | "map" | "fab" | "tribu" | "profile";
 type ActiveId = Exclude<TabId, "fab">;
 
 interface Props {
-  active: ActiveId;
+  /** L'onglet affiché ; `null` sur un écran hors onglets (la fiche d'un lieu) : aucun n'est mis en avant. */
+  active: ActiveId | null;
   onTabPress: (id: TabId) => void;
 }
 

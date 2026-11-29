@@ -15,7 +15,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../src/theme/ThemeProvider";
 import { Ico, type IconName } from "../../../src/components/primitives/Ico";
@@ -42,6 +42,7 @@ import { PlaceWeek } from "../../../src/components/place/PlaceWeek";
 import { PlacePractical, usePlacePractical } from "../../../src/components/place/PlacePractical";
 import { PlaceIdentity } from "../../../src/components/place/PlaceIdentity";
 import { EditorialArtwork } from "../../../src/components/HomeEditorial";
+import { TabBar } from "../../../src/components/primitives/TabBar";
 import { PlaceRecognition } from "../../../src/components/place/PlaceRecognition";
 import { PlaceSectionHeader } from "../../../src/components/place/PlaceSectionHeader";
 import { PlaceTravel } from "../../../src/components/place/PlaceTravel";
@@ -115,7 +116,6 @@ function LivePlaceDetailScreen() {
   };
   const { t } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
 
   const loadedId = useRef<string | null>(null);
   const [place, setPlace] = useState<PlaceWithAdn | null>(null);
@@ -587,7 +587,7 @@ function LivePlaceDetailScreen() {
         style={{
           paddingHorizontal: theme.spacing.lg,
           paddingTop: theme.spacing.sm,
-          paddingBottom: theme.spacing.sm + insets.bottom,
+          paddingBottom: theme.spacing.sm,
           backgroundColor: theme.colors.surface.base,
           borderTopWidth: 1,
           borderTopColor: theme.colors.border.subtle,
@@ -623,6 +623,22 @@ function LivePlaceDetailScreen() {
           </Text>
         </Pressable>
       </View>
+
+      {/* La même barre que sur l'accueil : on quitte la fiche vers n'importe quel onglet,
+          et le bouton central spawte le lieu affiché. Elle porte la marge basse de l'écran. */}
+      <TabBar
+        active={null}
+        onTabPress={(id) => {
+          if (id === "fab") {
+            void handleSpawt();
+            return;
+          }
+          if (id === "home") router.navigate("/");
+          else if (id === "map") router.navigate("/(tabs)/carte");
+          else if (id === "tribu") router.navigate("/(tabs)/meute");
+          else router.navigate("/(tabs)/profile");
+        }}
+      />
 
       {/* Réservation 1-tap — sheet groupe + créneau. */}
       <ReservationSheet
