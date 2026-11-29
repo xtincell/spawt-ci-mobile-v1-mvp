@@ -1,6 +1,6 @@
 import { useContentRevision } from "../../../src/lib/content-sync";
 import { PlaceEditorial } from "../../../src/components/place/PlaceEditorial";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DataLoadNotice } from "../../../src/components/DataLoadNotice";
 import { ErrorScreen } from "../../../src/components/ErrorScreen";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -46,6 +46,7 @@ import { PlaceEssentials } from "../../../src/components/place/PlaceEssentials";
 import { mokaSays, mokaSaysOnReturn, useMokaDock } from "../../../src/lib/moka-says";
 import { EditorialArtwork } from "../../../src/components/HomeEditorial";
 import { TabBar } from "../../../src/components/primitives/TabBar";
+import { Masthead } from "../../../src/components/Masthead";
 import { PlaceRecognition } from "../../../src/components/place/PlaceRecognition";
 import { PlaceSectionHeader } from "../../../src/components/place/PlaceSectionHeader";
 import leCha from "../../../src/data/le-cha-review.json";
@@ -263,32 +264,28 @@ function LivePlaceDetailScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: theme.colors.surface.base }}
-      >
+      <FicheShell>
         <View
           style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
         >
           <ActivityIndicator color={theme.colors.brand.primary} />
         </View>
-      </SafeAreaView>
+      </FicheShell>
     );
   }
 
   if (failed) {
-    return <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
+    return <FicheShell>
       <ErrorScreen title={t("common.load_error_title")} body={t("common.load_error_body")}
         onRetry={() => setAttempt((n) => n + 1)} onBack={goBack} supportContext="data_load" />
-    </SafeAreaView>;
+    </FicheShell>;
   }
 
   if (!place) {
     return (
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: theme.colors.surface.base }}
-      >
+      <FicheShell>
         <ErrorScreen title={t("place.not_found")} body={t("place.not_found_body")} onBack={goBack} />
-      </SafeAreaView>
+      </FicheShell>
     );
   }
 
@@ -470,11 +467,14 @@ function LivePlaceDetailScreen() {
   const onOpenMap = () => router.push({pathname:"/(tabs)/carte", params:{lieu:place.id}});
 
   return (
+    // Haut d'écran noir, barre d'état comprise : le bandeau de la maquette (logo et ville).
     <SafeAreaView
       edges={["top"]}
-      style={{ flex: 1, backgroundColor: theme.colors.surface.base }}
+      style={{ flex: 1, backgroundColor: theme.colors.surface.inverse }}
     >
       <DataSourceBanner />
+      <Masthead city={city} />
+      <View style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
 
       <ScrollView ref={scroll} stickyHeaderIndices={[1]} contentContainerStyle={{paddingBottom:theme.spacing.lg}}>
         <View>
@@ -628,8 +628,18 @@ function LivePlaceDetailScreen() {
         onConfirm={onReservationConfirm}
         onClose={() => setResaVisible(false)}
       />
+      </View>
     </SafeAreaView>
   );
+}
+
+/** Attente, erreur, lieu introuvable : la fiche garde son bandeau noir, la barre d'état reste lisible. */
+function FicheShell({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.surface.inverse }}>
+    <Masthead />
+    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.surface.base }}>{children}</SafeAreaView>
+  </SafeAreaView>;
 }
 
 /** Favori et partage dans la barre d'actions : 52 px, sur le vert de la barre ; le favori armé passe au doré. */

@@ -107,7 +107,9 @@ export default function LeChaPreview({ tab }: {tab?: string | undefined}) {
         break;
     }
   };
-  return <SafeAreaView edges={["top","bottom"]} style={{flex:1,backgroundColor:colors.surface.editorial}}>
-    <PreviewFrame ref={frame} html={html} onAction={action}/>
+  return <SafeAreaView edges={["top"]} style={{flex:1,backgroundColor:colors.surface.inverse}}>
+    <SafeAreaView edges={["bottom"]} style={{flex:1,backgroundColor:colors.surface.editorial}}>
+      <PreviewFrame ref={frame} html={html} onAction={action}/>
+    </SafeAreaView>
   </SafeAreaView>;
 }

@@ -36,6 +36,7 @@ import {
 } from "../src/lib/guet";
 import { AppOpening } from "../src/components/brand/AppOpening";
 import { MokaSays } from "../src/components/MokaSays";
+import { hasDarkTop } from "../src/lib/status-bar";
 import { BadgePremierSpawt } from "../src/components/BadgePremierSpawt";
 import { StadeCelebration } from "../src/components/StadeCelebration";
 // Progression — célébration « badge débloqué » (file FIFO du store, flag
@@ -96,9 +97,11 @@ export default function RootLayout() {
   }, []);
   const { fontsLoaded, fontError } = useAppFonts();
   const route: readonly string[] = useSegments();
-  const lightScreen = route[0] === "saved"
-    || (route[0] === "(tabs)" && route[1] === "carte")
-    || (route[0] === "lieu" && route[2] === "avis");
+  // Barre d'état. Le fond de l'app est clair : les pictos d'état sont sombres, sauf là où le
+  // haut de l'écran est noir — le bandeau de l'accueil et de la fiche, et les écrans « nuit »
+  // (écran d'entrée, révélation du Palais, rétrospective). Android dessine l'app sous la barre
+  // d'état : c'est l'écran qui en peint le fond, la couleur passée à <StatusBar> n'y fait rien.
+  const darkTop = hasDarkTop(route);
 
   const { t } = useTranslation();
   const restoreAccount = useCallback(async () => {
@@ -348,12 +351,20 @@ export default function RootLayout() {
     );
   }
 
+  // Les célébrations (premier spawt, stade, badge) couvrent l'écran d'un fond nuit.
+  const nightOverlay = !hydrating && (
+    pendingBadge !== null
+    || pendingStadeCelebration !== null
+    || (badgesV2Enabled && pendingBadgeCelebrations.length > 0)
+  );
+  const lightStatusIcons = !openingVisible && (darkTop || nightOverlay);
+
   return (
     <GestureHandlerRootView onLayout={onRootLayout} style={{ flex: 1, backgroundColor: openingVisible ? palette.pureWhite : palette.black }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <StatusBar style={openingVisible || lightScreen ? "dark" : "light"}
-            backgroundColor={openingVisible || lightScreen ? palette.pureWhite : palette.black} />
+          <StatusBar style={lightStatusIcons ? "light" : "dark"}
+            backgroundColor={lightStatusIcons ? palette.black : palette.pureWhite} />
           <RouteGuard onReady={setRouteReady} />
           <Stack
             screenOptions={{

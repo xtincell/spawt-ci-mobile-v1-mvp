@@ -224,45 +224,41 @@ export default function HomeD() {
   };
 
   return (
+    // Le haut de l'écran est noir, barre d'état comprise, comme le bandeau de la maquette.
     <SafeAreaView
       edges={["top"]}
-      style={{ flex: 1, backgroundColor: theme.colors.surface.base }}
+      style={{ flex: 1, backgroundColor: theme.colors.surface.inverse }}
     >
       <DataSourceBanner />
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingRight: theme.spacing.base,
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <Masthead kicker={t("home.masthead_kicker")} />
-        </View>
-        <Pressable
-          // typedRoutes regenerate les types au prochain build — V1 cast.
-          onPress={() => router.push("/search" as never)}
-          accessibilityRole="button"
-          accessibilityLabel={t("search.title")}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          style={{
-            minWidth: 44,
-            minHeight: 44,
-            borderRadius: theme.radius.full,
-            backgroundColor: theme.colors.surface.editorial,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Ico name="search" size={22} />
-        </Pressable>
-      </View>
+      <Masthead
+        kicker={t("home.masthead_kicker")}
+        city={getActiveCity().name}
+        trailing={
+          <Pressable
+            // typedRoutes regenerate les types au prochain build — V1 cast.
+            onPress={() => router.push("/search" as never)}
+            accessibilityRole="button"
+            accessibilityLabel={t("search.title")}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: theme.radius.full,
+              backgroundColor: theme.colors.text.secondary,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Ico name="search" size={20} color={theme.colors.text.inverse} />
+          </Pressable>
+        }
+      />
+      <View style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
 
       <View
         style={{
-          paddingTop: theme.spacing.xs,
-          paddingBottom: theme.spacing.md,
+          paddingTop: theme.spacing.sm,
+          paddingBottom: theme.spacing.sm,
           borderBottomWidth: 1,
           borderBottomColor: theme.colors.border.subtle,
           backgroundColor: theme.colors.surface.base,
@@ -430,6 +426,7 @@ export default function HomeD() {
             </View>
           ) : null,
       )}
+      </View>
     </SafeAreaView>
   );
 }

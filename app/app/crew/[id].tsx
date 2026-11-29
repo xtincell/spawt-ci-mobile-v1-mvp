@@ -20,6 +20,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
 import { SpawterAvatar } from "../../src/components/SpawterAvatar";
 import { useTheme } from "../../src/theme/ThemeProvider";
@@ -273,6 +274,7 @@ export default function CrewSessionScreen() {
         edges={["top"]}
         style={{ flex: 1, backgroundColor: theme.colors.surface.inverse }}
       >
+        <StatusBar style="light" />
         <View
           style={{
             flex: 1,
