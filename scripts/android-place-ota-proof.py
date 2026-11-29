@@ -106,6 +106,13 @@ for launch in range(1,7):
     time.sleep(16 if launch>1 else 28)
     visit()
     try:
+        if "compactHeaderId" in config:
+            header=seek(config["compactHeaderId"],limit=3)
+            title=seek(place["name"],limit=3)
+            y_values=list(map(int,re.findall(r"\d+",title.get("bounds",""))))
+            assert len(y_values)==4, "Place title bounds unavailable"
+            receipt["titleTopFraction"]=round(y_values[1]/height,3)
+            shot("in-apercu",["en-tête compact sans galerie","nom du lieu"])
         toggle=seek("place-week-toggle",limit=4)
         break
     except AssertionError:
