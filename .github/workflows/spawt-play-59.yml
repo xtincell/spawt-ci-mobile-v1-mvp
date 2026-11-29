@@ -1,7 +1,8 @@
 name: SPAWT Android 59 open beta (build only)
 on:
-  push:
-    branches: ['claude/build-57-maquette']
+  # Recette d'une version déjà livrée : lancement à la main seulement, pour qu'un push de la
+  # branche ne relance que la recette de la version en cours.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
