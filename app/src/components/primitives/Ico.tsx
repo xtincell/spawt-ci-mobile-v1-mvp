@@ -43,7 +43,8 @@ export type IconName =
   | "paw"
   | "doc"
   | "car"
-  | "ribbon";
+  | "ribbon"
+  | "spark";
 
 interface Props {
   name: IconName;
@@ -289,6 +290,9 @@ export function Ico({ name, size = 20, color, filled = false }: Props) {
           <Path {...common} d="M8.6 14.2 L7.4 20.2 L12 17.8 L16.6 20.2 L15.4 14.2" />
         </>,
       );
+    case "spark":
+      // Fil de l'accueil — ce qui est choisi pour toi.
+      return svg(<Path {...common} fill={fill} d="M11 3.5 L12.9 8.6 L18 10.5 L12.9 12.4 L11 17.5 L9.1 12.4 L4 10.5 L9.1 8.6 Z M18.5 15 L19.3 17.2 L21.5 18 L19.3 18.8 L18.5 21 L17.7 18.8 L15.5 18 L17.7 17.2 Z" />);
     default:
       // Le default du kit JSX rend un cercle simple. Garde-fou si on étend
       // IconName mais oublie une case (TS attrape la plupart des oublis).

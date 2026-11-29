@@ -31,6 +31,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { Masthead } from "../../src/components/Masthead";
 import { ModeStories, type ModeKey } from "../../src/components/ModeStories";
 import { ModeHeader } from "../../src/components/ModeHeader";
+import { BestRated, SectionHead, SectionLink } from "../../src/components/HomeFeedSections";
 import { RapideContent } from "../../src/components/RapideContent";
 import { SpotsMap } from "../../src/components/SpotsMap";
 import {
@@ -378,6 +379,8 @@ export default function HomeD() {
                         })
                       }
                     />}
+                    {/* Le fil, sous les suggestions : d'abord ce que la Bande note le mieux. */}
+                    <BestRated ranked={ranked} onPlacePress={onUnePress} onDecide={() => selectMode("rapide")} />
                     <EditorialDiscovery />
                     <OutingDiscovery ranked={ranked} />
                     <Announcements compact />
@@ -399,17 +402,13 @@ export default function HomeD() {
                         testID="home-personalized-feed"
                         style={{ marginTop: theme.spacing.lg }}
                       >
-                        <Text
-                          accessibilityRole="header"
-                          style={{
-                            ...theme.typography.preset.h2,
-                            color: theme.colors.text.primary,
-                            paddingHorizontal: theme.spacing.lg,
-                            marginBottom: theme.spacing.sm,
-                          }}
-                        >
-                          {t(palais.confidence_score >= 0.3 ? "home.personalized_feed" : "home.more_places")}
-                        </Text>
+                        <View style={{ paddingHorizontal: theme.spacing.base, marginBottom: theme.spacing.sm }}>
+                          <SectionHead
+                            icon={palais.confidence_score >= 0.3 ? "spark" : "pin"}
+                            title={t(palais.confidence_score >= 0.3 ? "home.personalized_feed" : "home.more_places")}
+                            action={<SectionLink testID="home-feed-map" label={t("home.feed_map_link")} onPress={() => selectMode("spots")} />}
+                          />
+                        </View>
                         <FeuilletonRow
                           places={ranked}
                           startIndex={1}

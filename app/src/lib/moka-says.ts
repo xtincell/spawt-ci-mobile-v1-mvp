@@ -4,6 +4,7 @@
 // Moka accompagne un geste ; il n'ajoute jamais de navigation et ne bloque aucun toucher.
 
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import type { MokaPose } from "../components/brand/CatMark";
 
 export interface MokaLine {
@@ -22,6 +23,29 @@ export function mokaSays(text: string, pose: MokaPose = "salut"): void {
   if (!line) return;
   sequence += 1;
   for (const listener of listeners) listener({ id: sequence, text: line, pose });
+}
+
+/**
+ * Pour un partage : la feuille du téléphone recouvre l'app, Moka attend donc son retour
+ * au premier plan avant de parler. Si rien ne la recouvre, il parle tout de suite.
+ */
+export function mokaSaysOnReturn(text: string, pose: MokaPose = "merci"): void {
+  let left = AppState.currentState !== "active";
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    subscription.remove();
+    clearTimeout(timer);
+    mokaSays(text, pose);
+  };
+  const subscription = AppState.addEventListener("change", (state) => {
+    if (state !== "active") left = true;
+    else if (left) finish();
+  });
+  const timer = setTimeout(() => {
+    if (!left) finish();
+  }, 800);
 }
 
 export function onMokaSays(listener: Listener): () => void {

@@ -1,0 +1,136 @@
+// Build 57 — le fil de l'accueil repris de la maquette : « Les mieux notés », la publicité
+// « Fais grandir la Bande » et le favori en pastille, avec la réponse de Moka.
+
+import TestRenderer, { act, type ReactTestRenderer } from "react-test-renderer";
+import { Share } from "react-native";
+
+jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: Record<string, unknown>) =>
+      options && Object.keys(options).length ? `${key} ${JSON.stringify(options)}` : key,
+  }),
+}));
+const mockSays = jest.fn();
+jest.mock("../../src/lib/moka-says", () => ({
+  mokaSays: (...args: unknown[]) => mockSays(...args),
+  mokaSaysOnReturn: (...args: unknown[]) => mockSays(...args),
+}));
+const mockToggleSaved = jest.fn(() => Promise.resolve(true));
+const mockSpawter = { spawter: { id: "moi" }, savedPlaceIds: new Set<string>(), toggleSaved: mockToggleSaved };
+jest.mock("../../src/store/spawter-store", () => ({
+  useSpawterStore: Object.assign((select: (s: typeof mockSpawter) => unknown) => select(mockSpawter), { getState: () => mockSpawter }),
+}));
+const mockOutings = { owner: "moi", pendingPlaces: {} as Record<string, boolean>, snapshot: { items: [], dishes: [] }, perform: jest.fn(() => Promise.resolve()) };
+jest.mock("../../src/store/outings-store", () => ({
+  useOutingsStore: Object.assign((select: (s: typeof mockOutings) => unknown) => select(mockOutings), { getState: () => mockOutings }),
+}));
+jest.mock("../../src/components/DishRatingButton", () => ({ DishRatingButton: () => null }));
+
+import { ThemeProvider } from "../../src/theme/ThemeProvider";
+import { BestRated, selectBestRated } from "../../src/components/HomeFeedSections";
+import { GrowTheBande } from "../../src/components/GrowTheBande";
+import { OutingActions } from "../../src/components/OutingActions";
+import { SEED_BADGE_CATALOGUE } from "../../src/data/seed/progression";
+import { SEED_PLACES } from "../../src/data/seed/places";
+import type { PlaceWithScore } from "../../src/lib/matching";
+
+let tree: ReactTestRenderer;
+afterEach(() => { if (tree) act(() => tree.unmount()); });
+beforeEach(() => { jest.clearAllMocks(); mockSpawter.savedPlaceIds = new Set(); });
+const render = (node: React.ReactElement) => {
+  act(() => { tree = TestRenderer.create(<ThemeProvider>{node}</ThemeProvider>); });
+  return tree;
+};
+const pressable = (testID: string) => tree.root.findAll((n) => n.props.testID === testID && typeof n.props.onPress === "function")[0]!;
+
+const seed = SEED_PLACES[0]!;
+const item = (id: string, rating: number, reviews: number): PlaceWithScore => ({
+  place: { ...seed, id, name: id }, adn: { ...seed.adn, weighted_rating: rating, total_reviews: reviews },
+  raw_score: 0.5, match_score: 70, distance_km: 1,
+});
+
+describe("« Les mieux notés »", () => {
+  it("classe sur les seules notes publiques, puis complète par les lieux à spawter", () => {
+    const ranked = [item("sans-avis", 4.9, 0), item("bon", 4.1, 4), item("meilleur", 4.6, 2), item("autre", 0, 0)];
+    expect(selectBestRated(ranked).map((row) => row.place.id)).toEqual(["meilleur", "bon", "sans-avis"]);
+  });
+
+  it("n'existe pas tant qu'aucun lieu n'a d'avis public", () => {
+    expect(selectBestRated([item("a", 4.9, 0), item("b", 0, 0)])).toEqual([]);
+    render(<BestRated ranked={[item("a", 4.9, 0)]} onPlacePress={jest.fn()} />);
+    expect(tree.toJSON()).toBeNull();
+  });
+
+  it("montre la note ou « À spawter », ouvre la fiche et propose de décider vite", () => {
+    const onPlacePress = jest.fn();
+    const onDecide = jest.fn();
+    const ranked = [item("sans-avis", 4.9, 0), item("bon", 4.1, 4)];
+    render(<BestRated ranked={ranked} onPlacePress={onPlacePress} onDecide={onDecide} />);
+    const out = JSON.stringify(tree.toJSON());
+    expect(out).toContain("4,1");
+    expect(out).not.toContain("4,9");
+    expect(out).toContain("home.card_to_spawt");
+    expect(tree.root.findAllByProps({ testID: "section-seal" }).length).toBeGreaterThan(0);
+    act(() => pressable("home-best-rated-bon").props.onPress());
+    expect(onPlacePress).toHaveBeenCalledWith(ranked[1]);
+    act(() => pressable("home-best-rated-decide").props.onPress());
+    expect(onDecide).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("« Fais grandir la Bande »", () => {
+  it("annonce le badge du catalogue à son seuil réel, avec Moka", () => {
+    const badge = SEED_BADGE_CATALOGUE.find((entry) => entry.code === "bouche_a_oreille")!;
+    expect(badge.threshold).toBe(3);
+    render(<GrowTheBande />);
+    const out = JSON.stringify(tree.toJSON());
+    expect(out).toContain(`home.grow_badge_lead {\\"count\\":${badge.threshold}}`);
+    expect(out).toContain("badge.bouche_a_oreille.title");
+    expect(tree.root.findAllByProps({ testID: "catmark-partage" }).length).toBeGreaterThan(0);
+  });
+
+  it("partage le lien officiel et remercie seulement si le partage n'est pas abandonné", async () => {
+    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: Share.sharedAction } as never);
+    render(<GrowTheBande />);
+    await act(async () => { pressable("home-grow-share").props.onPress(); });
+    expect(share).toHaveBeenCalledWith({ message: 'home.grow_share_message {"url":"https://spawt.online"}' });
+    expect(mockSays).toHaveBeenCalledWith("moka.shared_app", "merci");
+    mockSays.mockClear();
+    share.mockResolvedValue({ action: Share.dismissedAction } as never);
+    await act(async () => { pressable("home-grow-share").props.onPress(); });
+    expect(mockSays).not.toHaveBeenCalled();
+    share.mockRestore();
+  });
+});
+
+describe("favori en pastille sur la carte", () => {
+  it("enregistre par le même chemin que les autres écrans et fait répondre Moka", async () => {
+    render(<OutingActions placeId="lieu-1" name="Le Chā" onHomeCard />);
+    const toggle = pressable("save-intent-lieu-1");
+    expect(toggle.props.accessibilityState).toMatchObject({ selected: false });
+    await act(async () => { toggle.props.onPress(); });
+    expect(mockToggleSaved).toHaveBeenCalledWith("lieu-1");
+    expect(mockSays).toHaveBeenCalledWith('moka.saved {"name":"Le Chā"}', "recommande");
+  });
+
+  it("dit que le lieu quitte les favoris quand il y était", async () => {
+    mockSpawter.savedPlaceIds = new Set(["lieu-1"]);
+    render(<OutingActions placeId="lieu-1" name="Le Chā" onHomeCard />);
+    expect(pressable("save-intent-lieu-1").props.accessibilityState).toMatchObject({ selected: true });
+    await act(async () => { pressable("save-intent-lieu-1").props.onPress(); });
+    expect(mockSays).toHaveBeenCalledWith('moka.unsaved {"name":"Le Chā"}', "curieux");
+  });
+
+  it("ne fait rien dire à Moka si l'enregistrement échoue", async () => {
+    const { Alert } = jest.requireActual("react-native") as typeof import("react-native");
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    mockToggleSaved.mockRejectedValueOnce(new Error("hors ligne"));
+    render(<OutingActions placeId="lieu-1" name="Le Chā" onHomeCard />);
+    await act(async () => { pressable("save-intent-lieu-1").props.onPress(); });
+    expect(alert).toHaveBeenCalledWith("outings.failed");
+    expect(mockSays).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+});

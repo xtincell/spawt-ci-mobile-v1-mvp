@@ -319,6 +319,7 @@
     "card_heart_remove": "Reprendre mon coup de cœur donné à {{name}}",
     "best_rated": "Les mieux notés",
     "best_rated_link": "Décider vite",
+    "feed_map_link": "Voir la carte",
     "more_places": "Les adresses à explorer",
     "more_addresses": "Voir plus d’adresses",
     "ticket_per_person": "{{amount}} F CFA / pers.",
