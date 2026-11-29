@@ -84,6 +84,14 @@ it("keeps Suggestions mounted and unchanged across independent usages; every fee
   });
   const feed = () => tree.root.findByType(FeuilletonRow).props.places;
   const initial = feed();
+  // Build 57 — l'accueil est une liste finie : la liste du bas commence après les trois
+  // suggestions, rien ne se charge au défilement, et la page se termine par sa fin de liste.
+  expect(tree.root.findByType(FeuilletonRow).props.offset).toBe(3);
+  expect(tree.root.findByType(FeuilletonRow).props.autoLoadKey).toBeUndefined();
+  expect(tree.root.findAll((n) => typeof n.type === "string" && n.props.testID === "home-scroll-suggestions")[0]!.props.onScroll).toBeUndefined();
+  const marks = tree.root.findAll((n) => typeof n.type === "string" && typeof n.props.testID === "string"
+    && /^home-(banner-map|banner-palais|grow-the-bande|personalized-feed|feed-end)$/.test(n.props.testID)).map((n) => n.props.testID);
+  expect(marks).toEqual(["home-banner-map", "home-banner-palais", "home-grow-the-bande", "home-personalized-feed", "home-feed-end"]);
   const snapshot = initial.map((p: any) => [p.place.id, p.match_score]);
   expect(initial).toHaveLength(mockPlaces.length);
   expect(tree.root.findByType(ModeStories).props.selectedMode).toBe(

@@ -2,7 +2,7 @@
 // « Fais grandir la Bande » et le favori en pastille, avec la réponse de Moka.
 
 import TestRenderer, { act, type ReactTestRenderer } from "react-test-renderer";
-import { Share } from "react-native";
+import { Image, Share } from "react-native";
 
 jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -31,6 +31,7 @@ jest.mock("../../src/components/DishRatingButton", () => ({ DishRatingButton: ()
 import { ThemeProvider } from "../../src/theme/ThemeProvider";
 import { BestRated, selectBestRated } from "../../src/components/HomeFeedSections";
 import { GrowTheBande } from "../../src/components/GrowTheBande";
+import { HomeFeedEnd, HomeMapBanner, HomePalaisBanner } from "../../src/components/HomeFeedVisuals";
 import { OutingActions } from "../../src/components/OutingActions";
 import { SEED_BADGE_CATALOGUE } from "../../src/data/seed/progression";
 import { SEED_PLACES } from "../../src/data/seed/places";
@@ -102,6 +103,38 @@ describe("« Fais grandir la Bande »", () => {
     await act(async () => { pressable("home-grow-share").props.onPress(); });
     expect(mockSays).not.toHaveBeenCalled();
     share.mockRestore();
+  });
+});
+
+describe("éléments qui agrémentent le fil", () => {
+  it("la maquette de la ville ouvre la carte, la table du Palais ouvre le Palais", () => {
+    const onMap = jest.fn();
+    const onPalais = jest.fn();
+    render(<><HomeMapBanner city="Abidjan" onPress={onMap} /><HomePalaisBanner onPress={onPalais} /></>);
+    expect(JSON.stringify(tree.toJSON())).toContain('home.banner_map_title {\\"city\\":\\"Abidjan\\"}');
+    expect(tree.root.findAllByType(Image)).toHaveLength(2);
+    act(() => pressable("home-banner-map").props.onPress());
+    act(() => pressable("home-banner-palais").props.onPress());
+    expect(onMap).toHaveBeenCalledTimes(1);
+    expect(onPalais).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("fin de l'accueil", () => {
+  it("dit que la liste s'arrête et renvoie vers la recherche et la carte", () => {
+    const onSearch = jest.fn();
+    const onMap = jest.fn();
+    render(<HomeFeedEnd onSearch={onSearch} onMap={onMap} />);
+    const out = JSON.stringify(tree.toJSON());
+    expect(out).toContain("home.feed_end_title");
+    expect(out).toContain("home.feed_end_body");
+    act(() => pressable("home-feed-end-search").props.onPress());
+    act(() => pressable("home-feed-end-map").props.onPress());
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onMap).toHaveBeenCalledTimes(1);
+    // Deux sorties, rien d'autre : aucune commande pour charger d'autres adresses.
+    const buttons = tree.root.findAll((n) => typeof n.type === "string" && n.props.accessibilityRole === "button");
+    expect(buttons.map((n) => n.props.testID)).toEqual(["home-feed-end-search", "home-feed-end-map"]);
   });
 });
 

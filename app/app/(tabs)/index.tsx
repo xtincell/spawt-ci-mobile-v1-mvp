@@ -32,6 +32,7 @@ import { Masthead } from "../../src/components/Masthead";
 import { ModeStories, type ModeKey } from "../../src/components/ModeStories";
 import { ModeHeader } from "../../src/components/ModeHeader";
 import { BestRated, SectionHead, SectionLink } from "../../src/components/HomeFeedSections";
+import { HomeFeedEnd, HomeMapBanner, HomePalaisBanner } from "../../src/components/HomeFeedVisuals";
 import { RapideContent } from "../../src/components/RapideContent";
 import { SpotsMap } from "../../src/components/SpotsMap";
 import {
@@ -42,7 +43,6 @@ import { useNavigationAction } from "../../src/lib/use-navigation-action";
 import { HomeEditorial } from "../../src/components/HomeEditorial";
 import { FeuilletonRow } from "../../src/components/FeuilletonRow";
 import { FeedSkeleton } from "../../src/components/FeedSkeleton";
-import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { Ico } from "../../src/components/primitives/Ico";
 import { listPlaceActivity } from "../../src/lib/data-source";
 // Événements & promos (0049/0050) — pastilles par LOT + rangée « Ça bouge
@@ -61,6 +61,8 @@ import { WrappedBanner } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedYearFor } from "../../src/lib/wrapped";
 
 const FIRST_FEED_KEY = "spawt:hasSeenFirstFeed";
+/** Les suggestions du jour occupent le haut de la page : la liste du bas commence après elles. */
+const HOME_SUGGESTIONS = 3;
 
 export default function HomeD() {
   const contentRevision = useContentRevision();
@@ -120,16 +122,6 @@ export default function HomeD() {
   }, [places, ctx, outings.snapshot.dismissed]);
 
   const [editorialRefresh, setEditorialRefresh] = useState(0);
-  // Chargement progressif : la suite de la liste arrive quand le bas de page approche.
-  const [feedAutoLoad, setFeedAutoLoad] = useState(0);
-  const feedLoadedAt = useRef(0);
-  const onFeedScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
-    if (contentSize.height === feedLoadedAt.current) return;
-    if (contentOffset.y + layoutMeasurement.height < contentSize.height - 900) return;
-    feedLoadedAt.current = contentSize.height;
-    setFeedAutoLoad((n) => n + 1);
-  };
 
   // feed_viewed — 1× par mount (dedup via ref).
   useEffect(() => {
@@ -297,8 +289,6 @@ export default function HomeD() {
               <ScrollView
                 nestedScrollEnabled
                 testID={`home-scroll-${mode}`}
-                scrollEventThrottle={200}
-                {...(mode === "suggestions" ? { onScroll: onFeedScroll } : {})}
                 refreshControl={
                   mode === "suggestions" ? (
                     <RefreshControl
@@ -381,8 +371,10 @@ export default function HomeD() {
                     />}
                     {/* Le fil, sous les suggestions : d'abord ce que la Bande note le mieux. */}
                     <BestRated ranked={ranked} onPlacePress={onUnePress} onDecide={() => selectMode("rapide")} />
+                    <HomeMapBanner city={getActiveCity().name} onPress={() => selectMode("spots")} />
                     <EditorialDiscovery />
                     <OutingDiscovery ranked={ranked} />
+                    <HomePalaisBanner onPress={() => router.navigate("/(tabs)/profile")} />
                     <Announcements compact />
                     <GrowTheBande />
 
@@ -409,14 +401,22 @@ export default function HomeD() {
                             action={<SectionLink testID="home-feed-map" label={t("home.feed_map_link")} onPress={() => selectMode("spots")} />}
                           />
                         </View>
+                        {/* Liste finie : dix adresses après les suggestions du jour, puis la page s'arrête. */}
                         <FeuilletonRow
                           places={ranked}
                           startIndex={1}
-                          autoLoadKey={feedAutoLoad}
+                          offset={HOME_SUGGESTIONS}
                           onPlacePress={onUnePress}
                           activity={activity}
                         />
                       </View>
+                    ) : null}
+                    {/* Fin de l'accueil : pour aller plus loin, la recherche et la carte. */}
+                    {ranked.length > 0 ? (
+                      <HomeFeedEnd
+                        onSearch={() => router.push("/search" as never)}
+                        onMap={() => selectMode("spots")}
+                      />
                     ) : null}
                     {!loading && !failed && ranked.length === 0 ? (
                       <EmptyState

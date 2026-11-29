@@ -1,17 +1,22 @@
-// Story 3.3c — FeuilletonRow : liste verticale numérotée du feed (sous le carrousel).
-// Compose ListeCard pour le feed personnalisé. Variant léger avec numéro à gauche.
+// Story 3.3c — FeuilletonRow : liste verticale numérotée du fil (sous le carrousel).
+// Compose ListeCard. Variant léger avec numéro à gauche.
+//
+// Build 57 — la liste est FINIE (consigne d'Alexandre du 29/11/2026) : l'écran principal
+// n'est pas un défilement sans fin. Elle montre au plus `limit` adresses, sans bouton
+// « voir plus » ni chargement en bas de page ; pour aller plus loin, la page renvoie
+// vers la recherche et vers la carte.
 
-import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { ListeCard } from "./ListeCard";
 import type { PlaceWithScore } from "../lib/matching";
 import type { PlaceActivityMap } from "../lib/place-activity";
 
-const PAGE_SIZE = 12;
+/** « Les adresses à explorer » : dix adresses, pas plus. */
+export const FEED_LIMIT = 10;
 
 interface Props {
+  /** Le classement complet, dans l'ordre : la liste y prélève sa tranche. */
   places: readonly PlaceWithScore[];
   onPlacePress: (place: PlaceWithScore) => void;
   /** Décalage de numérotation ; l’Accueil complet passe explicitement 1. */
@@ -19,24 +24,25 @@ interface Props {
   /** Pastilles événements/promos par lieu (0049/0050), chargées par LOT en
    *  amont. Absente/vide → rendu strictement identique (flag off). */
   activity?: PlaceActivityMap | undefined;
-  /** Chargement progressif : chaque changement de valeur révèle la page suivante. */
-  autoLoadKey?: number | undefined;
+  /** Nombre d'adresses déjà montrées plus haut (les suggestions du jour) : la liste commence après. */
+  offset?: number;
+  /** Nombre maximal d'adresses affichées. */
+  limit?: number;
 }
 
-export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, autoLoadKey }: Props) {
+/** La tranche du classement que la liste affiche ; si le catalogue est trop court pour sauter les suggestions, elle repart du début. */
+export function feedSlice<T>(places: readonly T[], offset = 0, limit = FEED_LIMIT): T[] {
+  const start = places.length > offset ? offset : 0;
+  return places.slice(start, start + Math.max(0, limit));
+}
+
+export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, offset = 0, limit = FEED_LIMIT }: Props) {
   const theme = useTheme();
-  const { t } = useTranslation();
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const handledKey = useRef(autoLoadKey);
-  useEffect(() => {
-    if (autoLoadKey === undefined || autoLoadKey === handledKey.current) return;
-    handledKey.current = autoLoadKey;
-    setVisibleCount((count) => count + PAGE_SIZE);
-  }, [autoLoadKey]);
-  if (places.length === 0) return null;
+  const rows = feedSlice(places, offset, limit);
+  if (rows.length === 0) return null;
   return (
-    <View>
-      {places.slice(0, visibleCount).map((p, i) => {
+    <View testID="home-feed-list">
+      {rows.map((p, i) => {
         const num = (startIndex + i).toString().padStart(2, "0");
         return (
           <View
@@ -80,26 +86,6 @@ export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, 
           </View>
         );
       })}
-      {places.length > visibleCount && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setVisibleCount(count => count + PAGE_SIZE)}
-          style={{
-            alignSelf: "center",
-            minHeight: 44,
-            justifyContent: "center",
-            paddingHorizontal: theme.spacing.base,
-            marginVertical: theme.spacing.sm,
-            borderWidth: 1,
-            borderColor: theme.colors.border.subtle,
-            borderRadius: theme.radius.full,
-          }}
-        >
-          <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>
-            {t("home.more_addresses")}
-          </Text>
-        </Pressable>
-      )}
     </View>
   );
 }
