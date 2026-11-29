@@ -500,13 +500,8 @@ function LivePlaceDetailScreen() {
           {overview ? <View style={{paddingHorizontal:theme.spacing.lg,paddingVertical:theme.spacing.sm,gap:theme.spacing.sm}}>
             <CoupDeCoeurButton place_id={place.id}/>
             <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}
-              score={place.adn.weighted_rating} reviewCount={place.adn.total_reviews} onReviews={()=>onTabChange("avis")} revision={contentRevision+"/"+attempt}/>
-            {hasPin || hasAddress ? <Pressable accessibilityRole="button" testID="place-open-internal-map" onPress={onOpenMap}
-              accessibilityLabel={t("place.internal_map")} style={{minHeight:44,flexDirection:"row",alignItems:"center",gap:theme.spacing.sm}}>
-              <Ico name="pin" size={18} color={theme.colors.brand.accent}/>
-              <Text style={{flex:1,...theme.typography.preset.body,color:theme.colors.brand.accent}}>{descriptive_address || t("place.internal_map")}</Text>
-              <Ico name="chevron-right" size={16}/>
-            </Pressable> : null}
+              score={place.adn.weighted_rating} reviewCount={place.adn.total_reviews} onReviews={()=>onTabChange("avis")}
+              onOpenMap={hasPin || hasAddress ? onOpenMap : undefined} revision={contentRevision+"/"+attempt}/>
             {position.source === "gps" && hasPin ? <PlaceTravel km={distanceKm}/> : null}
             <View style={{padding:theme.spacing.base,backgroundColor:theme.colors.surface.subtle,borderRadius:theme.radius.lg,gap:theme.spacing.xs}}>
               <Text style={{...theme.typography.preset.overline,color:theme.colors.brand.accent}}>{t("place.budget_title")}</Text>

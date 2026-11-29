@@ -152,6 +152,8 @@ function parseRows(rows: readonly unknown[]): PlaceWithAdn[] {
       phone: r.phone ?? null,
       whatsapp: r.whatsapp ?? null,
       cover_photo_url: r.cover_photo_url ?? null,
+      logo_url: r.logo_url ?? null,
+      signage_url: r.signage_url ?? null,
       gallery_urls: r.gallery_urls ?? [],
       editorial_profile: r.editorial_profile,
       // Refonte fiche lieu (R17/R19, migration 0030). `?? []` : une DB live

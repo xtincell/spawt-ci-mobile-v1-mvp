@@ -39,6 +39,7 @@ export const getPlaceReviewStats = (id: string) => readPublicRow("public_place_r
 
 export interface ReviewAuthorSummary {
   count: number;
+  reviewCount: number | null;
   portraits: { id: string; avatarUrl: string | null }[];
 }
 
@@ -47,15 +48,16 @@ export async function getPublicReviewAuthors(placeId: string): Promise<ReviewAut
   if (!isSupabaseConfigured) return null;
   const { supabase } = await import("./supabase");
   const size = 250;
-  const authors: ReviewAuthorSummary = { count: 0, portraits: [] };
+  const authors: ReviewAuthorSummary = { count: 0, reviewCount: null, portraits: [] };
   let after = "";
   for (;;) {
-    const { data, error } = await withReadTimeout("public_review_authors", signal => {
-      const page = supabase.from("public_reviews").select("spawter_id,avatar_url").eq("place_id", placeId)
+    const { data, error, count } = await withReadTimeout("public_review_authors", signal => {
+      const page = supabase.from("public_reviews").select("spawter_id,avatar_url", after ? {} : {count:"exact"}).eq("place_id", placeId)
         .eq("is_seed", false).not("spawter_id", "is", null).order("spawter_id").limit(size);
       return (after ? page.gt("spawter_id", after) : page).abortSignal(signal);
     });
     if (error || !data) throw new DataReadError("public_review_authors");
+    if (!after) authors.reviewCount = count;
     for (const row of data) {
       if (row.spawter_id === after) continue;
       after = row.spawter_id;
