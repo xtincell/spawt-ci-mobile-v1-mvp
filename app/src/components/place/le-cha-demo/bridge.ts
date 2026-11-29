@@ -1,3 +1,4 @@
+import { palette } from "../../../theme/tokens";
 export const CHANNEL = "spawt-le-cha-v1";
 export const OTHER_PLACES: ReadonlySet<string> = new Set([
   "a1000000-0000-4000-8000-000000000001",
@@ -139,7 +140,7 @@ export function frameDocument(html: string, tab?: string) {
     if (section) location.hash = section;
     post('ready');
   })();`;
-  const style = '<style>.place-cover .preview-context{position:absolute;right:10px;bottom:10px;z-index:1;width:auto;height:auto;min-height:32px;padding:5px 10px;border:1px solid #ddd5c1;border-radius:16px;background:#faf6eb;color:#284439;font:600 11px/1.2 Gotham,sans-serif}</style>';
+  const style = '<style>.place-cover .preview-context{position:absolute;right:10px;bottom:10px;z-index:1;width:auto;height:auto;min-height:32px;padding:5px 10px;border:1px solid ' + palette.cremeSable + ';border-radius:16px;background:' + palette.blancCasse + ';color:' + palette.greenChatDeep + ';font:600 11px/1.2 Gotham,sans-serif}</style>';
   return html.replace(/<head\b[^>]*>/i, match => match + '<meta http-equiv="Content-Security-Policy" content="' + policy + '">' + style)
     .replace(/<\/body>/i, () => '<script>' + script + '</script></body>');
 }
