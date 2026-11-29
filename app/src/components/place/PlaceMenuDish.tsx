@@ -55,8 +55,13 @@ function DishImage({ source, large }: { source?: ImageSourcePropType | undefined
   const [failed, setFailed] = useState<string>();
   const key = JSON.stringify(source);
   if (!source || failed === key) return null;
-  return <Image accessible={false} source={source} onError={() => setFailed(key)} resizeMode="cover"
-    style={large ? { width: "100%", aspectRatio: 1.63 } : { width: 61, height: 67, borderRadius: radius.md }} />;
+  // Un cadre aux dimensions fixées, que la photo remplit : sans lui, une image embarquée
+  // s'affiche à sa taille d'origine sous Android (le grand format débordait de l'écran).
+  return <View testID={large ? "dish-photo-large" : "dish-photo"}
+    style={large ? { width: "100%", aspectRatio: 1.63, overflow: "hidden" } : { width: 61, height: 67, borderRadius: radius.md, overflow: "hidden" }}>
+    <Image accessible={false} source={source} onError={() => setFailed(key)} resizeMode="cover"
+      style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} />
+  </View>;
 }
 
 export function DishSheet({ dish, photo, close }: { dish: CatalogDish; photo?: ImageSourcePropType | undefined; close: () => void }) {

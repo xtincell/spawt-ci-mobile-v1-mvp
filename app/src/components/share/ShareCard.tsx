@@ -103,6 +103,8 @@ export const ShareCard = forwardRef<View, Props>(function ShareCard(
             accessible={false}
             style={{
               width: "70%",
+              // Sans cela, une image embarquée garde sa hauteur d'origine sous Android.
+              height: undefined,
               aspectRatio: 1,
               alignSelf: "center",
             }}

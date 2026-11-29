@@ -53,8 +53,12 @@ function MenuCover({ placeName, locationLabel, onBackToPlace, photo, onInfo }: C
         <InfoButton open={onInfo} inverse />
       </View>
     </View>
-    {illustrated && <Image source={photo} resizeMode="cover" accessible={false} onError={() => setFailed(photoKey)}
-      style={{ width: "41%", alignSelf: "stretch", borderTopLeftRadius: 55 }} />}
+    {/* La photo remplit un cadre qui prend la hauteur du bandeau : sans cadre, une image
+        embarquée s'affiche à sa taille d'origine sous Android (environ cinq écrans de haut). */}
+    {illustrated && <View testID="menu-cover-photo" style={{ width: "41%", alignSelf: "stretch", overflow: "hidden", borderTopLeftRadius: 55 }}>
+      <Image source={photo} resizeMode="cover" accessible={false} onError={() => setFailed(photoKey)}
+        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} />
+    </View>}
   </View>;
 }
 
