@@ -40,7 +40,8 @@ export function HomeMapBanner({ city, onPress }: { city: string; onPress: () => 
         </Text>
         <Text style={{ ...preset.body, lineHeight: 20, color: colors.text.secondary }}>{t("home.banner_map_body")}</Text>
       </View>
-      <Image accessible={false} source={MAP_ART} resizeMode="cover" style={{ width: "100%", aspectRatio: MAP_ART_RATIO }} />
+      {/* `height: undefined` : sans lui, l'image garde la hauteur de son fichier et ignore ses proportions. */}
+      <Image accessible={false} source={MAP_ART} resizeMode="cover" style={{ width: "100%", height: undefined, aspectRatio: MAP_ART_RATIO }} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44, paddingHorizontal: spacing.base, backgroundColor: colors.brand.deep }}>
         <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", lineHeight: 18, color: colors.text.inverse }}>{t("home.banner_map_cta")}</Text>
         <Ico name="arrow-right" size={18} color={colors.brand.honey} />
