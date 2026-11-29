@@ -42,20 +42,20 @@ import { subscribeReviewChanges } from "../../../src/lib/review-events";
 import { PlaceWeek } from "../../../src/components/place/PlaceWeek";
 import { PlacePractical, usePlacePractical } from "../../../src/components/place/PlacePractical";
 import { PlaceIdentity } from "../../../src/components/place/PlaceIdentity";
+import { PlaceEssentials } from "../../../src/components/place/PlaceEssentials";
+import { mokaSays, mokaSaysOnReturn, useMokaDock } from "../../../src/lib/moka-says";
 import { EditorialArtwork } from "../../../src/components/HomeEditorial";
 import { TabBar } from "../../../src/components/primitives/TabBar";
 import { PlaceRecognition } from "../../../src/components/place/PlaceRecognition";
 import { PlaceSectionHeader } from "../../../src/components/place/PlaceSectionHeader";
-import { PlaceTravel } from "../../../src/components/place/PlaceTravel";
 import leCha from "../../../src/data/le-cha-review.json";
 import { PlaceNeighbors } from "../../../src/components/place/PlaceNeighbors";
-import { CoupDeCoeurButton } from "../../../src/components/CoupDeCoeurButton";
 import { PlaceTabs } from "../../../src/components/place/PlaceTabs";
 import { PlaceMediaTab } from "../../../src/components/place/PlaceMediaTab";
 import { PlaceMenuTab } from "../../../src/components/place/PlaceMenuTab";
 import { OutingActions } from "../../../src/components/OutingActions";
 import { useOutings } from "../../../src/store/outings-store";
-import { getPlaceBudgetLabel, getPlaceBudgetTier } from "../../../src/lib/format-price";
+import { getPlaceBudgetParts } from "../../../src/lib/format-price";
 import { estimateMenuMeal } from "../../../src/lib/menu-meal-estimate";
 import { placeDishes } from "../../../src/lib/place-menu-catalog";
 import { useMenuItems } from "../../../src/lib/use-menu-items";
@@ -82,6 +82,9 @@ const VALID_REFS: ReadonlyArray<Referrer> = [
   "direct",
 ];
 
+/** Barre d'onglets (78) + barre d'actions de la fiche (52 + marges) : la bulle de Moka se pose au-dessus. */
+const PLACE_DOCK_HEIGHT = 166;
+
 // R17 + R19 — onglets de la fiche, dans cet ordre produit (Média · Menu · Avis).
 type PlaceTabKey = "overview" | "avis" | "menu" | "media" | "infos";
 function tabFromRoute(tab?: string): PlaceTabKey {
@@ -106,6 +109,8 @@ function LivePlaceDetailScreen() {
   const id = params.id;
   const practical = usePlacePractical(id);
   const menuData = useMenuItems(id);
+  // Le bas de la fiche porte la barre d'actions au-dessus de la barre d'onglets : Moka parle au-dessus des deux.
+  useMokaDock(PLACE_DOCK_HEIGHT);
   const scroll = useRef<ScrollView>(null);
   const ref = (VALID_REFS as ReadonlyArray<string>).includes(params.ref ?? "")
     ? (params.ref as Referrer)
@@ -323,7 +328,7 @@ function LivePlaceDetailScreen() {
   const estimate = measured ? null : place.price.menu_estimate_xof
     ?? estimateMenuMeal(placeDishes(place.id, menuData.items.filter(item => item.place_id === place.id)));
   const budget = {...place.price, ...(estimate != null && {menu_estimate_xof:estimate})};
-  const priceLabel = getPlaceBudgetTier(budget) !== null ? getPlaceBudgetLabel(budget, t) : null;
+  const priceParts = getPlaceBudgetParts(budget, t);
   const area = [place.location.neighborhood, city].filter(Boolean).join(" · ");
   const overview = activeTab === "overview";
 
@@ -431,6 +436,8 @@ function LivePlaceDetailScreen() {
           properties: { place_id: place.id, surface: "place_detail" },
         });
       }
+      // Moka remercie au retour dans l'app, sauf si le partage a été abandonné.
+      if (result.action === Share.sharedAction) mokaSaysOnReturn(t("moka.shared_place", { name: place.name }), "merci");
     } catch (err) {
       if (__DEV__) console.warn("[share] failed", err);
       // Fallback UX : si Share natif rate (très rare), pointer l'utilisateur
@@ -445,6 +452,7 @@ function LivePlaceDetailScreen() {
         name: wasAdded ? "place_saved" : "place_unsaved",
         properties: { place_id: place.id },
       });
+      mokaSays(t(wasAdded ? "moka.saved" : "moka.unsaved", { name: place.name }), wasAdded ? "recommande" : "curieux");
     }).catch(() => Alert.alert(t("saved.save_failed")));
   };
 
@@ -475,37 +483,21 @@ function LivePlaceDetailScreen() {
               style={{width:"100%",height:210}} resizeMode="cover"/> : null}
             {/* Lieu sans photo : une bannière de marque, pour que l'en-tête garde la même hauteur que les autres fiches. */}
             {overview && !hasCover ? <View testID="place-header-fallback" style={{width:"100%",height:210}}><EditorialArtwork alternate={false}/></View> : null}
-            <View style={{position:"absolute",left:theme.spacing.base,right:theme.spacing.base,top:theme.spacing.sm,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
+            {/* Le favori et le partage vivent dans la barre d'actions du bas, à côté de « Spawt le ! ». */}
+            <View style={{position:"absolute",left:theme.spacing.base,top:theme.spacing.sm}}>
               <ActionIcon icon="arrow-left" label={t("place.back")} onPress={goBack}/>
-              <View style={{flexDirection:"row",gap:theme.spacing.sm}}>
-                <ActionIcon icon="bookmark" filled={isSaved} label={t(isSaved ? "place.heart_active":"place.heart_hint")} onPress={onToggleSavedPress}/>
-                <ActionIcon icon="share" label={t("share.button_label")} onPress={onSharePress}/>
-              </View>
             </View>
           </View>
-          {overview ? <View style={{paddingHorizontal:theme.spacing.lg,paddingVertical:theme.spacing.sm,gap:theme.spacing.sm}}>
-            <CoupDeCoeurButton place_id={place.id}/>
+          {overview ? <View style={{paddingHorizontal:theme.spacing.base,paddingBottom:theme.spacing.sm,gap:theme.spacing.base}}>
+            {/* Tête de la maquette : macaron à cheval sur la photo avec le coup de cœur, nom, type, présentation. */}
             <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}
-              score={place.adn.weighted_rating} reviewCount={place.adn.total_reviews} onReviews={()=>onTabChange("avis")} revision={contentRevision+"/"+attempt}/>
-            {hasPin || hasAddress ? <Pressable accessibilityRole="button" testID="place-open-internal-map" onPress={onOpenMap}
-              accessibilityLabel={t("place.internal_map")} style={{minHeight:44,flexDirection:"row",alignItems:"center",gap:theme.spacing.sm}}>
-              <Ico name="pin" size={18} color={theme.colors.brand.accent}/>
-              <Text style={{flex:1,...theme.typography.preset.body,color:theme.colors.brand.accent}}>{descriptive_address || t("place.internal_map")}</Text>
-              <Ico name="chevron-right" size={16}/>
-            </Pressable> : null}
-            {position.source === "gps" && hasPin ? <PlaceTravel km={distanceKm}/> : null}
-            <View style={{padding:theme.spacing.base,backgroundColor:theme.colors.surface.subtle,borderRadius:theme.radius.lg,gap:theme.spacing.xs}}>
-              <Text style={{...theme.typography.preset.overline,color:theme.colors.brand.accent}}>{t("place.budget_title")}</Text>
-              {priceLabel ? <>
-                <Text accessibilityLabel={t("place.price_aria",{value:priceLabel})} style={{...theme.typography.preset.h2,color:theme.colors.text.primary}}>{priceLabel}</Text>
-                <Text style={{...theme.typography.preset.caption,color:theme.colors.text.secondary}}>
-                  {t(estimate != null ? "place.budget_estimated_basis" : "place.budget_basis")}
-                </Text>
-              </> : <Pressable testID="place-contribute-budget" accessibilityRole="button" onPress={()=>void handleSpawt()}
-                style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start"}}>
-                <Text style={{...theme.typography.preset.small,color:theme.colors.brand.accent,textDecorationLine:"underline"}}>{t("place.budget_contribute")}</Text>
-              </Pressable>}
-            </View>
+              score={place.adn.weighted_rating} reviewCount={place.adn.total_reviews} onReviews={()=>onTabChange("avis")} revision={contentRevision+"/"+attempt}
+              onFirstReview={()=>void handleSpawt()}/>
+            {/* « L'essentiel » : prix à gauche ; quartier, horaires et trajet à droite. */}
+            <PlaceEssentials place={place} price={priceParts} estimated={estimate != null}
+              distanceKm={position.source === "gps" && Number.isFinite(distanceKm) ? distanceKm : null}
+              onOpenMap={hasPin || hasAddress ? onOpenMap : undefined}
+              onHours={()=>onTabChange("infos")} onContributePrice={()=>void handleSpawt()}/>
             {place.id === leCha.placeId ? <Pressable accessibilityRole="button" testID="open-le-cha-approved-preview"
               onPress={() => router.replace({pathname:"/place/[id]",params:{id:place.id,vue:"apercu"}})}
               style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start"}}>
@@ -530,7 +522,7 @@ function LivePlaceDetailScreen() {
           {overview ? <>
             <PlaceRecognition key={place.id} placeId={place.id} name={place.name} signals={place.signals}/>
             <PlaceActivitySection placeId={place.id}/>
-            <OutingActions placeId={place.id} full/>
+            <OutingActions placeId={place.id} name={place.name} full/>
           </> : null}
           {activeTab === "media" ? <>
             <PlaceSectionHeader icon="camera" title={t("place.tab_photos")} eyebrow={place.name} meta={area} image={headerImage}/>
@@ -565,46 +557,52 @@ function LivePlaceDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* R11 — Sticky CTA bas « Spawt le ! » (texte produit définitif). */}
+      {/* R11 — barre d'actions de la maquette : « Spawt le ! » doré à patte prend la place
+          et l'emphase ; le favori et le partage restent discrets à sa droite. */}
       <View
         style={{
-          paddingHorizontal: theme.spacing.lg,
+          paddingHorizontal: theme.spacing.base,
           paddingTop: theme.spacing.sm,
-          paddingBottom: theme.spacing.sm,
+          paddingBottom: theme.spacing.md,
           backgroundColor: theme.colors.surface.base,
           borderTopWidth: 1,
           borderTopColor: theme.colors.border.subtle,
         }}
       >
-        <Pressable
-          onPress={() => {
-            void handleSpawt();
-          }}
-          accessibilityRole="button"
-          testID="place-start-review"
-          disabled={startingReview}
-          accessibilityState={{ disabled: startingReview, busy: startingReview }}
-          accessibilityLabel={t("place.spawt_cta")}
-          style={({ pressed }) => ({
-            backgroundColor: theme.colors.brand.accent,
-            paddingVertical: theme.spacing.base,
-            borderRadius: theme.radius.lg,
-            opacity: startingReview ? 0.5 : pressed ? 0.85 : 1,
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: 48,
-          })}
+        <View
+          testID="place-action-bar"
+          style={{ flexDirection: "row", gap: 6, padding: 6, borderRadius: theme.radius.card, backgroundColor: theme.colors.brand.deep }}
         >
-          <Text
-            style={{
-              ...theme.typography.preset.h3,
-              color: theme.colors.text.inverse,
-              textTransform: "none",
+          <Pressable
+            onPress={() => {
+              void handleSpawt();
             }}
+            accessibilityRole="button"
+            testID="place-start-review"
+            disabled={startingReview}
+            accessibilityState={{ disabled: startingReview, busy: startingReview }}
+            accessibilityLabel={t("place.spawt_cta")}
+            style={({ pressed }) => ({
+              flex: 1,
+              height: 52,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+              paddingHorizontal: theme.spacing.base,
+              borderRadius: 14,
+              backgroundColor: theme.colors.brand.honey,
+              opacity: startingReview ? 0.5 : pressed ? 0.85 : 1,
+            })}
           >
-            {t("place.spawt_cta")}
-          </Text>
-        </Pressable>
+            <Ico name="paw" size={24} filled color={theme.colors.text.onBrand} />
+            <Text style={{ ...theme.typography.preset.h2, lineHeight: 24, color: theme.colors.text.onBrand }}>
+              {t("place.spawt_cta")}
+            </Text>
+          </Pressable>
+          <BarIcon icon="bookmark" active={isSaved} label={t(isSaved ? "place.heart_active" : "place.heart_hint")} onPress={onToggleSavedPress} />
+          <BarIcon icon="share" label={t("share.button_label")} onPress={onSharePress} />
+        </View>
       </View>
 
       {/* La même barre que sur l'accueil : on quitte la fiche vers n'importe quel onglet,
@@ -632,6 +630,16 @@ function LivePlaceDetailScreen() {
       />
     </SafeAreaView>
   );
+}
+
+/** Favori et partage dans la barre d'actions : 52 px, sur le vert de la barre ; le favori armé passe au doré. */
+function BarIcon({icon,label,onPress,active=false}:{icon:IconName;label:string;onPress:()=>void;active?:boolean}) {
+  const {colors} = useTheme();
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={icon==="bookmark" ? {selected:active} : {}}
+    style={({pressed}) => ({width:52,height:52,borderRadius:14,alignItems:"center",justifyContent:"center",
+      backgroundColor:active ? colors.brand.honey : colors.brand.accent,opacity:pressed ? 0.8 : 1})}>
+    <Ico name={icon} size={22} filled={active} color={active ? colors.text.onBrand : colors.text.inverse}/>
+  </Pressable>;
 }
 
 function ActionIcon({icon,label,onPress,filled=false}:{icon:IconName;label:string;onPress:()=>void;filled?:boolean}) {

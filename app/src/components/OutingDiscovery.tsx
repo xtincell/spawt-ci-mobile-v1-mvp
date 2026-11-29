@@ -54,7 +54,7 @@ export function OutingDiscovery({ ranked }: { ranked: readonly PlaceWithScore[] 
     .sort((a, b) => order.get(a.place_id)! - order.get(b.place_id)!)
     .filter(d => { if (seen.has(d.place_id)) return false; seen.add(d.place_id); return true; }).slice(0, 3);
   const ink = { ...theme.typography.preset.body, color: theme.colors.brand.accent };
-  return <View style={{ padding: theme.spacing.lg, gap: theme.spacing.base }}>
+  return <View style={{ paddingHorizontal: theme.spacing.base, paddingVertical: theme.spacing.lg, gap: theme.spacing.base }}>
     {dishes.length || menu.failed ? <SectionHead icon="fork" pine title={t("outings.dishes")} /> : null}
     <DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />
     {dishes.map(item => <View key={item.id}><MenuItemCard item={item} visual /><Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={() => void outings.perform("dismiss", { place_id: item.place_id }).catch(() => Alert.alert(t("outings.failed")))}><Text style={ink}>{t("outings.not_for_me")}</Text></Pressable></View>)}

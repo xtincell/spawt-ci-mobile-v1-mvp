@@ -42,16 +42,22 @@ function useMinuteClock(): Date {
 /**
  * @param distanceKm distance depuis la position GPS du spawter ; `null` tant que la
  *   position n'est pas une vraie position (jamais de durée calculée depuis le centre-ville).
+ * @param options.detailed sur la fiche, la précision du quartier est l'adresse décrite du lieu.
  */
-export function usePlaceFacts(place: Pick<Place, "location" | "hours">, distanceKm: number | null): PlaceFact[] {
+export function usePlaceFacts(
+  place: Pick<Place, "location" | "hours">,
+  distanceKm: number | null,
+  options: { detailed?: boolean } = {},
+): PlaceFact[] {
   const { t } = useTranslation();
   const instant = useMinuteClock();
-  const { neighborhood, city, lat, lng } = place.location;
+  const { neighborhood, city, lat, lng, descriptive_address } = place.location;
   const quarter = neighborhood?.trim();
   const town = city?.trim();
+  const address = options.detailed ? descriptive_address?.trim() : "";
 
   const area: PlaceFact = quarter || town
-    ? { key: "area", icon: "pin", main: quarter || town, sub: quarter && town ? town : "", tone: "default" }
+    ? { key: "area", icon: "pin", main: quarter || town, sub: address || (quarter && town ? town : ""), tone: "default" }
     : { key: "area", icon: "pin", main: t("place.fact_area_soon"), sub: t("place.fact_soon"), tone: "soon" };
 
   const local = placeClock(town ?? "", instant);

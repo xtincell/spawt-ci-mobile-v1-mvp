@@ -216,6 +216,31 @@ it("signale l'échec d'enregistrement du favori sans annoncer un succès", async
   alert.mockRestore();
 });
 
+it("porte la tête de la maquette et la barre d'actions au-dessus de la barre d'onglets (build 57)", async () => {
+  mockPlace = emptyDataPlace();
+  let renderer!: ReturnType<typeof TestRenderer.create>;
+  await TestRenderer.act(async () => { renderer = TestRenderer.create(<PlaceDetailScreen />); });
+  await flushMicrotasks();
+  const has = (testID: string) => renderer.root.findAllByProps({ testID }).length > 0;
+  // Macaron rond à cheval sur la photo et bloc « L'essentiel » ; la pastille « Mon Coup de Cœur » a disparu.
+  expect(has("place-macaron")).toBe(true);
+  expect(has("place-essentials")).toBe(true);
+  expect(has("cdc-button")).toBe(false);
+  // Un lieu sans données : chaque zone garde sa place et invite à spawter.
+  const rendered = JSON.stringify(renderer.toJSON());
+  expect(rendered).toContain("place.budget_soon_amount");
+  expect(rendered).toContain("home.card_first_review");
+  // « Spawt le ! », favori, partage : dans cet ordre, dans la barre d'actions.
+  const bar = renderer.root.findAll((n: { type: unknown; props: { testID?: string } }) => typeof n.type === "string" && n.props.testID === "place-action-bar")[0]!;
+  const actions = bar.findAll((n: { type: unknown; props: { accessibilityRole?: string } }) => typeof n.type === "string" && n.props.accessibilityRole === "button")
+    .map((n: { props: { accessibilityLabel?: string } }) => n.props.accessibilityLabel);
+  expect(actions).toEqual(["place.spawt_cta", "place.heart_hint", "share.button_label"]);
+  expect(bar.findAllByProps({ testID: "place-start-review" }).length).toBeGreaterThan(0);
+  // La barre d'onglets de l'app reste dessous.
+  expect(renderer.root.findAllByProps({ testID: "tabbar-spawt" }).length).toBeGreaterThan(0);
+  TestRenderer.act(() => renderer.unmount());
+});
+
 describe("PlaceDetailScreen — retour après ouverture directe ou rechargement", () => {
   beforeEach(() => { jest.clearAllMocks(); });
 

@@ -27,7 +27,7 @@ export function Announcements({ compact = false, id }: { compact?: boolean; id?:
   }, [revision, retry, id]);
   if (compact && !failed && rows.length === 0) return null;
   const bodyStyle = { ...theme.typography.preset.body, color: theme.colors.text.primary };
-  return <View testID="announcements" style={{ padding: theme.spacing.lg, gap: theme.spacing.base }}>
+  return <View testID="announcements" style={{ paddingVertical: theme.spacing.lg, paddingHorizontal: compact ? theme.spacing.base : theme.spacing.lg, gap: theme.spacing.base }}>
     <Text accessibilityRole="header" style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("announcements.title")}</Text>
     <DataLoadNotice loading={loading} failed={failed} onRetry={() => setRetry(n => n + 1)} />
     {!loading && !failed && rows.length === 0 ? <Text testID="announcements-empty" style={bodyStyle}>{t("announcements.empty")}</Text> : null}
