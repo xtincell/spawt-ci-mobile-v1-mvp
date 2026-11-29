@@ -31,7 +31,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { Masthead } from "../../src/components/Masthead";
 import { ModeStories, type ModeKey } from "../../src/components/ModeStories";
 import { ModeHeader } from "../../src/components/ModeHeader";
-import { BestRated, SectionHead, SectionLink } from "../../src/components/HomeFeedSections";
+import { BestRated, SectionHead } from "../../src/components/HomeFeedSections";
 import { HomeFeedEnd, HomeMapBanner, HomePalaisBanner } from "../../src/components/HomeFeedVisuals";
 import { RapideContent } from "../../src/components/RapideContent";
 import { SpotsMap } from "../../src/components/SpotsMap";
@@ -398,7 +398,6 @@ export default function HomeD() {
                           <SectionHead
                             icon={palais.confidence_score >= 0.3 ? "spark" : "pin"}
                             title={t(palais.confidence_score >= 0.3 ? "home.personalized_feed" : "home.more_places")}
-                            action={<SectionLink testID="home-feed-map" label={t("home.feed_map_link")} onPress={() => selectMode("spots")} />}
                           />
                         </View>
                         {/* Liste finie : dix adresses après les suggestions du jour, puis la page s'arrête. */}

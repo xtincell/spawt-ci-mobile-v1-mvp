@@ -165,13 +165,13 @@ function CollectionCard({
         accessibilityLabel={t("explore.collection_open_aria", { title })}
         onPress={onPress}
         style={({ pressed }) => ({
-          marginHorizontal: theme.spacing.lg,
+          marginHorizontal: theme.spacing.base,
           marginVertical: theme.spacing.sm,
           flexDirection: "row",
           alignItems: "center",
           gap: theme.spacing.base,
           padding: theme.spacing.base,
-          borderRadius: theme.radius.card,
+          borderRadius: theme.radius.lg,
           backgroundColor: theme.colors.surface.inverse,
           opacity: pressed ? 0.85 : 1,
         })}

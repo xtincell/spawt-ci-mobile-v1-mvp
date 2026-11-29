@@ -45,7 +45,7 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
       <View style={{ flexDirection: "row", alignItems: "flex-end", flexWrap: "wrap", columnGap: spacing.xs }}>
         <Text
           accessibilityLabel={price ? t("place.price_aria", { value: `${price.qualifier} ${price.amount} ${t("place.currency_short")}` }) : undefined}
-          style={{ ...preset.h1, fontSize: price ? 30 : 20, lineHeight: price ? 32 : 24, letterSpacing: -0.3, color: price ? colors.brand.deep : colors.text.tertiary }}
+          style={{ ...preset.h1, fontSize: price ? 28 : 20, lineHeight: price ? 30 : 24, letterSpacing: -0.3, color: price ? colors.brand.deep : colors.text.tertiary }}
         >
           {price ? price.amount : t("place.budget_soon_amount")}
         </Text>
@@ -61,7 +61,7 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
     </>
   );
   const panelStyle = {
-    maxWidth: "46%", flexShrink: 0, justifyContent: "center", gap: 6, padding: spacing.base,
+    maxWidth: "44%", flexShrink: 0, justifyContent: "center", gap: 6, paddingVertical: spacing.base, paddingHorizontal: 14,
     backgroundColor: colors.surface.subtle, borderRightWidth: 1, borderRightColor: colors.border.hairline,
   } as const;
 
@@ -95,8 +95,8 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
             </>
           );
           const rowStyle = {
-            flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48,
-            paddingVertical: 7, paddingLeft: 14, paddingRight: spacing.md,
+            flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48,
+            paddingVertical: 7, paddingLeft: spacing.md, paddingRight: spacing.sm,
             borderTopWidth: index ? 1 : 0, borderTopColor: colors.border.hairline,
           } as const;
           const spoken = [fact.main, fact.sub].filter(Boolean).join(" ");

@@ -79,7 +79,7 @@ export function ListeCard({ place, onPress, onUnsave, activity }: Props) {
           {hasRating ? (
             <Stars value={place.rating_display} />
           ) : (
-            <Chip label={t("place.notRatedYet")} variant="default" />
+            <Chip label={t("home.card_to_spawt")} variant="default" />
           )}
           {/* Pastille discrète événements/promos — null si rien en cours. */}
           <PlaceActivityPill activity={activity} />

@@ -54,7 +54,9 @@ export function usePlaceFacts(
   const { neighborhood, city, lat, lng, descriptive_address } = place.location;
   const quarter = neighborhood?.trim();
   const town = city?.trim();
-  const address = options.detailed ? descriptive_address?.trim() : "";
+  // Sur la fiche, la précision est l'adresse décrite, sauf si elle ne fait que répéter le quartier.
+  const described = options.detailed ? descriptive_address?.trim() ?? "" : "";
+  const address = quarter && described.toLowerCase().startsWith(quarter.toLowerCase()) ? "" : described;
 
   const area: PlaceFact = quarter || town
     ? { key: "area", icon: "pin", main: quarter || town, sub: address || (quarter && town ? town : ""), tone: "default" }
@@ -80,7 +82,7 @@ export function usePlaceFacts(
   const estimate = hasPin && distanceKm !== null ? travelEstimate(distanceKm) : null;
   let trip: PlaceFact;
   if (estimate?.mode === "direct") {
-    trip = { key: "trip", icon: "car", main: t("place.fact_trip_km", { km: estimate.km }), sub: t("place.fact_trip_direct"), tone: "default" };
+    trip = { key: "trip", icon: "compass", main: t("place.fact_trip_km", { km: estimate.km.toLocaleString("fr-FR") }), sub: t("place.fact_trip_direct"), tone: "default" };
   } else if (estimate) {
     const walking = estimate.mode === "walk";
     trip = { key: "trip", icon: walking ? "walk" : "car", main: t("place.fact_trip_minutes", { minutes: estimate.minutes }),

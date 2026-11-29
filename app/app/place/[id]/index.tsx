@@ -83,7 +83,7 @@ const VALID_REFS: ReadonlyArray<Referrer> = [
 ];
 
 /** Barre d'onglets (78) + barre d'actions de la fiche (52 + marges) : la bulle de Moka se pose au-dessus. */
-const PLACE_DOCK_HEIGHT = 166;
+const PLACE_DOCK_HEIGHT = 170;
 
 // R17 + R19 — onglets de la fiche, dans cet ordre produit (Média · Menu · Avis).
 type PlaceTabKey = "overview" | "avis" | "menu" | "media" | "infos";
@@ -563,7 +563,7 @@ function LivePlaceDetailScreen() {
         style={{
           paddingHorizontal: theme.spacing.base,
           paddingTop: theme.spacing.sm,
-          paddingBottom: theme.spacing.md,
+          paddingBottom: theme.spacing.base,
           backgroundColor: theme.colors.surface.base,
           borderTopWidth: 1,
           borderTopColor: theme.colors.border.subtle,

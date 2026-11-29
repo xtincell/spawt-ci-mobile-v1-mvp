@@ -74,6 +74,10 @@ describe("« Les mieux notés »", () => {
     expect(out).not.toContain("4,9");
     expect(out).toContain("home.card_to_spawt");
     expect(tree.root.findAllByProps({ testID: "section-seal" }).length).toBeGreaterThan(0);
+    // Un lieu sans photo montre son initiale, jamais une photo d'illustration.
+    act(() => tree.update(<ThemeProvider><BestRated ranked={ranked.map((row) => ({ ...row, place: { ...row.place, cover_photo_url: null } }))} onPlacePress={onPlacePress} onDecide={onDecide} /></ThemeProvider>));
+    expect(tree.root.findAll((n) => typeof n.type === "string" && n.props.testID === "home-row-initial")).toHaveLength(2);
+    expect(tree.root.findAllByType(Image)).toHaveLength(0);
     act(() => pressable("home-best-rated-bon").props.onPress());
     expect(onPlacePress).toHaveBeenCalledWith(ranked[1]);
     act(() => pressable("home-best-rated-decide").props.onPress());

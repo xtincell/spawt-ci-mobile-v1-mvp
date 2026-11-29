@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Image, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import type { PlaceWithScore } from "../lib/matching";
-import { PlaceCover } from "./PlaceCover";
+import { placeInitial } from "./place/PlaceMacaron";
 import { PlaceRatingBadge } from "./place/PlaceRatingBadge";
 import { Ico, type IconName } from "./primitives/Ico";
 
@@ -57,6 +57,23 @@ export function SectionLink({ label, onPress, testID }: { label: string; onPress
         {label}
       </Text>
     </Pressable>
+  );
+}
+
+/** Vignette d'une ligne : la photo du lieu, sinon son initiale (jamais une photo d'illustration). */
+function RowThumb({ uri, name }: { uri: string | null | undefined; name: string }) {
+  const { colors, radius, typography: { preset } } = useTheme();
+  const [failed, setFailed] = useState<string | null>(null);
+  const photo = uri?.trim();
+  const frame = { width: 56, height: 56, borderRadius: radius.base, overflow: "hidden", alignItems: "center", justifyContent: "center" } as const;
+  return photo && photo !== failed ? (
+    <View style={{ ...frame, backgroundColor: colors.surface.subtle }}>
+      <Image accessible={false} source={{ uri: photo }} resizeMode="cover" onError={() => setFailed(photo)} style={{ width: "100%", height: "100%" }} />
+    </View>
+  ) : (
+    <View testID="home-row-initial" style={{ ...frame, backgroundColor: colors.brand.deep }}>
+      <Text style={{ ...preset.h1, fontSize: 24, lineHeight: 28, color: colors.brand.honey }}>{placeInitial(name)}</Text>
+    </View>
   );
 }
 
@@ -114,7 +131,7 @@ export function BestRated({ ranked, onPlacePress, onDecide }: {
                 borderTopWidth: index ? 1 : 0, borderTopColor: colors.border.hairline, opacity: pressed ? 0.8 : 1,
               })}
             >
-              <PlaceCover uri={place.cover_photo_url} compact style={{ width: 56, height: 56, borderRadius: radius.base }} />
+              <RowThumb uri={place.cover_photo_url} name={place.name} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ ...preset.h2, fontSize: 16, lineHeight: 20, color: colors.brand.deep }}>{place.name}</Text>
                 {line ? <Text numberOfLines={2} style={{ ...preset.small, fontSize: 13, lineHeight: 18, color: colors.text.secondary }}>{line}</Text> : null}

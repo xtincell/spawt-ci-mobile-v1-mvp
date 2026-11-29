@@ -109,7 +109,7 @@ export function HomeEditorial({
           <View
             style={{
               flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.md,
-              minHeight: 44, paddingHorizontal: theme.spacing.base, marginBottom: theme.spacing.sm,
+              minHeight: 40, paddingHorizontal: theme.spacing.base, marginBottom: theme.spacing.sm,
             }}
           >
             <Text style={{ ...theme.typography.preset.body, fontSize: 15, lineHeight: 22, flexShrink: 1, color: theme.colors.text.secondary }}>

@@ -84,6 +84,20 @@ describe("bloc « L'essentiel »", () => {
     expect(onContributePrice).toHaveBeenCalledTimes(1);
   });
 
+  it("ne répète pas le quartier dans sa précision et écrit lisiblement une grande distance", async () => {
+    await render(<PlaceEssentials
+      place={{ name: "La Grande République", hours: always, location: { ...located, neighborhood: "Riviera Bonoumin", descriptive_address: "Riviera Bonoumin, près du carrefour" } }}
+      price={null} estimated={false} distanceKm={12055} onOpenMap={jest.fn()} onHours={jest.fn()} onContributePrice={jest.fn()} />);
+    const out = text();
+    expect(out).toContain("Riviera Bonoumin");
+    expect(out).not.toContain("près du carrefour");
+    expect(out).toContain("Abidjan");
+    // Au-delà de 50 km : une distance à vol d'oiseau, milliers séparés, sans durée ni voiture.
+    expect(out).toMatch(/place\.fact_trip_km \{\\"km\\":\\"12\s055\\"\}/);
+    expect(out).toContain("place.fact_trip_direct");
+    expect(out).not.toContain("place.fact_trip_minutes");
+  });
+
   it("signale un prix estimé d'après la carte", async () => {
     await render(<PlaceEssentials place={{ name: "Le Chā", location: located, hours: always }}
       price={{ qualifier: "Moins de", amount: "10 000" }} estimated distanceKm={null} onHours={jest.fn()} onContributePrice={jest.fn()} />);

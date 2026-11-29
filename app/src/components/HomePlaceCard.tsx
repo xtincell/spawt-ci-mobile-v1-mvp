@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, Pressable, Text, View, type LayoutChangeEvent } from "react-native";
+import { Image, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -18,9 +18,12 @@ const MACARON = 72;
 /** Le macaron mord de 40 px sur la photo (maquette validée). */
 const MACARON_OVERLAP = 40;
 
-/** Hauteur de la photo : un bandeau, pour que la carte et ses deux boutons tiennent à l'écran. */
-export function homeCardCoverHeight(cardWidth: number): number {
-  return Math.max(96, Math.min(150, Math.round(cardWidth / 3)));
+/**
+ * Hauteur de la photo : un bandeau, qui se tasse sur les écrans courts pour que la carte
+ * et ses deux boutons remontent le plus possible au-dessus de la barre du bas.
+ */
+export function homeCardCoverHeight(cardWidth: number, windowHeight = 900): number {
+  return Math.max(88, Math.min(150, Math.round(Math.min(cardWidth / 3, windowHeight * 0.115))));
 }
 
 interface Props {
@@ -48,7 +51,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, activity, n
   const { t } = useTranslation();
   const router = useRouter();
   const { place, adn } = item;
-  const coverHeight = homeCardCoverHeight(width);
+  const coverHeight = homeCardCoverHeight(width, useWindowDimensions().height);
 
   const cover = place.cover_photo_url?.trim();
   const [failedCover, setFailedCover] = useState<string | null>(null);
