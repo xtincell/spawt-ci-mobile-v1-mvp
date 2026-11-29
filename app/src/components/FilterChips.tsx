@@ -3,6 +3,7 @@
 // « + Filtres » qui ouvre le FilterSheet (callback prop `onOpenSheet`).
 
 import { ScrollView, View } from "react-native";
+import { getBudgetTierLabel } from "../lib/format-price";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { Chip } from "./primitives/Chip";
@@ -15,12 +16,6 @@ interface Props {
   onToggle: (kind: FilterKind, value: unknown) => void;
   onOpenSheet: () => void;
 }
-
-const BUDGET_LABELS: Record<1 | 2 | 3, string> = {
-  1: "₣",
-  2: "₣₣",
-  3: "₣₣₣",
-};
 
 export function FilterChips({ filters, onToggle, onOpenSheet }: Props) {
   const theme = useTheme();
@@ -52,7 +47,7 @@ export function FilterChips({ filters, onToggle, onOpenSheet }: Props) {
       {filters.budgetTiers.map((tier) => (
         <Chip
           key={`budget-${tier}`}
-          label={BUDGET_LABELS[tier]}
+          label={getBudgetTierLabel(tier, t)}
           variant="dark"
           selected
           onPress={() => onToggle("budget", tier)}

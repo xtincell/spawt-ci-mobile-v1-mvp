@@ -29,6 +29,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { getPlaceBudgetLabel } from "../../src/lib/format-price";
 import { useTranslation } from "react-i18next";
 import * as Location from "expo-location";
 
@@ -45,6 +46,7 @@ import { listPlaces } from "../../src/lib/data-source";
 import { startManualReview } from "../../src/lib/manual-review";
 import { useSpawterStore } from "../../src/store/spawter-store";
 import { useFlag } from "../../src/store/feature-flags";
+import { useMenuBudgets, withMenuBudget } from "../../src/lib/use-menu-budgets";
 import { track } from "../../src/lib/analytics";
 
 type ScreenState =
@@ -54,12 +56,6 @@ type ScreenState =
   | { kind: "empty" }
   | { kind: "unavailable" }
   | { kind: "loaded"; items: NearbyPlace[]; userLat: number; userLng: number };
-
-const PRICE_LABELS: Record<1 | 2 | 3, string> = {
-  1: "₣",
-  2: "₣₣",
-  3: "₣₣₣",
-};
 
 export default function SpawterTabScreen() {
   const theme = useTheme();
@@ -73,6 +69,8 @@ export default function SpawterTabScreen() {
   const suggestionsEnabled = useFlag("suggestions-lieux");
 
   const [state, setState] = useState<ScreenState>({ kind: "loading_perm" });
+
+  const budgets = useMenuBudgets(state.kind === "loaded");
 
   const loadNearby = useCallback(async () => {
     setState({ kind: "loading_perm" });
@@ -341,7 +339,7 @@ export default function SpawterTabScreen() {
               return (
                 <NearbyCard
                   key={item.place.id}
-                  item={item}
+                  item={{ ...item, place: withMenuBudget(item.place, budgets) }}
                   disabled={starting}
                   onSpawt={() => void handleSpawt(item, userLat, userLng)}
                 />
@@ -367,7 +365,7 @@ function NearbyCard({ item, onSpawt, disabled }: NearbyCardProps) {
   const cuisineLabel = firstCuisine
     ? t(`cuisine.${firstCuisine}`, { defaultValue: firstCuisine })
     : null;
-  const priceLabel = (place.price.tier === null ? t("place.price_unknown") : PRICE_LABELS[place.price.tier]);
+  const priceLabel = getPlaceBudgetLabel(place.price, t);
 
   return (
     <View

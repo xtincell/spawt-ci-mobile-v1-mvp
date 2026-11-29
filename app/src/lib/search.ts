@@ -5,6 +5,7 @@
 
 import type { PlaceWithAdn } from "./data-source";
 import { getActiveCity } from "./city";
+import { getPlaceBudgetTier } from "./format-price";
 import { haversineKm } from "./matching";
 
 export interface SearchFilters {
@@ -89,11 +90,9 @@ export function searchPlaces(
     ) {
       continue;
     }
-    if (
-      filters.budgetTiers.length > 0 &&
-      (place.price.tier === null || !filters.budgetTiers.includes(place.price.tier))
-    ) {
-      continue;
+    if (filters.budgetTiers.length > 0) {
+      const budget = getPlaceBudgetTier(place.price);
+      if (budget === null || !filters.budgetTiers.includes(budget)) continue;
     }
     if (filters.minRating !== null && place.adn.weighted_rating < filters.minRating) {
       continue;

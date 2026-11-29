@@ -86,6 +86,8 @@ export interface PriceRange {
   tier: 1 | 2 | 3 | null; // 1=économique, 2=moyen, 3=premium
   /** Optionnel : panier moyen indicatif en FCFA */
   avg_ticket_xof?: number;
+  /** Estimation locale du repas, dérivée de la carte. */
+  menu_estimate_xof?: number;
 }
 
 export interface Place {
@@ -100,6 +102,8 @@ export interface Place {
   phone: string | null;
   whatsapp: string | null;
   cover_photo_url: string | null;
+  logo_url?: string | null | undefined;
+  signage_url?: string | null | undefined;
   gallery_urls: string[];
   /** Photos du menu (onglet Menu de la fiche — R17/R19, migration 0030) */
   menu_urls: string[];
