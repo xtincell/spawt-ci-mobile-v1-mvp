@@ -1,5 +1,6 @@
 import { AndroidGuetDisclosure } from "../../src/components/AndroidGuetDisclosure";
 import { Announcements } from "../../src/components/Announcements";
+import { GrowTheBande } from "../../src/components/GrowTheBande";
 import { EditorialDiscovery, OutingDiscovery } from "../../src/components/OutingDiscovery";
 import { useOutings } from "../../src/store/outings-store";
 import { useContentRevision } from "../../src/lib/content-sync";
@@ -382,6 +383,7 @@ export default function HomeD() {
                     <EditorialDiscovery />
                     <OutingDiscovery ranked={ranked} />
                     <Announcements compact />
+                    <GrowTheBande />
 
                     {/* « Ça bouge cette semaine » — événements à venir (0049), auto-gatée
             par le flag `evenements-promos` (OFF → null, aucun fetch). */}

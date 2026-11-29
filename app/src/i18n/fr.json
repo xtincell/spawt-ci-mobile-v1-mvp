@@ -287,6 +287,11 @@
   },
   "home": {
     "discover_city": "Où manger à {{city}} ?",
+    "grow_context": "SPAWT",
+    "grow_title": "Fais grandir la Bande",
+    "grow_body": "Plus on est nombreux à spawter, plus les adresses sont justes. Partage SPAWT à ceux qui sortent avec toi.",
+    "grow_cta": "Partager SPAWT",
+    "grow_share_message": "Je trouve mes adresses à Abidjan avec SPAWT. Rejoins la Bande : {{url}}",
     "more_places": "Les adresses à explorer",
     "more_addresses": "Voir plus d’adresses",
     "ticket_per_person": "{{amount}} F CFA / pers.",
