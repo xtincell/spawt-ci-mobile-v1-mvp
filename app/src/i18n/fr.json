@@ -924,6 +924,7 @@
     "all_photos_other": "Voir les {{count}} photos du lieu",
     "fewer_photos": "Revenir à la sélection",
     "retry_photos": "Recharger les photos de La Bande",
+    "internal_map": "Voir sur la carte SPAWT",
     "official_site": "Site de l’établissement",
     "maps_listing": "Voir la fiche sur Google Maps",
     "practical_title": "Préparer sa visite",

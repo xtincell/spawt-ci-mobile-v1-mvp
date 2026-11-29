@@ -30,6 +30,7 @@ interface Props {
   placeId: string;
   /** Limit override (default 5). Test-only — la fiche utilise toujours 5. */
   limit?: number;
+  compact?: boolean;
   /** Injection pour tests — bypass le data-source réel. */
   fetcher?: (placeId: string, limit: number) => Promise<PlaceReview[]>;
   /** Injection pour tests — compte total des avis. */
@@ -43,7 +44,7 @@ type FetchState =
   | { kind: "loaded"; reviews: PlaceReview[]; total: number }
   | { kind: "error" };
 
-export function PlaceReviews({ placeId, limit = 5, fetcher, counter, onSeeAll }: Props) {
+export function PlaceReviews({ placeId, limit = 5, compact = false, fetcher, counter, onSeeAll }: Props) {
   const contentRevision = useContentRevision();
   const { t } = useTranslation();
   const theme = useTheme();
@@ -99,7 +100,7 @@ export function PlaceReviews({ placeId, limit = 5, fetcher, counter, onSeeAll }:
         {t("place.reviews_title")}
       </Text>
 
-      <PlaceRatingSummary placeId={placeId} />
+      {!compact ? <PlaceRatingSummary placeId={placeId} /> : null}
       <LeChaReviewLink placeId={placeId} />
       {state.kind === "loading" ? (
         <View
@@ -140,7 +141,7 @@ export function PlaceReviews({ placeId, limit = 5, fetcher, counter, onSeeAll }:
       {state.kind === "loaded" && state.reviews.length > 0 ? (
         <View style={{ gap: theme.spacing.base }}>
           {state.reviews.map((review) => (
-            <ReviewCard key={review.id} review={review} theme={theme} />
+            <ReviewCard expandable key={review.id} review={review} theme={theme} />
           ))}
           {/* AC #4 — bouton visible seulement si le total dépasse les avis
               affichés (count > 5). Le label porte le VRAI N. */}

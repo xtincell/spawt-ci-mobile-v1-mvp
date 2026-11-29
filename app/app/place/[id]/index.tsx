@@ -56,7 +56,8 @@ import { useSpawterPosition } from "../../../src/lib/use-spawter-position";
 import { startManualReview } from "../../../src/lib/manual-review";
 import { subscribeReviewChanges } from "../../../src/lib/review-events";
 import { PlaceWeek } from "../../../src/components/place/PlaceWeek";
-import { PlacePractical } from "../../../src/components/place/PlacePractical";
+import leCha from "../../../src/data/le-cha-review.json";
+import { PlaceIdentity } from "../../../src/components/place/PlacePractical";
 import { PlaceNeighbors } from "../../../src/components/place/PlaceNeighbors";
 import { CoupDeCoeurButton } from "../../../src/components/CoupDeCoeurButton";
 import { PlaceTabs } from "../../../src/components/place/PlaceTabs";
@@ -65,17 +66,7 @@ import { PlaceMenuTab } from "../../../src/components/place/PlaceMenuTab";
 import { OutingActions } from "../../../src/components/OutingActions";
 import { useOutings } from "../../../src/store/outings-store";
 import { formatXofAmount } from "../../../src/lib/format-price";
-import {
-  buildStaticMapUrl,
-  geoUrl,
-  appleMapsUrl,
-} from "../../../src/lib/static-map";
-// Réservation 1-tap (0042) — bouton « Réserver » (flag reservation-1tap,
-// masqué sans numéro WhatsApp), sheet groupe+créneau, trace best-effort puis
-// WhatsApp pré-rempli.
-import { ReservationSheet } from "../../../src/components/place/ReservationSheet";
-import { createReservationRequest } from "../../../src/lib/data-source";
-import { buildWaMeUrl } from "../../../src/lib/reservations";
+import { buildStaticMapUrl } from "../../../src/lib/static-map";
 // Événements & promos (0049/0050) — section « En ce moment », auto-gatée par
 // le flag `evenements-promos` (OFF ou vide → null, fiche identique). La promo
 // est un affichage ÉTIQUETÉ — jamais dans la note ni le matching (Contrat).
@@ -133,7 +124,7 @@ export default function PlaceDetailScreen() {
   const [attempt, setAttempt] = useState(0);
   const [coverFailed, setCoverFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<PlaceTabKey>(params.tab === "menu" ? "menu" : "media");
-  useEffect(() => { if (params.tab === "menu") setActiveTab("menu"); }, [params.tab, params.id]);
+  useEffect(() => { setActiveTab(params.tab === "menu" || params.tab === "avis" ? params.tab : "media"); }, [params.tab, params.id]);
   const spawtBusy = useRef(false);
   const [startingReview, setStartingReview] = useState(false);
 
@@ -187,10 +178,6 @@ export default function PlaceDetailScreen() {
   // chargée) avec → « Rendered more hooks than during the previous render » →
   // crash systématique de TOUTES les fiches lieu à l'ouverture (rules of hooks).
   const avgPriceEnabled = useFlag("place-avg-price");
-
-  // Réservation 1-tap — hooks AVANT les early returns (même leçon R22).
-  const resaEnabled = useFlag("reservation-1tap");
-  const [resaVisible, setResaVisible] = useState(false);
 
   const matchScore = useMemo(() => {
     if (!place) return null;
@@ -337,8 +324,9 @@ export default function PlaceDetailScreen() {
   // Le `noUncheckedIndexedAccess` typerait cover_photo_url comme `string | null`
   // mais la couche DB peut livrer `""` (Zod normalise désormais → null, voir
   // place.schema.ts). On double-check côté UI pour les seeds qui passent off-schema.
-  const coverUrl = place.cover_photo_url ?? "";
-  const hasCover = coverUrl.length > 0 && !coverFailed;
+  const coverUrl = place.cover_photo_url || place.gallery_urls.find(url => /^https?:\/\//i.test(url)) || "";
+  const headerImage = place.id === leCha.placeId ? require("../../../assets/editorial/le-cha-devanture.jpg") : coverUrl ? {uri: coverUrl} : null;
+  const hasCover = Boolean(headerImage) && !coverFailed;
   // Story 4.12 — carte statique sous l'adresse. `null` si pas de clé API ou
   // coords nulles → on retombe sur l'adresse texte seule (AC #1 fallback).
   const { lat, lng, descriptive_address, city } = place.location;
@@ -369,69 +357,6 @@ export default function PlaceDetailScreen() {
     // Strip whitespace : `tel:+225 27 XX XX XX` casse certains dialers Android.
     const telDigits = place.phone.replace(/\s+/g, "");
     void Linking.openURL(`tel:${telDigits}`).catch(() => Alert.alert(t("place.link_failed")));
-  };
-
-  const onWhatsAppPress = () => {
-    if (!place.whatsapp) return;
-    const digits = place.whatsapp.replace(/\D/g, "");
-    // Sans recipient valide, `https://wa.me/` ouvre WhatsApp sur l'écran
-    // d'accueil sans destinataire — comportement frustrant. On bail-out
-    // silencieusement plutôt que d'envoyer l'utilisateur dans le vide.
-    if (digits.length === 0) {
-      if (__DEV__) console.warn("[place] whatsapp number empty after strip");
-      return;
-    }
-    track({
-      name: "place_whatsapp_tapped",
-      properties: { place_id: place.id },
-    });
-    void Linking.openURL(`https://wa.me/${digits}`).catch(() => Alert.alert(t("place.link_failed")));
-  };
-
-  // Réservation 1-tap — visible si flag actif ET numéro WhatsApp exploitable.
-  const resaAvailable =
-    resaEnabled && (place.whatsapp ?? "").replace(/\D/g, "").length > 0;
-
-  const onReservationConfirm = (partySize: number, slotAt: string | null) => {
-    setResaVisible(false);
-    const slotText = slotAt
-      ? new Date(slotAt).toLocaleString("fr-FR", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : t("resa.wa_slot_open");
-    const message = t("resa.wa_message", {
-      name: place.name,
-      count: partySize,
-      slot: slotText,
-    });
-    const url = buildWaMeUrl(place.whatsapp ?? "", message);
-    if (!url) return; // garde wa.me sans destinataire (même règle qu'InfoLine)
-
-    // Trace best-effort (0042) AVANT l'ouverture — mais jamais bloquante :
-    // fire-and-forget, WhatsApp s'ouvre quoi qu'il arrive.
-    if (spawter) {
-      void createReservationRequest(spawter.id, {
-        place_id: place.id,
-        place_name: place.name,
-        party_size: partySize,
-        slot_at: slotAt,
-        channel: "whatsapp",
-      }).catch(() => {});
-    }
-    track({
-      name: "reservation_requested",
-      properties: {
-        place_id: place.id,
-        party_size: partySize,
-        has_slot: slotAt !== null,
-        channel: "whatsapp",
-      },
-    });
-    void Linking.openURL(url);
   };
 
   const onSharePress = async () => {
@@ -494,24 +419,7 @@ export default function PlaceDetailScreen() {
     });
   };
 
-  // Story 4.12 — ouvre l'app cartes native. `geo:` côté Android ; iOS ne le
-  // gère pas toujours → fallback Apple Maps après test canOpenURL.
-  const onOpenMap = async () => {
-    if (!hasPin && !hasAddress) return;
-    const destination = hasPin ? lat + "," + lng : [place.name, descriptive_address, city].filter(Boolean).join(", ");
-    const directions = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destination);
-    try {
-      if (Platform.OS === "ios" && hasPin) {
-        await Linking.openURL(appleMapsUrl(lat, lng, place.name));
-      } else if (Platform.OS === "android" && hasPin && await Linking.canOpenURL(geoUrl(lat, lng, place.name))) {
-        await Linking.openURL(geoUrl(lat, lng, place.name));
-      } else {
-        await Linking.openURL(directions);
-      }
-    } catch {
-      await Linking.openURL(directions).catch(() => Alert.alert(t("place.link_failed")));
-    }
-  };
+  const onOpenMap = () => router.push({pathname: "/(tabs)/carte", params: {lieu: place.id}});
 
   const handleSpawt = async () => {
     if (spawtBusy.current) return;
@@ -565,29 +473,10 @@ export default function PlaceDetailScreen() {
           paddingBottom: theme.spacing.lg,
         }}
       >
-        {/* Photo hero + header overlay — hauteur identique avec/sans cover
-            pour éviter un saut de mise en page quand la photo rate à charger. */}
-        <View style={{ position: "relative" }}>
-          {hasCover ? (
-            <Image
-              source={{ uri: coverUrl }}
-              onError={() => setCoverFailed(true)}
-              style={{ width: "100%", height: 280 }}
-              resizeMode="cover"
-            />
-          ) : (
-            <View
-              style={{
-                width: "100%",
-                height: 280,
-                backgroundColor: theme.colors.surface.subtle,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Ico name="pin" size={48} color={theme.colors.text.tertiary} />
-            </View>
-          )}
+        <View testID={hasCover ? "place-header-photo" : "place-header-no-gallery"}
+          style={{position: "relative", minHeight: hasCover ? 240 : 64}}>
+          {hasCover ? <Image source={headerImage} onError={() => setCoverFailed(true)}
+            style={{width: "100%", height: 240}} resizeMode="cover"/> : null}
           {/* Header actions overlay */}
           <View
             style={{
@@ -697,7 +586,13 @@ export default function PlaceDetailScreen() {
             {[place.location.neighborhood, place.location.city, ...place.cuisine.map(c => t("cuisine." + c, { defaultValue: c }))].filter(Boolean).join(" · ")}
           </Text>
 
-          <PlaceWeek key={place.id} hours={place.hours} city={place.location.city} />
+          <PlaceIdentity key={place.id} placeId={place.id} identity={place.editorial_profile?.identity} />
+          {hasAddress || hasPin ? <Pressable accessibilityRole="button" testID="place-open-internal-map" onPress={onOpenMap}
+            accessibilityLabel={t("place.internal_map")} style={{minHeight: 44, flexDirection: "row", gap: theme.spacing.xs, alignItems:"center"}}>
+            <Ico name="pin" size={18} color={theme.colors.brand.accent}/>
+            <Text style={{...theme.typography.preset.body, color: theme.colors.brand.accent, flexShrink: 1}}>{descriptive_address || t("place.internal_map")}</Text>
+            <Ico name="chevron-right" size={16}/>
+          </Pressable> : null}
 
           {/* Story 4.9 — Rating principal + prix en h2, visible à 1m.
               R21 — le prix affiche « ~N F CFA » si avg_ticket_xof est
@@ -728,9 +623,9 @@ export default function PlaceDetailScreen() {
                 <Stars value={place.adn.weighted_rating} size="lg" />
               </>
             ) : (
-              <Chip label={t("place.notRatedYet")} variant="default" />
+              null
             )}
-            <Text
+            {avgTicket || place.price.tier !== null ? <Text
               style={{
                 ...theme.typography.preset.h2,
                 color: theme.colors.text.primary,
@@ -739,7 +634,7 @@ export default function PlaceDetailScreen() {
               accessibilityLabel={t("place.price_aria", { value: priceLabel })}
             >
               {priceLabel}
-            </Text>
+            </Text> : null}
           </View>
 
           {/* Q4 — convention du prix moyen affichée (honnêteté du chiffre) :
@@ -793,64 +688,8 @@ export default function PlaceDetailScreen() {
             </View> : null}
           </View>
 
-          {/* Phase 2 F12 — Coup de Cœur actionnable (quota mensuel par stade) */}
-          <CoupDeCoeurButton place_id={place.id} />
-
-          {/* Réservation 1-tap (0042) — flag reservation-1tap + WhatsApp requis. */}
-          {resaAvailable ? (
-            <Pressable
-              onPress={() => setResaVisible(true)}
-              accessibilityRole="button"
-              accessibilityLabel={t("resa.open_aria", { name: place.name })}
-              testID="place-reserve-button"
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: theme.spacing.sm,
-                borderWidth: 1,
-                borderColor: theme.colors.brand.primary,
-                borderRadius: theme.radius.lg,
-                paddingVertical: theme.spacing.base,
-                marginBottom: theme.spacing.base,
-                minHeight: 48,
-                opacity: pressed ? 0.8 : 1,
-              })}
-            >
-              <Ico name="clock" size={18} color={theme.colors.brand.primary} />
-              <Text
-                style={{ ...theme.typography.preset.h3, color: theme.colors.brand.primary }}
-              >
-                {t("resa.button")}
-              </Text>
-            </Pressable>
-          ) : null}
-
-          {/* Signaux */}
-          <OutingActions placeId={place.id} full />
-          <Pressable testID="place-contribute" accessibilityRole="button"
-            onPress={() => router.push({ pathname: "/contribute/[id]", params: { id: place.id, name: place.name } } as never)}
-            style={{ minHeight: 48, justifyContent: "center", marginBottom: theme.spacing.base }}>
-            <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("contribution.title")}</Text>
-          </Pressable>
-          {place.signals.length > 0 && (
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                gap: theme.spacing.xs,
-                marginBottom: theme.spacing.lg,
-              }}
-            >
-              {place.signals.map((s) => (
-                <Chip key={s} label={SIGNAL_LABELS[s] ?? s} variant="default" />
-              ))}
-            </View>
-          )}
-
-          {/* « En ce moment » (0049/0050) — bandeau promo étiqueté + cartes
-              événement. Rien si vide : aucun espace réservé. */}
-          <PlaceActivitySection placeId={place.id} />
+          {activeTab !== "avis" ? <PlaceReviews key={place.id} placeId={place.id} limit={1} compact
+            onSeeAll={() => router.push(`/place/${place.id}/reviews` as never)}/> : null}
 
           {/* R17 + R19 — Onglets Média · Menu · Avis (cet ordre). Seul le
               contenu de l'onglet actif est monté : fetchs à la demande,
@@ -891,7 +730,37 @@ export default function PlaceDetailScreen() {
             ) : null}
           </View>
 
-          <PlaceEditorial place={place} />
+          <PlaceWeek key={place.id} hours={place.hours} city={place.location.city}/>
+          {/* Phase 2 F12 — Coup de Cœur actionnable (quota mensuel par stade) */}
+          <CoupDeCoeurButton place_id={place.id} />
+
+          {/* Signaux */}
+          <OutingActions placeId={place.id} full />
+          <Pressable testID="place-contribute" accessibilityRole="button"
+            onPress={() => router.push({ pathname: "/contribute/[id]", params: { id: place.id, name: place.name } } as never)}
+            style={{ minHeight: 48, justifyContent: "center", marginBottom: theme.spacing.base }}>
+            <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("contribution.title")}</Text>
+          </Pressable>
+          {place.signals.length > 0 && (
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: theme.spacing.xs,
+                marginBottom: theme.spacing.lg,
+              }}
+            >
+              {place.signals.map((s) => (
+                <Chip key={s} label={SIGNAL_LABELS[s] ?? s} variant="default" />
+              ))}
+            </View>
+          )}
+
+          {/* « En ce moment » (0049/0050) — bandeau promo étiqueté + cartes
+              événement. Rien si vide : aucun espace réservé. */}
+          <PlaceActivitySection placeId={place.id} />
+
+          <PlaceEditorial place={place} identityVisible />
 
           {/* Section ADN */}
           <View
@@ -981,46 +850,8 @@ export default function PlaceDetailScreen() {
                 />
               </Pressable>
             ) : null}
-            {hasPin || hasAddress ? <Pressable accessibilityRole="button" onPress={onOpenMap} style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, minHeight: 48 }}>
-              <Ico name="compass" size={18} color={theme.colors.brand.accent}/>
-              <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("place.directions")}</Text>
-            </Pressable> : null}
           </View>
-          <PlacePractical key={place.id} placeId={place.id} />
-
-          {/* R18 — Section « Divers » tout en bas : contact relégué en
-              InfoLines simples (tel:/wa.me conservés). Intention produit :
-              pousser la réservation in-app plus tard — pas de bouton
-              proéminent (R10). */}
-          {place.phone || place.whatsapp ? (
-            <View style={{ marginTop: theme.spacing.lg }}>
-              <Text
-                style={{
-                  ...theme.typography.preset.h3,
-                  color: theme.colors.text.primary,
-                  marginBottom: theme.spacing.sm,
-                }}
-              >
-                {t("place.direct_contact")}
-              </Text>
-              {place.phone ? (
-                <InfoLine
-                  label={t("place.info_phone")}
-                  value={place.phone}
-                  theme={theme}
-                  onPress={onCallPress}
-                />
-              ) : null}
-              {place.whatsapp ? (
-                <InfoLine
-                  label={t("place.info_whatsapp")}
-                  value={place.whatsapp}
-                  theme={theme}
-                  onPress={onWhatsAppPress}
-                />
-              ) : null}
-            </View>
-          ) : null}
+          {place.phone ? <InfoLine label={t("place.info_phone")} value={place.phone} theme={theme} onPress={onCallPress}/> : null}
           <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/support", params: {context: "place:" + place.id, topic: "question"} })}
             style={{flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, minHeight: 48}}>
             <Ico name="send" size={16}/><Text style={{ ...theme.typography.preset.small, color: theme.colors.brand.accent }}>{t("place.question_team")}</Text>
@@ -1071,13 +902,6 @@ export default function PlaceDetailScreen() {
         </Pressable>
       </View>
 
-      {/* Réservation 1-tap — sheet groupe + créneau. */}
-      <ReservationSheet
-        visible={resaVisible}
-        placeName={place.name}
-        onConfirm={onReservationConfirm}
-        onClose={() => setResaVisible(false)}
-      />
     </SafeAreaView>
   );
 }
