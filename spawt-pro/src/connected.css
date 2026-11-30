@@ -420,119 +420,6 @@
   font-size: 9px;
   color: #66775c;
 }
-.login-shell {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 100dvh;
-  padding: 0 !important;
-  max-width: none !important;
-}
-.login-story {
-  background: var(--forest);
-  color: #fff;
-  padding: 55px 65px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 50px;
-  background-image: radial-gradient(
-    ellipse at 20% 90%,
-    #41634b50,
-    transparent 60%
-  );
-}
-.login-story .brand {
-  padding: 0;
-  font-size: 51px;
-}
-.login-story > div > svg {
-  color: var(--gold);
-  margin-bottom: 27px;
-}
-.login-story h1 {
-  font-family: Klinsman, Gotham, sans-serif;
-  font-weight: 400;
-  font-size: 59px;
-  line-height: 1.3;
-  margin-bottom: 26px;
-}
-.login-story p {
-  color: #c5d4c5;
-  font-size: 15px;
-  line-height: 1.9;
-}
-.login-story > small {
-  color: #bacab8;
-  font-size: 10px;
-}
-.login-form-side {
-  display: grid;
-  place-items: center;
-  padding: 60px 30px;
-  background: #fafbf7;
-}
-.login-form-side form {
-  width: min(100%, 390px);
-  display: grid;
-  gap: 23px;
-}
-.login-icon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 13px;
-  background: #e9efde;
-  color: #637f51;
-  margin-bottom: 8px;
-}
-.login-form-side h2 {
-  font-family: Klinsman, Gotham, sans-serif;
-  font-weight: 400;
-  font-size: 36px;
-  line-height: 1.4;
-  margin-top: -14px;
-}
-.login-form-side form > p:not(.page-intro):not(.form-error) {
-  font-size: 12px;
-  color: #66775c;
-  margin-top: -13px;
-  line-height: 1.8;
-}
-.login-form-side .field {
-  font-size: 12px;
-  gap: 10px;
-}
-.login-form-side .field input {
-  background: #fff;
-  padding: 14px 15px;
-  font-size: 15px;
-}
-.login-form-side .button {
-  font-size: 13px;
-  min-height: 49px;
-}
-.login-form-side form > .login-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 10px !important;
-  margin-top: 0 !important;
-}
-.auth-loading {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 22px;
-  padding: 40px;
-  text-align: center;
-}
-.auth-loading > p {
-  max-width: 50ch;
-}
 .storage-warning .button {
   margin: 6px 0 0 12px;
 }
@@ -553,12 +440,6 @@
   }
   .synthesis-panels {
     grid-template-columns: 1fr 1fr;
-  }
-  .login-story {
-    padding: 45px;
-  }
-  .login-story h1 {
-    font-size: 47px;
   }
 }
 @media (max-width: 900px) {
@@ -607,18 +488,6 @@
   }
   .person-heading .name-button {
     font-size: 16px;
-  }
-  .login-story {
-    padding: 35px;
-  }
-  .login-story h1 {
-    font-size: 39px;
-  }
-  .login-story p {
-    font-size: 13px;
-  }
-  .login-form-side h2 {
-    font-size: 31px;
   }
 }
 @media (max-width: 680px) {
@@ -789,42 +658,6 @@
     width: 44px;
     height: 49px;
   }
-  .login-shell {
-    grid-template-columns: 1fr;
-  }
-  .login-story {
-    padding: 28px 27px;
-    gap: 30px;
-    min-height: 300px;
-  }
-  .login-story .brand {
-    font-size: 36px;
-  }
-  .login-story > div > svg {
-    display: none;
-  }
-  .login-story h1 {
-    font-size: 37px;
-    margin-bottom: 12px;
-  }
-  .login-story p {
-    font-size: 12px;
-  }
-  .login-story > small {
-    font-size: 9px;
-  }
-  .login-form-side {
-    padding: 35px 25px;
-  }
-  .login-form-side form {
-    gap: 22px;
-  }
-  .login-form-side h2 {
-    font-size: 31px;
-  }
-  .login-icon {
-    display: none;
-  }
 }
 .profile-credentials {
   margin: 22px 0;
@@ -848,5 +681,320 @@
   }
   .profile-credentials .specialties {
     margin-top: 0;
+  }
+}
+
+/* ── Écrans d'accès : ouverture, connexion, chargement de l'espace ─────
+   Même gabarit que la console de l'équipe : panneau de marque crème (logo
+   officiel, Moka) et contenu aligné à gauche sur un seul axe. Sous 900 px le
+   panneau devient un bandeau. Les commandes gardent le vert forêt de Pro. */
+.access-shell {
+  --access-cream: #efe8dc;
+  --access-line: #7b8a76; /* contour de champ perceptible : 3,7:1 sur blanc */
+  --access-danger-ink: #8f2a20;
+  --access-danger-bg: #fbefed;
+  --access-gutter: clamp(32px, 4.4vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(380px, 42%) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--text);
+}
+.access-shell ::selection {
+  background: var(--gold);
+  color: var(--deep);
+}
+.access-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 48px var(--access-gutter) 40px;
+  overflow: hidden;
+  background: var(--access-cream);
+}
+.access-logo {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 10px;
+  border-radius: 6px;
+  color: var(--forest);
+  text-decoration: none;
+}
+.access-logo-mark {
+  display: block;
+  width: auto;
+  height: 30px;
+}
+.access-logo-pro {
+  padding: 3px 8px 4px;
+  border-radius: 6px;
+  background: var(--forest);
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.access-tagline {
+  max-width: 8.4em;
+  margin: 56px 0 0;
+  color: var(--forest);
+  font-family: Klinsman, Gotham, sans-serif;
+  font-size: clamp(34px, 3.4vw, 46px);
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.access-moka {
+  position: absolute;
+  right: calc(var(--access-gutter) - 16px);
+  bottom: 32px;
+  width: auto;
+  height: min(48vh, 420px);
+  pointer-events: none;
+  user-select: none;
+  animation: access-moka 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes access-moka {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* La démonstration se dit dès la porte : mention toujours visible. */
+.access-demo {
+  max-width: 15em;
+  margin: auto 0 0;
+  color: #4d5c52;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.access-main {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  padding: 48px clamp(32px, 8vw, 120px);
+}
+.access-panel {
+  width: 100%;
+  max-width: 400px;
+}
+.access-title {
+  margin: 0;
+  font-family: Klinsman, Gotham, sans-serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.access-description {
+  max-width: 38ch;
+  margin: 10px 0 0;
+  color: #4d5c52;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.access-form {
+  display: grid;
+  gap: 20px;
+  margin-top: 32px;
+}
+.access-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.access-field > label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.access-control {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.access-field input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--access-line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--text);
+  caret-color: var(--forest);
+  font-size: 16px; /* 16 px : pas de zoom automatique à la saisie sur iOS */
+  line-height: 1.2;
+  transition: border-color 120ms ease;
+}
+.access-field input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.access-field input:hover,
+.access-field input:focus-visible {
+  border-color: var(--forest);
+}
+.access-field input[readonly] {
+  background: var(--soft);
+  color: var(--muted);
+}
+.access-control input {
+  padding-right: 96px;
+}
+/* Edge ajoute son propre œil dans les champs de mot de passe : un seul bouton suffit. */
+.access-field input::-ms-reveal,
+.access-field input::-ms-clear {
+  display: none;
+}
+.access-reveal {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  min-width: 84px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--forest);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.access-reveal:hover {
+  background: var(--soft);
+}
+.access-logo:focus-visible,
+.access-field input:focus-visible,
+.access-reveal:focus-visible,
+.access-shell .button:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+.access-shell .access-submit,
+.access-shell .access-secondary {
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.access-form .access-submit {
+  width: 100%;
+  margin-top: 4px;
+}
+/* En attente, le bouton reste lisible : c'est lui qui dit ce qui se passe. */
+.access-shell .access-submit:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+.access-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  opacity: 0.85;
+  animation: spin 700ms linear infinite;
+}
+.access-alert {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(192, 57, 43, 0.45);
+  border-radius: 10px;
+  background: var(--access-danger-bg);
+  color: var(--access-danger-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.access-panel > .access-alert,
+.access-wait {
+  margin-top: 28px;
+}
+.access-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0;
+  color: #4d5c52;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.access-note {
+  margin: 0;
+  color: #4d5c52;
+  font-size: 13px;
+  line-height: 1.45;
+}
+@media (max-width: 899px) {
+  .access-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .access-brand {
+    min-height: 176px;
+    padding: 20px 20px 16px;
+  }
+  .access-logo-mark {
+    height: 24px;
+  }
+  .access-logo-pro {
+    font-size: 12px;
+  }
+  /* Plus petit que le titre de l'écran : le bandeau accompagne, il ne dirige pas. */
+  .access-tagline {
+    max-width: min(8.4em, 100% - 128px);
+    margin-top: 18px;
+    font-size: 22px;
+    line-height: 1.14;
+  }
+  .access-moka {
+    right: 12px;
+    bottom: 0;
+    height: 140px;
+  }
+  .access-demo {
+    max-width: min(17em, 100% - 128px);
+    padding-top: 12px;
+    font-size: 12px;
+  }
+  .access-main {
+    align-items: start;
+    padding: 28px 20px 40px;
+  }
+  .access-panel {
+    max-width: 440px;
+  }
+  .access-title {
+    font-size: 28px;
+  }
+  .access-form {
+    margin-top: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .access-moka {
+    animation: none;
+  }
+  .access-spinner {
+    animation-duration: 1.6s;
   }
 }
