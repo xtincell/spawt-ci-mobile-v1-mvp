@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { createStaffRecoveryClient } from "../../utility/supabaseClient";
-import { StaffAccess } from "../../components/StaffAccess";
+import { StaffAccess, StaffAccessSpinner } from "../../components/StaffAccess";
 
 export const staffRecoveryEnabled = import.meta.env.VITE_STAFF_RECOVERY_ENABLED === "true";
 const resetPath = "/reinitialiser";
@@ -54,6 +54,7 @@ export function StaffRecoveryRequest() {
     <StaffAccess
       title="Mot de passe oublié"
       description={showForm ? "Saisis ton adresse e-mail professionnelle pour demander un lien de réinitialisation." : undefined}
+      pose={!staffRecoveryEnabled || state === "failed" ? "erreur" : state === "confirmation" ? "confiance" : "cherche"}
       focusTitleOnMount
     >
       {!staffRecoveryEnabled && (
@@ -75,16 +76,20 @@ export function StaffRecoveryRequest() {
       )}
       {showForm && (
         <form className="staff-access__form" aria-busy={busy} onSubmit={submitRequest}>
-          <label className="staff-access__field">
-            Adresse e-mail
-            <input required type="email" name="email" autoComplete="email" maxLength={254} readOnly={busy} ref={emailInput} />
-          </label>
+          <div className="staff-access__field">
+            <label htmlFor="staff-recovery-email">Adresse e-mail</label>
+            <input
+              id="staff-recovery-email" required type="email" name="email" autoComplete="email" maxLength={254}
+              autoCapitalize="none" spellCheck={false} readOnly={busy} ref={emailInput}
+            />
+          </div>
           {state === "failed" && (
             <p className="staff-access__alert" role="alert" ref={feedback} tabIndex={-1}>
               Impossible de traiter la demande pour le moment. Réessaie dans quelques minutes.
             </p>
           )}
           <button type="submit" className="btn-primary staff-access__button" disabled={busy}>
+            {busy && <StaffAccessSpinner />}
             {busy ? "Envoi en cours…" : "Envoyer le lien"}
           </button>
         </form>
@@ -104,6 +109,8 @@ export function StaffRecoveryReset() {
   const [token] = useState(() => staffRecoveryToken(window.location.hash));
   const [state, setState] = useState<ResetState>(token ? "form" : "invalid");
   const [fieldError, setFieldError] = useState<PasswordField | null>(null);
+  // Affichage seulement : les deux champs se dévoilent ensemble pour comparer.
+  const [passwordsVisible, setPasswordsVisible] = useState(false);
   const feedback = useRef<HTMLParagraphElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
   const confirmationInput = useRef<HTMLInputElement>(null);
@@ -187,6 +194,7 @@ export function StaffRecoveryReset() {
     <StaffAccess
       title="Réinitialiser le mot de passe"
       description={showForm ? "Choisis un mot de passe unique de 12 à 72 caractères." : undefined}
+      pose={!staffRecoveryEnabled || needsNewLink ? "erreur" : state === "done" ? "salut" : "confiance"}
       focusTitleOnMount
     >
       {!staffRecoveryEnabled && (
@@ -211,29 +219,48 @@ export function StaffRecoveryReset() {
         <form className="staff-access__form" aria-busy={busy} onSubmit={submitReset} onChange={() => setFieldError(null)}>
           <div className="staff-access__field">
             <label htmlFor="staff-new-password">Nouveau mot de passe</label>
-            <input
-              id="staff-new-password" name="password" type="password" required minLength={12} maxLength={72}
-              autoComplete="new-password" readOnly={busy} ref={passwordInput}
-              aria-invalid={fieldError === "password" || undefined}
-              aria-describedby={fieldError === "password" ? "staff-password-error" : undefined}
-            />
+            <div className="staff-access__control staff-access__control--reveal">
+              <input
+                id="staff-new-password" name="password" type={passwordsVisible ? "text" : "password"} required minLength={12} maxLength={72}
+                autoComplete="new-password" autoCapitalize="none" spellCheck={false} readOnly={busy} ref={passwordInput}
+                aria-invalid={fieldError === "password" || undefined}
+                aria-describedby={fieldError === "password" ? "staff-password-error" : undefined}
+              />
+              <button
+                type="button" className="staff-access__reveal"
+                aria-controls="staff-new-password staff-confirm-password"
+                onClick={() => setPasswordsVisible((visible) => !visible)}
+              >
+                {passwordsVisible ? "Masquer" : "Afficher"}
+              </button>
+            </div>
             {fieldError === "password" && (
               <p id="staff-password-error" className="staff-access__field-error" role="alert">Saisis entre 12 et 72 caractères.</p>
             )}
           </div>
           <div className="staff-access__field">
             <label htmlFor="staff-confirm-password">Confirme le mot de passe</label>
-            <input
-              id="staff-confirm-password" name="confirmation" type="password" required minLength={12} maxLength={72}
-              autoComplete="new-password" readOnly={busy} ref={confirmationInput}
-              aria-invalid={fieldError === "confirmation" || undefined}
-              aria-describedby={fieldError === "confirmation" ? "staff-confirmation-error" : undefined}
-            />
+            <div className="staff-access__control staff-access__control--reveal">
+              <input
+                id="staff-confirm-password" name="confirmation" type={passwordsVisible ? "text" : "password"} required minLength={12} maxLength={72}
+                autoComplete="new-password" autoCapitalize="none" spellCheck={false} readOnly={busy} ref={confirmationInput}
+                aria-invalid={fieldError === "confirmation" || undefined}
+                aria-describedby={fieldError === "confirmation" ? "staff-confirmation-error" : undefined}
+              />
+              <button
+                type="button" className="staff-access__reveal"
+                aria-controls="staff-new-password staff-confirm-password"
+                onClick={() => setPasswordsVisible((visible) => !visible)}
+              >
+                {passwordsVisible ? "Masquer" : "Afficher"}
+              </button>
+            </div>
             {fieldError === "confirmation" && (
               <p id="staff-confirmation-error" className="staff-access__field-error" role="alert">Les deux mots de passe ne correspondent pas.</p>
             )}
           </div>
           <button type="submit" className="btn-primary staff-access__button" disabled={busy}>
+            {busy && <StaffAccessSpinner />}
             {busy ? "Modification en cours…" : "Modifier le mot de passe"}
           </button>
         </form>
