@@ -1,0 +1,114 @@
+name: SPAWT Android 60 direct APK (build and release)
+on:
+  push:
+    branches: ['claude/apk-direct-60']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
+      GRADLE_USER_HOME: /tmp/spawt-gradle
+      SPAWT_APK_VERSION: '1.1.8'
+      SPAWT_APK_BUILD: '60'
+      SPAWT_APK_DATE: '2026-11-30'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier les sources du candidat Android
+        run: |
+          git merge-base --is-ancestor 92c242f006a4ad4b2ec138c3fed83aec271a4e83 HEAD
+          # Même code applicatif que l'AAB du build 60 : seule cette recette peut différer.
+          test -z "$(git diff --name-only 92c242f006a4ad4b2ec138c3fed83aec271a4e83 HEAD -- . ':!.github/workflows/spawt-apk-60.yml')"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Dimensionner la mémoire des compilateurs
+        run: |
+          mkdir -p "$GRADLE_USER_HOME"
+          cat > "$GRADLE_USER_HOME/gradle.properties" <<'PROPERTIES'
+          org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=2048m -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8
+          org.gradle.workers.max=2
+          org.gradle.parallel=false
+          kotlin.daemon.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=2048m -XX:+ExitOnOutOfMemoryError
+          kotlin.compiler.execution.strategy=in-process
+          PROPERTIES
+      - name: Installer les outils Android requis
+        run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1' >/dev/null
+      - name: Installer, vérifier et épingler le backend
+        run: |
+          npm ci --prefix app --legacy-peer-deps --no-audit --no-fund
+          node scripts/conformity-check.mjs
+          node scripts/check-eas-env.mjs
+          node scripts/pin-backend-in-manifest.mjs preview
+          npm --prefix app run typecheck
+          npm --prefix app test -- --ci --runInBand __tests__/lib/pick-gallery-image.test.ts __tests__/components/AndroidGuetDisclosure.test.tsx src/lib/guet
+          if git grep -n 'requestMediaLibraryPermissionsAsync' -- app/app app/src; then
+            echo "Unexpected full-library permission request in the app." >&2
+            exit 1
+          fi
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 22.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Préparer la configuration Firebase Android
+        run: |
+          node scripts/check-firebase-config.mjs
+      - name: Compiler l'APK avec la signature EAS existante
+        working-directory: app
+        env:
+          EXPO_PUBLIC_BUILD_DATE: ${{ env.SPAWT_APK_DATE }}
+        run: eas build --platform android --profile preview --non-interactive --local --output "$GITHUB_WORKSPACE/spawt-${SPAWT_APK_VERSION}-build${SPAWT_APK_BUILD}.apk"
+      - name: Vérifier l'identité, la signature et l'intégrité de l'APK
+        run: |
+          set -euo pipefail
+          apk="spawt-1.1.8-build60.apk"
+          test -s "$apk"
+          unzip -tq "$apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --print-certs "$apk" | tee apk-cert.txt
+          # Même certificat que l'AAB envoyé à Google Play et que les APK déjà servis par le site.
+          grep -Fqi 'Signer #1 certificate SHA-256 digest: 6c909bf0eddc02b8b50a0bbdc149f5deda87103ad18bc9fecc663d7ef6b52e74' apk-cert.txt
+          "$tools/aapt" dump badging "$apk" | head -1 | tee apk-badging.txt
+          grep -Fq "package: name='com.upgraders.spawt' versionCode='60' versionName='1.1.8'" apk-badging.txt
+          if "$tools/aapt" dump permissions "$apk" | grep -E 'ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE'; then
+            echo "Permission inattendue dans l'APK." >&2
+            exit 1
+          fi
+          sha256sum "$apk" > "$apk.sha256"
+          stat -c %s "$apk" > apk-bytes.txt
+          git rev-parse HEAD > source-commit.txt
+          cat "$apk.sha256" apk-bytes.txt source-commit.txt
+      - name: Publier l'APK en téléchargement direct
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="local-build-android-${SPAWT_APK_DATE}-${SPAWT_APK_BUILD}"
+          gh release create "$tag" "spawt-1.1.8-build60.apk" "spawt-1.1.8-build60.apk.sha256"             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease             --title "SPAWT Android 1.1.8 — build 60"             --notes "Téléchargement direct du build 60, en attendant sa disponibilité sur Google Play. Même code applicatif que le fichier soumis à Google Play (commit 92c242f006a4ad4b2ec138c3fed83aec271a4e83), même certificat de signature que les APK précédents."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spawt-apk-direct-60
+          if-no-files-found: error
+          path: |
+            spawt-1.1.8-build60.apk.sha256
+            apk-bytes.txt
+            apk-cert.txt
+            apk-badging.txt
+            source-commit.txt
+          retention-days: 14
