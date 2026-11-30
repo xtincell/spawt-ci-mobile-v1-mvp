@@ -23,7 +23,7 @@ export interface PlaceFact {
 }
 
 /** L'heure courante, rafraîchie chaque minute et au retour au premier plan. */
-function useMinuteClock(): Date {
+export function useMinuteClock(): Date {
   const [instant, setInstant] = useState(() => new Date());
   useEffect(() => {
     const refresh = () => setInstant(new Date());
