@@ -88,9 +88,9 @@ export function PracticalBand({ place, distanceKm, placement }: Props) {
         paddingVertical: narrow ? 6 : 7, paddingLeft: narrow ? 8 : 10, paddingRight: narrow ? 6 : 8,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 26 }}>{main}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: narrow ? 4 : 6, rowGap: 2, minHeight: 26 }}>{main}</View>
       {sub ? (
-        <Text numberOfLines={2} style={{ ...preset.small, fontSize: 12, lineHeight: 14, color: options.invite ? invite : soft, opacity: options.invite || !onPhoto ? 1 : 0.88,
+        <Text style={{ ...preset.small, fontSize: 12, lineHeight: 14, color: options.invite ? invite : soft, opacity: options.invite || !onPhoto ? 1 : 0.88,
           fontFamily: options.invite ? "Gotham-Medium" : "Gotham-Book" }}>
           {sub}
         </Text>
@@ -98,7 +98,7 @@ export function PracticalBand({ place, distanceKm, placement }: Props) {
     </View>
   );
   const word = (text: string, color: string = ink) => (
-    <Text numberOfLines={1} style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 12.5 : 13.5, lineHeight: 16, flexShrink: 1, color }}>{text}</Text>
+    <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 12.5 : 13.5, lineHeight: 16, flexShrink: 1, color }}>{text}</Text>
   );
 
   const route = (() => {
