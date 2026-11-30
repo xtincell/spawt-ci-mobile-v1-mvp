@@ -1,0 +1,770 @@
+{
+ "activity": {
+  "provenance": "fictional-demo",
+  "through": "2026-11-04",
+  "spawts": [
+   {
+    "id": "demo-spawt-2026-09-20-0",
+    "date": "2026-09-20",
+    "personId": "moussa"
+   },
+   {
+    "id": "demo-spawt-2026-09-25-0",
+    "date": "2026-09-25",
+    "personId": "yann"
+   },
+   {
+    "id": "demo-spawt-2026-10-01-0",
+    "date": "2026-10-01",
+    "personId": "awa"
+   },
+   {
+    "id": "demo-spawt-2026-10-01-1",
+    "date": "2026-10-01",
+    "personId": "demo-01"
+   },
+   {
+    "id": "demo-spawt-2026-10-06-0",
+    "date": "2026-10-06",
+    "personId": "demo-02"
+   },
+   {
+    "id": "demo-spawt-2026-10-08-0",
+    "date": "2026-10-08",
+    "personId": "sara"
+   },
+   {
+    "id": "demo-spawt-2026-10-08-1",
+    "date": "2026-10-08",
+    "personId": "demo-03"
+   },
+   {
+    "id": "demo-spawt-2026-10-09-0",
+    "date": "2026-10-09",
+    "personId": "moussa"
+   },
+   {
+    "id": "demo-spawt-2026-10-09-1",
+    "date": "2026-10-09",
+    "personId": "demo-04"
+   },
+   {
+    "id": "demo-spawt-2026-10-09-2",
+    "date": "2026-10-09",
+    "personId": "demo-05"
+   },
+   {
+    "id": "demo-spawt-2026-10-10-0",
+    "date": "2026-10-10",
+    "personId": "koffi"
+   },
+   {
+    "id": "demo-spawt-2026-10-10-1",
+    "date": "2026-10-10",
+    "personId": "demo-06"
+   },
+   {
+    "id": "demo-spawt-2026-10-10-2",
+    "date": "2026-10-10",
+    "personId": "demo-07"
+   },
+   {
+    "id": "demo-spawt-2026-10-10-3",
+    "date": "2026-10-10",
+    "personId": "demo-08"
+   },
+   {
+    "id": "demo-spawt-2026-10-11-0",
+    "date": "2026-10-11",
+    "personId": "demo-01"
+   },
+   {
+    "id": "demo-spawt-2026-10-11-1",
+    "date": "2026-10-11",
+    "personId": "demo-09"
+   },
+   {
+    "id": "demo-spawt-2026-10-11-2",
+    "date": "2026-10-11",
+    "personId": "demo-10"
+   },
+   {
+    "id": "demo-spawt-2026-10-11-3",
+    "date": "2026-10-11",
+    "personId": "demo-11"
+   },
+   {
+    "id": "demo-spawt-2026-10-11-4",
+    "date": "2026-10-11",
+    "personId": "demo-12"
+   },
+   {
+    "id": "demo-spawt-2026-10-13-0",
+    "date": "2026-10-13",
+    "personId": "demo-13"
+   },
+   {
+    "id": "demo-spawt-2026-10-15-0",
+    "date": "2026-10-15",
+    "personId": "demo-04"
+   },
+   {
+    "id": "demo-spawt-2026-10-15-1",
+    "date": "2026-10-15",
+    "personId": "demo-14"
+   },
+   {
+    "id": "demo-spawt-2026-10-16-0",
+    "date": "2026-10-16",
+    "personId": "demo-15"
+   },
+   {
+    "id": "demo-spawt-2026-10-16-1",
+    "date": "2026-10-16",
+    "personId": "demo-16"
+   },
+   {
+    "id": "demo-spawt-2026-10-16-2",
+    "date": "2026-10-16",
+    "personId": "demo-17"
+   },
+   {
+    "id": "demo-spawt-2026-10-17-0",
+    "date": "2026-10-17",
+    "personId": "demo-02"
+   },
+   {
+    "id": "demo-spawt-2026-10-17-1",
+    "date": "2026-10-17",
+    "personId": "demo-18"
+   },
+   {
+    "id": "demo-spawt-2026-10-17-2",
+    "date": "2026-10-17",
+    "personId": "demo-19"
+   },
+   {
+    "id": "demo-spawt-2026-10-17-3",
+    "date": "2026-10-17",
+    "personId": "demo-20"
+   },
+   {
+    "id": "demo-spawt-2026-10-18-0",
+    "date": "2026-10-18",
+    "personId": "sara"
+   },
+   {
+    "id": "demo-spawt-2026-10-18-1",
+    "date": "2026-10-18",
+    "personId": "awa"
+   },
+   {
+    "id": "demo-spawt-2026-10-18-2",
+    "date": "2026-10-18",
+    "personId": "moussa"
+   },
+   {
+    "id": "demo-spawt-2026-10-18-3",
+    "date": "2026-10-18",
+    "personId": "demo-21"
+   },
+   {
+    "id": "demo-spawt-2026-10-18-4",
+    "date": "2026-10-18",
+    "personId": "demo-22"
+   },
+   {
+    "id": "demo-spawt-2026-10-18-5",
+    "date": "2026-10-18",
+    "personId": "demo-23"
+   },
+   {
+    "id": "demo-spawt-2026-10-20-0",
+    "date": "2026-10-20",
+    "personId": "demo-24"
+   },
+   {
+    "id": "demo-spawt-2026-10-20-1",
+    "date": "2026-10-20",
+    "personId": "demo-09"
+   },
+   {
+    "id": "demo-spawt-2026-10-22-0",
+    "date": "2026-10-22",
+    "personId": "demo-25"
+   },
+   {
+    "id": "demo-spawt-2026-10-22-1",
+    "date": "2026-10-22",
+    "personId": "demo-06"
+   },
+   {
+    "id": "demo-spawt-2026-10-22-2",
+    "date": "2026-10-22",
+    "personId": "demo-26"
+   },
+   {
+    "id": "demo-spawt-2026-10-23-0",
+    "date": "2026-10-23",
+    "personId": "demo-27"
+   },
+   {
+    "id": "demo-spawt-2026-10-23-1",
+    "date": "2026-10-23",
+    "personId": "demo-28"
+   },
+   {
+    "id": "demo-spawt-2026-10-23-2",
+    "date": "2026-10-23",
+    "personId": "demo-29"
+   },
+   {
+    "id": "demo-spawt-2026-10-24-0",
+    "date": "2026-10-24",
+    "personId": "koffi"
+   },
+   {
+    "id": "demo-spawt-2026-10-24-1",
+    "date": "2026-10-24",
+    "personId": "demo-07"
+   },
+   {
+    "id": "demo-spawt-2026-10-24-2",
+    "date": "2026-10-24",
+    "personId": "demo-30"
+   },
+   {
+    "id": "demo-spawt-2026-10-24-3",
+    "date": "2026-10-24",
+    "personId": "demo-31"
+   },
+   {
+    "id": "demo-spawt-2026-10-25-0",
+    "date": "2026-10-25",
+    "personId": "moussa"
+   },
+   {
+    "id": "demo-spawt-2026-10-25-1",
+    "date": "2026-10-25",
+    "personId": "demo-03"
+   },
+   {
+    "id": "demo-spawt-2026-10-25-2",
+    "date": "2026-10-25",
+    "personId": "demo-10"
+   },
+   {
+    "id": "demo-spawt-2026-10-25-3",
+    "date": "2026-10-25",
+    "personId": "demo-32"
+   },
+   {
+    "id": "demo-spawt-2026-10-25-4",
+    "date": "2026-10-25",
+    "personId": "demo-33"
+   },
+   {
+    "id": "demo-spawt-2026-10-25-5",
+    "date": "2026-10-25",
+    "personId": "demo-34"
+   },
+   {
+    "id": "demo-spawt-2026-10-27-0",
+    "date": "2026-10-27",
+    "personId": "demo-35"
+   },
+   {
+    "id": "demo-spawt-2026-10-27-1",
+    "date": "2026-10-27",
+    "personId": "demo-12"
+   },
+   {
+    "id": "demo-spawt-2026-10-29-0",
+    "date": "2026-10-29",
+    "personId": "demo-36"
+   },
+   {
+    "id": "demo-spawt-2026-10-29-1",
+    "date": "2026-10-29",
+    "personId": "demo-15"
+   },
+   {
+    "id": "demo-spawt-2026-10-30-0",
+    "date": "2026-10-30",
+    "personId": "ines"
+   },
+   {
+    "id": "demo-spawt-2026-10-30-1",
+    "date": "2026-10-30",
+    "personId": "demo-37"
+   },
+   {
+    "id": "demo-spawt-2026-10-30-2",
+    "date": "2026-10-30",
+    "personId": "demo-38"
+   },
+   {
+    "id": "demo-spawt-2026-10-31-0",
+    "date": "2026-10-31",
+    "personId": "demo-39"
+   },
+   {
+    "id": "demo-spawt-2026-10-31-1",
+    "date": "2026-10-31",
+    "personId": "demo-18"
+   },
+   {
+    "id": "demo-spawt-2026-10-31-2",
+    "date": "2026-10-31",
+    "personId": "demo-40"
+   },
+   {
+    "id": "demo-spawt-2026-10-31-3",
+    "date": "2026-10-31",
+    "personId": "demo-41"
+   },
+   {
+    "id": "demo-spawt-2026-10-31-4",
+    "date": "2026-10-31",
+    "personId": "demo-42"
+   },
+   {
+    "id": "demo-spawt-2026-11-01-0",
+    "date": "2026-11-01",
+    "personId": "moussa"
+   },
+   {
+    "id": "demo-spawt-2026-11-01-1",
+    "date": "2026-11-01",
+    "personId": "demo-11"
+   },
+   {
+    "id": "demo-spawt-2026-11-01-2",
+    "date": "2026-11-01",
+    "personId": "demo-43"
+   },
+   {
+    "id": "demo-spawt-2026-11-01-3",
+    "date": "2026-11-01",
+    "personId": "demo-44"
+   },
+   {
+    "id": "demo-spawt-2026-11-01-4",
+    "date": "2026-11-01",
+    "personId": "demo-45"
+   },
+   {
+    "id": "demo-spawt-2026-11-01-5",
+    "date": "2026-11-01",
+    "personId": "demo-46"
+   },
+   {
+    "id": "demo-spawt-2026-11-01-6",
+    "date": "2026-11-01",
+    "personId": "demo-47"
+   },
+   {
+    "id": "demo-spawt-2026-11-02-0",
+    "date": "2026-11-02",
+    "personId": "sara"
+   },
+   {
+    "id": "demo-spawt-2026-11-02-1",
+    "date": "2026-11-02",
+    "personId": "demo-48"
+   },
+   {
+    "id": "demo-spawt-2026-11-02-2",
+    "date": "2026-11-02",
+    "personId": "demo-49"
+   },
+   {
+    "id": "demo-spawt-2026-11-02-3",
+    "date": "2026-11-02",
+    "personId": "demo-50"
+   },
+   {
+    "id": "demo-spawt-2026-11-03-0",
+    "date": "2026-11-03",
+    "personId": "demo-51"
+   },
+   {
+    "id": "demo-spawt-2026-11-03-1",
+    "date": "2026-11-03",
+    "personId": "demo-20"
+   },
+   {
+    "id": "demo-spawt-2026-11-04-0",
+    "date": "2026-11-04",
+    "personId": "demo-52"
+   },
+   {
+    "id": "demo-spawt-2026-11-04-1",
+    "date": "2026-11-04",
+    "personId": "demo-53"
+   },
+   {
+    "id": "demo-spawt-2026-11-04-2",
+    "date": "2026-11-04",
+    "personId": "demo-54"
+   }
+  ]
+ },
+ "place": {
+  "name": "Le Jardin",
+  "category": "Cuisine de saison & terrasse",
+  "neighborhood": "Zone 4, Abidjan",
+  "address": "Rue des Jardins, Zone 4, Abidjan",
+  "phone": "+225 00 00 00 00 00",
+  "email": "contact@exemple.invalid",
+  "description": "Une cuisine généreuse, des produits de saison et une terrasse où prendre le temps. Au Jardin, chaque sortie a le goût d’un bon moment.",
+  "tastes": [
+   "Brunch",
+   "Terrasse",
+   "Cuisine locale",
+   "Cadre calme"
+  ],
+  "hours": [
+   {
+    "day": "Lundi",
+    "closed": true,
+    "open": "12:00",
+    "close": "22:30"
+   },
+   {
+    "day": "Mardi",
+    "closed": false,
+    "open": "12:00",
+    "close": "22:30"
+   },
+   {
+    "day": "Mercredi",
+    "closed": false,
+    "open": "12:00",
+    "close": "22:30"
+   },
+   {
+    "day": "Jeudi",
+    "closed": false,
+    "open": "12:00",
+    "close": "22:30"
+   },
+   {
+    "day": "Vendredi",
+    "closed": false,
+    "open": "12:00",
+    "close": "23:00"
+   },
+   {
+    "day": "Samedi",
+    "closed": false,
+    "open": "12:00",
+    "close": "23:00"
+   },
+   {
+    "day": "Dimanche",
+    "closed": false,
+    "open": "11:00",
+    "close": "15:00"
+   }
+  ],
+  "photo": "/brand/jardin-lieu.webp",
+  "gallery": [
+   "jardin-lieu",
+   "jardin-terrasse",
+   "jardin-service"
+  ]
+ },
+ "menu": [
+  {
+   "id": "m1",
+   "name": "Burrata & tomates de saison",
+   "category": "Entrée",
+   "price": 6500,
+   "description": "Basilic frais, huile d’olive et pain grillé.",
+   "image": "jardin-burrata"
+  },
+  {
+   "id": "m2",
+   "name": "Poisson du jour, attiéké & légumes",
+   "category": "Plat",
+   "price": 12000,
+   "description": "Poisson grillé, légumes de saison et sauce maison.",
+   "image": "jardin-poisson"
+  },
+  {
+   "id": "m3",
+   "name": "Poulet braisé du Jardin",
+   "category": "Plat",
+   "price": 10000,
+   "description": "Marinade aux épices douces et accompagnement au choix.",
+   "image": "jardin-poulet"
+  },
+  {
+   "id": "m4",
+   "name": "Douceur coco & mangue",
+   "category": "Dessert",
+   "price": 4500,
+   "description": "Une touche fraîche pour terminer la sortie.",
+   "image": "jardin-dessert"
+  }
+ ],
+ "programs": [
+  {
+   "id": "p1",
+   "title": "Le brunch du dimanche",
+   "kind": "Programme",
+   "description": "Un dimanche au vert, une table généreuse et le temps de se retrouver.",
+   "date": "2026-11-08",
+   "time": "11:00",
+   "price": 18000,
+   "status": "Publié",
+   "image": "jardin-terrasse"
+  },
+  {
+   "id": "p2",
+   "title": "Une soirée, de nouvelles saveurs",
+   "kind": "Programme",
+   "description": "Notre chef fait découvrir son menu de saison, en trois temps.",
+   "date": "2026-11-13",
+   "time": "19:00",
+   "price": 25000,
+   "status": "Brouillon",
+   "image": "jardin-service"
+  },
+  {
+   "id": "p3",
+   "title": "À deux, c’est encore meilleur",
+   "kind": "Promotion",
+   "description": "Un menu à partager : deux plats et un dessert pour votre prochaine sortie duo.",
+   "date": "2026-11-20",
+   "time": "19:00",
+   "price": 28000,
+   "status": "Publié",
+   "image": "jardin-poisson"
+  }
+ ],
+ "replies": {},
+ "actions": [
+  {
+   "id": "a1",
+   "title": "Fluidifier le service du brunch",
+   "category": "Service",
+   "date": "2026-11-08",
+   "status": "À faire",
+   "source": "sara",
+   "note": "Préparer les commandes par table et renforcer le service du dimanche."
+  },
+  {
+   "id": "a2",
+   "title": "Ajouter une option plus légère",
+   "category": "Cuisine",
+   "date": "2026-11-12",
+   "status": "En cours",
+   "source": "moussa",
+   "note": "Tester une assiette de saison, avec une option végétale."
+  },
+  {
+   "id": "a3",
+   "title": "Imaginer une formule à partager",
+   "category": "Programme",
+   "date": "2026-11-15",
+   "status": "À faire",
+   "source": "ines",
+   "note": "Construire une proposition pour les sorties duo."
+  }
+ ],
+ "reviews": [
+  {
+   "id": "sara",
+   "name": "Sara",
+   "initials": "SA",
+   "color": "peach",
+   "palais": "L’Exploratrice",
+   "tastes": [
+    "Brunch",
+    "Terrasse"
+   ],
+   "date": "2026-11-02",
+   "cuisine": 5,
+   "cadre": 5,
+   "service": 3,
+   "theme": "Attente",
+   "detailed": true,
+   "comment": "Un brunch généreux et une belle terrasse. Le service gagnerait à être plus fluide le dimanche.",
+   "detail": "Nous avons attendu entre les plats alors que plusieurs tables étaient servies en même temps. Un rythme plus régulier rendrait le brunch vraiment agréable. Les portions et l’accueil étaient très bien.",
+   "visits": 3,
+   "stage": "Djidji",
+   "specialties": [
+    "Brunchs",
+    "Terrasses"
+   ],
+   "badges": [
+    "Œil du cadre",
+    "Brunch lover"
+   ],
+   "reputation": "Retours précis",
+   "reviewCount": 48,
+   "relevant": true
+  },
+  {
+   "id": "moussa",
+   "name": "Moussa",
+   "initials": "MO",
+   "color": "sage",
+   "palais": "Le Gardien du goût",
+   "tastes": [
+    "Cuisine locale",
+    "Cadre calme"
+   ],
+   "date": "2026-11-01",
+   "cuisine": 4,
+   "cadre": 4,
+   "service": 4,
+   "theme": "Menu",
+   "detailed": true,
+   "comment": "Le plat signature me plaît. Une option plus légère serait bienvenue.",
+   "detail": "Le poisson est très bien cuit. Pour mes déjeuners en semaine, j’aimerais pouvoir choisir davantage de légumes et une sauce à part. Le cadre calme est un vrai point fort.",
+   "visits": 5,
+   "stage": "Guide",
+   "specialties": [
+    "Cuisine ivoirienne",
+    "Menus de saison"
+   ],
+   "badges": [
+    "Tables locales",
+    "Goût du détail"
+   ],
+   "reputation": "Contributeur régulier",
+   "reviewCount": 87,
+   "relevant": true
+  },
+  {
+   "id": "ines",
+   "name": "Inès",
+   "initials": "IN",
+   "color": "lilac",
+   "palais": "La Découvreuse",
+   "tastes": [
+    "Sorties duo",
+    "Découverte"
+   ],
+   "date": "2026-10-30",
+   "cuisine": 4,
+   "cadre": 5,
+   "service": 4,
+   "theme": "Offre duo",
+   "detailed": true,
+   "comment": "Une formule à partager nous donnerait envie de revenir.",
+   "detail": "Nous aimons goûter plusieurs plats à deux. Une formule avec deux petites entrées, un plat à partager et un dessert serait idéale pour découvrir votre cuisine.",
+   "visits": 1,
+   "stage": "Détective",
+   "specialties": [
+    "Sorties duo",
+    "Nouvelles adresses"
+   ],
+   "badges": [
+    "À deux c’est mieux",
+    "Découvreuse"
+   ],
+   "reputation": "Suggestions concrètes",
+   "reviewCount": 26,
+   "relevant": true
+  },
+  {
+   "id": "koffi",
+   "name": "Koffi",
+   "initials": "KO",
+   "color": "sand",
+   "palais": "Le Curieux",
+   "tastes": [
+    "Brunch",
+    "Cuisine locale"
+   ],
+   "date": "2026-10-24",
+   "cuisine": 5,
+   "cadre": 4,
+   "service": 4,
+   "theme": "Cuisine",
+   "detailed": false,
+   "comment": "Le poulet braisé et son attiéké, très bon moment. À refaire !",
+   "detail": "",
+   "visits": 2,
+   "stage": "Djidji",
+   "specialties": [
+    "Braises",
+    "Cuisine locale"
+   ],
+   "badges": [
+    "La braise juste",
+    "Tables locales"
+   ],
+   "reputation": "Passionné de terrain",
+   "reviewCount": 54,
+   "relevant": true
+  },
+  {
+   "id": "awa",
+   "name": "Awa",
+   "initials": "AW",
+   "color": "rose",
+   "palais": "L’Épicurienne",
+   "tastes": [
+    "Terrasse",
+    "Cadre calme"
+   ],
+   "date": "2026-10-18",
+   "cuisine": 3,
+   "cadre": 5,
+   "service": 2,
+   "theme": "Attente",
+   "detailed": true,
+   "comment": "J’adore la terrasse, mais l’attente a vraiment pesé sur notre déjeuner.",
+   "detail": "Quarante minutes avant de recevoir les plats, et une assiette déjà tiède. Je reviendrais pour le cadre si le service devenait plus régulier. Prévenir du temps d’attente aiderait aussi.",
+   "visits": 2,
+   "stage": "Guide",
+   "specialties": [
+    "Qualité du service",
+    "Cadres calmes"
+   ],
+   "badges": [
+    "Attention au détail",
+    "Regard juste"
+   ],
+   "reputation": "Retours détaillés",
+   "reviewCount": 92,
+   "relevant": true
+  },
+  {
+   "id": "yann",
+   "name": "Yann",
+   "initials": "YA",
+   "color": "blue",
+   "palais": "Le Nomade",
+   "tastes": [
+    "Street food",
+    "Sorties entre amis"
+   ],
+   "date": "2026-09-25",
+   "cuisine": 4,
+   "cadre": 4,
+   "service": 5,
+   "theme": "Accueil",
+   "detailed": false,
+   "comment": "Une découverte sympa, l’équipe a pris le temps de nous conseiller.",
+   "detail": "",
+   "visits": 1,
+   "stage": "Explorateur",
+   "specialties": [
+    "Street food",
+    "Sorties entre amis"
+   ],
+   "badges": [
+    "Premier Spawt"
+   ],
+   "reputation": "Nouveaux regards",
+   "reviewCount": 12,
+   "relevant": false
+  }
+ ]
+}

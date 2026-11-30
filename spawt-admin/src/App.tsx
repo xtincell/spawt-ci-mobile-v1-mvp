@@ -40,6 +40,8 @@ import { PlaceEditorial } from "./pages/editorial";
 import { ResearchQueue } from "./pages/editorial/research";
 import { ExploreCuration } from "./pages/explore";
 import { QuizPage } from "./pages/quiz";
+import { ProWorkspacesPage } from "./pages/pro";
+import { ProWorkspacePage } from "./pages/pro/show";
 
 // CR Chunk B C6 — Guard d'auth wrapper. Refine v5 `<Authenticated>` redirige
 // vers `/login` si l'utilisateur n'est pas authentifié OU si le check()
@@ -140,6 +142,9 @@ export const App = () =>
         // Quiz Palais : pas une table de cette base. La page parle au serveur du
         // quiz avec la session de cet admin (src/lib/quizAdmin.ts).
         { name: "quiz", list: "/quiz", meta: { label: "Quiz" } },
+        // Espaces SPAWT Pro, en lecture seule, via deux fonctions réservées à
+        // l'équipe (spawt-pro/deploy/staff-read.sql) : la table reste privée.
+        { name: "pro_workspaces", list: "/espaces-pro", show: "/espaces-pro/:id", meta: { label: "Espaces Pro" } },
       ]}
       options={{
         syncWithLocation: true,
@@ -183,6 +188,8 @@ export const App = () =>
           <Route path="/push" element={<PushCampaigns />} />
           <Route path="/explore" element={<ExploreCuration />} />
           <Route path="/quiz" element={<QuizPage />} />
+          <Route path="/espaces-pro" element={<ProWorkspacesPage />} />
+          <Route path="/espaces-pro/:id" element={<ProWorkspacePage />} />
         </Route>
       </Routes>
     </Refine>
