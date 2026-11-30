@@ -34,6 +34,9 @@ export const palette = {
   papierCarte: "#F9F4E7", // fond des cartes de lieu
   filetCarte: "#E6DCC6", // filets à l'intérieur des cartes
   briqueFerme: "#8A4424", // « Fermé »
+  // Mini-fiche du site reprise dans l'app (30/11/2026) : l'étoile de la note et la pastille « ouvert ».
+  orProfond: "#8A6A1C", // étoile et prénoms des avis
+  vertOuvert: "#3FAE6A", // pastille « Ouvert » du bandeau pratique
 } as const;
 
 // Raccord et papier du pack d’ouverture fenêtre V2 fourni le 9 octobre 2026.
@@ -73,6 +76,7 @@ export const tokens = {
     tertiary: palette.grisMoyen, // --ink-mute
     inverse: palette.blancCasse, // texte sur fond sombre
     inverseSecondary: palette.goldLight, // texte secondaire sur gr-night
+    score: palette.orProfond, // étoile de la note, prénom d'un avis
     onBrand: palette.black, // texte sur brand.primary (Or) UNIQUEMENT — sur brand.accent (Vert Chat) utiliser text.inverse (AA ≈6,3:1)
   },
   border: {
@@ -83,6 +87,8 @@ export const tokens = {
   state: {
     success: palette.greenChat,
     closed: palette.briqueFerme, // lieu fermé à cette heure
+    openDot: palette.vertOuvert, // pastille « Ouvert » du bandeau pratique
+    closedDot: palette.amberWarm, // pastille « Fermé » du bandeau pratique
     // alert-red — absent du brandbook v1.0 ; les mid-fi screens y réfèrent
     // (états erreur, badge trending). Valeur tranchée Alexandre 2026-05-15 :
     // rouge chaud distinct de --amber-warm, contraste AA ≈5.2:1 sur --bg.
@@ -103,6 +109,9 @@ export const tokens = {
   overlay: {
     scrim: "rgba(10, 10, 10, 0.55)", // overlay sombre standard pour kicker UneCard
     modal: "rgba(10, 10, 10, 0.50)", // backdrop modal bottom-sheet
+    glass: "rgba(14, 16, 15, 0.72)", // verre fumé du bandeau pratique posé sur la photo
+    separator: "rgba(250, 250, 248, 0.22)", // filet entre les cases du bandeau sur la photo
+    veil: "rgba(10, 10, 10, 0.45)", // voile de la photo quand les avis montent dessus
   },
 } as const;
 

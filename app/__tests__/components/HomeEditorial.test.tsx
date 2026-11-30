@@ -1,6 +1,6 @@
 jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
 import TestRenderer, { act } from "react-test-renderer";
-import { HomeEditorial } from "../../src/components/HomeEditorial";
+import { EditorialArtwork, HomeEditorial } from "../../src/components/HomeEditorial";
 import { ThemeProvider } from "../../src/theme/ThemeProvider";
 import { DataLoadNotice } from "../../src/components/DataLoadNotice";
 import React from "react";
@@ -85,16 +85,21 @@ it("uses official covers, falls back inside the same card, and gates the communi
   const coverNode = () => tree.root.findAllByType(Image).find(node => node.props.source?.uri === cover);
   const cards = tree.root.findAll(n => n.props.accessibilityRole === "button" && typeof n.props.onPress === "function");
   const ratedCard = cards.find(node => node.props.accessibilityLabel?.startsWith(place.name))!;
-  expect(ratedCard.props.accessibilityLabel).toContain("4,5/5");
-  expect(ratedCard.props.accessibilityLabel).toContain("place.bande_review_count");
-  expect(cards.find(node => node.props.accessibilityLabel?.startsWith("Sans avis"))!.props.accessibilityLabel).not.toContain("/5");
+  // La note de la Bande n'est dite que pour un lieu qui a des avis publics.
+  expect(ratedCard.props.accessibilityLabel).toContain("home.card_score_aria");
+  expect(cards.find(node => node.props.accessibilityLabel?.startsWith("Sans avis"))!.props.accessibilityLabel).not.toContain("home.card_score_aria");
   expect(tree.root.findAllByType(OutingActions).map(node => node.props.onHomeCard)).toEqual([true, true]);
   act(() => ratedCard.props.onPress());
   expect(onPlacePress).toHaveBeenCalledWith(reviewed);
+  // « Tous les avis » ouvre la même fiche, sur ses avis.
+  const reviewsButton = tree.root.findAll(n => n.props.testID === `home-card-reviews-open-${place.id}` && typeof n.props.onPress === "function")[0]!;
+  act(() => reviewsButton.props.onPress());
+  expect(onPlacePress).toHaveBeenLastCalledWith(reviewed, "avis");
   expect(coverNode()).toBeDefined();
   act(() => coverNode()!.props.onError());
   expect(coverNode()).toBeUndefined();
-  expect(tree.root.findAllByType(Image)).toHaveLength(2);
+  // Sans photo, la carte garde son cadre : le visuel de marque prend la place, dans les deux cartes.
+  expect(tree.root.findAllByType(EditorialArtwork)).toHaveLength(2);
 });
 
 it("loads collections in place, opens only the selected published carnet", async () => {

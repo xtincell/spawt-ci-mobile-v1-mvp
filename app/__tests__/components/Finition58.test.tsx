@@ -1,5 +1,5 @@
 // Build 58 — passe de finition : bandeau noir du haut, barre d'état lisible partout,
-// mention de prix sur une ligne, carte de l'accueil resserrée sur les écrans courts.
+// (la mention de prix et la carte resserrée ont laissé place aux billets et à la mini-fiche : Minifiche.test.tsx).
 
 import TestRenderer, { act, type ReactTestRenderer } from "react-test-renderer";
 import { Text } from "react-native";
@@ -18,13 +18,8 @@ jest.mock("../../src/components/OutingActions", () => ({ OutingActions: () => nu
 import { ThemeProvider } from "../../src/theme/ThemeProvider";
 import { tokens } from "../../src/theme/tokens";
 import { Masthead } from "../../src/components/Masthead";
-import { HomePlaceCard, homeCardCoverHeight } from "../../src/components/HomePlaceCard";
-import { PlaceEssentials } from "../../src/components/place/PlaceEssentials";
 import { hasDarkTop } from "../../src/lib/status-bar";
-import { getPlaceBudgetParts } from "../../src/lib/format-price";
 import fr from "../../src/i18n/fr.json";
-import { SEED_PLACES } from "../../src/data/seed/places";
-import type { PlaceWithScore } from "../../src/lib/matching";
 
 let tree: ReactTestRenderer;
 afterEach(() => { if (tree) act(() => tree.unmount()); jest.restoreAllMocks(); });
@@ -86,63 +81,5 @@ describe("bandeau du haut", () => {
     render(<Masthead kicker="ÉDITION DU JOUR" city="Abidjan" date={new Date(2026, 10, 29)} />);
     expect(text()).not.toContain("ÉDITION DU JOUR");
     expect(text()).toContain("29 nov.");
-  });
-});
-
-describe("mention de prix de la fiche", () => {
-  const seed = SEED_PLACES[0]!;
-  const place = { name: "Sam's", location: seed.location, hours: {} as never };
-  const t = ((key: string, options?: { min?: string }) => {
-    const value = key.split(".").reduce((node: any, part) => node?.[part], fr) as string;
-    return options?.min ? value.replace("{{min}}", options.min) : value;
-  }) as never;
-
-  it("reste courte dans les trois tranches", () => {
-    const labels = [{ tier: 1 as const, avg_ticket_xof: 6000 }, { tier: 2 as const, avg_ticket_xof: 12000 }, { tier: 3 as const, avg_ticket_xof: 20000 }]
-      .map((price) => getPlaceBudgetParts(price, t)!.qualifier);
-    expect(labels[0]).toBe("Moins de");
-    expect(labels[1]).toMatch(/^Entre 10\s000 et$/);
-    expect(labels[2]).toBe("À partir de");
-    for (const label of labels) expect(label.length).toBeLessThanOrEqual(15);
-  });
-
-  it.each([411, 320])("tient sur une ligne, avec ou sans prix, à %i px", (width) => {
-    atWidth(width);
-    for (const price of [{ qualifier: "Entre 10 000 et", amount: "15 000" }, { qualifier: "Moins de", amount: "10 000" }, null]) {
-      render(<PlaceEssentials place={place} price={price} estimated={false} distanceKm={null} onHours={jest.fn()} onContributePrice={jest.fn()} />);
-      const qualifier = tree.root.findAll((n) => typeof n.type === "string" && n.props.testID === "place-essentials-qualifier")[0]!;
-      expect(qualifier.props.numberOfLines).toBe(1);
-      expect(qualifier.props.adjustsFontSizeToFit).toBe(true);
-      const amount = tree.root.findAllByType(Text).find((n) => n.props.children === (price ? price.amount : "place.budget_soon_amount"))!;
-      expect(amount.props.numberOfLines).toBe(1);
-      act(() => tree.unmount());
-    }
-  });
-});
-
-describe("carte de l'accueil sur écran court", () => {
-  const seed = SEED_PLACES[0]!;
-  const item: PlaceWithScore = {
-    place: { ...seed, id: "lieu", name: "Sam's", cover_photo_url: null, editorial_profile: null },
-    adn: { ...seed.adn, weighted_rating: 0, total_reviews: 0 }, raw_score: 0.5, match_score: 70, distance_km: 0.7,
-  };
-  const actionHeights = () => ["home-card-open-lieu", "home-card-map-lieu"].map((id) =>
-    tree.root.findAll((n) => n.props.testID === id && typeof n.props.style === "function")[0]!.props.style({ pressed: false }).minHeight);
-
-  it("garde ses zones et des boutons d'au moins 44 px, avec une photo plus basse", () => {
-    expect(homeCardCoverHeight(367, 914)).toBe(88);
-    expect(homeCardCoverHeight(367, 1000)).toBeGreaterThan(88);
-    render(<HomePlaceCard item={item} index={0} width={367} hasGps={false} onPress={jest.fn()} dense />);
-    expect(actionHeights()).toEqual([44, 44]);
-    // Resserrée, la carte garde toutes ses zones : identité, invitation, trois repères, prix, deux actions.
-    for (const key of ["home.card_to_spawt", "home.card_specialties_soon", "place.fact_trip", "place.currency_short", "home.card_open", "home.card_map"])
-      expect(text()).toContain(key);
-    act(() => tree.unmount());
-    render(<HomePlaceCard item={item} index={0} width={367} hasGps={false} onPress={jest.fn()} />);
-    expect(actionHeights()).toEqual([48, 48]);
-  });
-
-  it("l'invitation à raconter le lieu tient en une phrase courte", () => {
-    expect(fr.home.card_specialties_soon.length).toBeLessThanOrEqual(36);
   });
 });

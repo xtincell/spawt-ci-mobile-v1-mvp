@@ -16,7 +16,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../src/theme/ThemeProvider";
 import { Ico, type IconName } from "../../../src/components/primitives/Ico";
@@ -45,7 +45,6 @@ import { PlaceIdentity } from "../../../src/components/place/PlaceIdentity";
 import { PlaceEssentials } from "../../../src/components/place/PlaceEssentials";
 import { mokaSays, mokaSaysOnReturn, useMokaDock } from "../../../src/lib/moka-says";
 import { EditorialArtwork } from "../../../src/components/HomeEditorial";
-import { TabBar } from "../../../src/components/primitives/TabBar";
 import { Masthead } from "../../../src/components/Masthead";
 import { PlaceRecognition } from "../../../src/components/place/PlaceRecognition";
 import { PlaceSectionHeader } from "../../../src/components/place/PlaceSectionHeader";
@@ -56,7 +55,8 @@ import { PlaceMediaTab } from "../../../src/components/place/PlaceMediaTab";
 import { PlaceMenuTab } from "../../../src/components/place/PlaceMenuTab";
 import { OutingActions } from "../../../src/components/OutingActions";
 import { useOutings } from "../../../src/store/outings-store";
-import { getPlaceBudgetParts } from "../../../src/lib/format-price";
+import { getPlaceBudgetTier } from "../../../src/lib/format-price";
+import { peekPlace } from "../../../src/lib/place-preview";
 import { estimateMenuMeal } from "../../../src/lib/menu-meal-estimate";
 import { placeDishes } from "../../../src/lib/place-menu-catalog";
 import { useMenuItems } from "../../../src/lib/use-menu-items";
@@ -83,8 +83,8 @@ const VALID_REFS: ReadonlyArray<Referrer> = [
   "direct",
 ];
 
-/** Barre d'onglets (78) + barre d'actions de la fiche (52 + marges) : la bulle de Moka se pose au-dessus. */
-const PLACE_DOCK_HEIGHT = 170;
+/** Barre d'actions de la fiche (52 + 2 × 6 + marges), seule barre du bas : la bulle de Moka se pose au-dessus. */
+const PLACE_DOCK_HEIGHT = 96;
 
 // R17 + R19 — onglets de la fiche, dans cet ordre produit (Média · Menu · Avis).
 type PlaceTabKey = "overview" | "avis" | "menu" | "media" | "infos";
@@ -110,8 +110,9 @@ function LivePlaceDetailScreen() {
   const id = params.id;
   const practical = usePlacePractical(id);
   const menuData = useMenuItems(id);
-  // Le bas de la fiche porte la barre d'actions au-dessus de la barre d'onglets : Moka parle au-dessus des deux.
-  useMokaDock(PLACE_DOCK_HEIGHT);
+  // Le bas de la fiche ne porte qu'une barre, celle de « Spawt le ! » : Moka parle au-dessus.
+  const insets = useSafeAreaInsets();
+  useMokaDock(PLACE_DOCK_HEIGHT + insets.bottom);
   const scroll = useRef<ScrollView>(null);
   const ref = (VALID_REFS as ReadonlyArray<string>).includes(params.ref ?? "")
     ? (params.ref as Referrer)
@@ -125,8 +126,10 @@ function LivePlaceDetailScreen() {
   const theme = useTheme();
 
   const loadedId = useRef<string | null>(null);
-  const [place, setPlace] = useState<PlaceWithAdn | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Ouverture sans attente : la fiche part de ce que l'app sait déjà du lieu (carte de l'accueil,
+  // recherche, carte), puis se remplit avec la lecture complète.
+  const [place, setPlace] = useState<PlaceWithAdn | null>(() => peekPlace(id));
+  const [loading, setLoading] = useState(() => !peekPlace(id));
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [coverFailed, setCoverFailed] = useState(false);
@@ -147,9 +150,11 @@ function LivePlaceDetailScreen() {
   useEffect(() => {
     if (!id) { setPlace(null); setLoading(false); return; }
     let cancelled = false;
-    setLoading(loadedId.current !== id);
+    const fresh = loadedId.current !== id;
+    const preview = fresh ? peekPlace(id) : null;
+    setLoading(fresh && !preview);
     setFailed(false);
-    if (loadedId.current !== id) setPlace(null);
+    if (fresh) setPlace(preview);
     setCoverFailed(false);
     placeViewedEmittedRef.current = false;
     adnUnderConstructionEmittedRef.current = false;
@@ -158,7 +163,8 @@ function LivePlaceDetailScreen() {
       loadedId.current = id;
       setPlace(p);
     }).catch(() => {
-      if (!cancelled) setFailed(true);
+      // Déjà affichée d'après l'accueil : la fiche reste lisible plutôt que de céder la place à l'erreur.
+      if (!cancelled && !preview) setFailed(true);
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => {
       cancelled = true;
@@ -325,7 +331,7 @@ function LivePlaceDetailScreen() {
   const estimate = measured ? null : place.price.menu_estimate_xof
     ?? estimateMenuMeal(placeDishes(place.id, menuData.items.filter(item => item.place_id === place.id)));
   const budget = {...place.price, ...(estimate != null && {menu_estimate_xof:estimate})};
-  const priceParts = getPlaceBudgetParts(budget, t);
+  const budgetTier = getPlaceBudgetTier(budget);
   const area = [place.location.neighborhood, city].filter(Boolean).join(" · ");
   const overview = activeTab === "overview";
 
@@ -491,10 +497,9 @@ function LivePlaceDetailScreen() {
           {overview ? <View style={{paddingHorizontal:theme.spacing.base,paddingBottom:theme.spacing.sm,gap:theme.spacing.base}}>
             {/* Tête de la maquette : macaron à cheval sur la photo avec le coup de cœur, nom, type, présentation. */}
             <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}
-              score={place.adn.weighted_rating} reviewCount={place.adn.total_reviews} onReviews={()=>onTabChange("avis")} revision={contentRevision+"/"+attempt}
-              onFirstReview={()=>void handleSpawt()}/>
-            {/* « L'essentiel » : prix à gauche ; quartier, horaires et trajet à droite. */}
-            <PlaceEssentials place={place} price={priceParts} estimated={estimate != null}
+              score={place.adn.weighted_rating} reviewCount={place.adn.total_reviews} onReviews={()=>onTabChange("avis")} revision={contentRevision+"/"+attempt}/>
+            {/* « L'essentiel » : le budget en billets à gauche ; quartier, horaires et trajet à droite. */}
+            <PlaceEssentials place={place} tier={budgetTier} estimated={estimate != null}
               distanceKm={position.source === "gps" && Number.isFinite(distanceKm) ? distanceKm : null}
               onOpenMap={hasPin || hasAddress ? onOpenMap : undefined}
               onHours={()=>onTabChange("infos")} onContributePrice={()=>void handleSpawt()}/>
@@ -557,13 +562,14 @@ function LivePlaceDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* R11 — barre d'actions de la maquette : « Spawt le ! » doré à patte prend la place
-          et l'emphase ; le favori et le partage restent discrets à sa droite. */}
+      {/* R11 — la seule barre du bas de la fiche : « Spawt le ! » doré à patte prend la place
+          et l'emphase ; le favori et le partage restent discrets à sa droite. On quitte la fiche
+          par le bouton retour, comme sur les fiches d'Apple Plans et de Google Maps. */}
       <View
         style={{
           paddingHorizontal: theme.spacing.base,
           paddingTop: theme.spacing.sm,
-          paddingBottom: theme.spacing.base,
+          paddingBottom: Math.max(theme.spacing.base, insets.bottom + theme.spacing.sm),
           backgroundColor: theme.colors.surface.base,
           borderTopWidth: 1,
           borderTopColor: theme.colors.border.subtle,
@@ -604,22 +610,6 @@ function LivePlaceDetailScreen() {
           <BarIcon icon="share" label={t("share.button_label")} onPress={onSharePress} />
         </View>
       </View>
-
-      {/* La même barre que sur l'accueil : on quitte la fiche vers n'importe quel onglet,
-          et le bouton central spawte le lieu affiché. Elle porte la marge basse de l'écran. */}
-      <TabBar
-        active={null}
-        onTabPress={(id) => {
-          if (id === "fab") {
-            void handleSpawt();
-            return;
-          }
-          if (id === "home") router.navigate("/");
-          else if (id === "map") router.navigate("/(tabs)/carte");
-          else if (id === "tribu") router.navigate("/(tabs)/meute");
-          else router.navigate("/(tabs)/profile");
-        }}
-      />
 
       {/* Réservation 1-tap — sheet groupe + créneau. */}
       <ReservationSheet

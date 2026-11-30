@@ -37,6 +37,7 @@ jest.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) =>
     require("react").useEffect(effect, [effect]),
   useRouter: () => ({ push: mockPush }),
+  useLocalSearchParams: () => ({}),
 }));
 jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
 jest.mock("../../src/components/HomeEditorial", () => ({

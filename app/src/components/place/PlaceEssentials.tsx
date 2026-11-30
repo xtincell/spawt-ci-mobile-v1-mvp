@@ -2,13 +2,15 @@ import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import type { Place } from "../../types/place";
+import { budgetLevelName, type PlaceBudgetTier } from "../../lib/format-price";
+import { BudgetBills } from "../BudgetBills";
 import { Ico } from "../primitives/Ico";
 import { usePlaceFacts, type FactTone } from "./place-facts";
 
 interface Props {
   place: Pick<Place, "name" | "location" | "hours">;
-  /** Le repère de prix en deux morceaux (« Moins de » / « 10 000 ») ; `null` si aucun prix n'est connu. */
-  price: { qualifier: string; amount: string } | null;
+  /** Le niveau de budget (un, deux ou trois billets) ; `null` si aucun prix n'est connu. */
+  tier: PlaceBudgetTier | null;
   /** Le prix vient d'une estimation d'après la carte, pas d'un relevé. */
   estimated: boolean;
   /** Distance depuis la position GPS du spawter ; `null` sans vraie position. */
@@ -21,11 +23,11 @@ interface Props {
 }
 
 /**
- * « L'essentiel » de la fiche (maquette validée) : le prix à gauche, puis le quartier,
+ * « L'essentiel » de la fiche (maquette validée) : le budget en billets à gauche, puis le quartier,
  * les horaires et le trajet à droite, en paires « mot fort / précision ». Chaque ligne est
  * une cible de 48 px. Une donnée absente reste à sa place et invite à spawter.
  */
-export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap, onHours, onContributePrice }: Props) {
+export function PlaceEssentials({ place, tier, estimated, distanceKm, onOpenMap, onHours, onContributePrice }: Props) {
   const { colors, spacing, radius, typography: { preset } } = useTheme();
   const { t } = useTranslation();
   const facts = usePlaceFacts(place, distanceKm, { detailed: true });
@@ -37,33 +39,22 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
     if (kind === "closed" && part !== "sub") return colors.state.closed;
     return part === "main" ? colors.brand.deep : part === "icon" ? colors.brand.accent : colors.text.secondary;
   };
-  const muted = price ? colors.text.secondary : colors.text.tertiary;
+  const muted = tier !== null ? colors.text.secondary : colors.text.tertiary;
+  const level = tier !== null ? budgetLevelName(tier, t) : null;
 
+  // Le budget se lit en billets, plus en montants : un, deux ou trois billets et leur nom.
   const pricePanel = (
     <>
-      {/* La mention (« Moins de », « Entre 10 000 et ») tient toujours sur une ligne. */}
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} testID="place-essentials-qualifier"
-        style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 13, lineHeight: 16, color: muted }}>
-        {price ? price.qualifier : t("place.budget_title")}
+      <BudgetBills level={tier} height={narrow ? 28 : 32} />
+      <Text
+        testID="place-essentials-level"
+        accessibilityLabel={t("place.price_aria", { value: level ?? t("place.band_invite") })}
+        style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 14 : 15, lineHeight: 19, color: colors.brand.deep }}
+      >
+        {level ?? t("place.band_invite")}
       </Text>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", columnGap: spacing.xs }}>
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.75}
-          accessibilityLabel={price ? t("place.price_aria", { value: `${price.qualifier} ${price.amount} ${t("place.currency_short")}` }) : undefined}
-          style={{ ...preset.h1, fontSize: price ? (narrow ? 24 : 28) : (narrow ? 17 : 20), lineHeight: price ? 30 : 24, letterSpacing: -0.3, flexShrink: 1, color: price ? colors.brand.deep : colors.text.tertiary }}
-        >
-          {price ? price.amount : t("place.budget_soon_amount")}
-        </Text>
-        {price ? (
-          <Text style={{ ...preset.caption, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: 16, marginBottom: 4, color: colors.brand.accent }}>
-            {t("place.currency_short")}
-          </Text>
-        ) : null}
-      </View>
       <Text style={{ ...preset.small, lineHeight: 17, color: muted }}>
-        {!price ? t("place.budget_soon_note") : t(estimated ? "place.budget_basis_estimated_short" : "place.budget_basis")}
+        {level === null ? t("place.budget_soon_note") : t(estimated ? "place.budget_basis_estimated_short" : "place.budget_basis")}
       </Text>
     </>
   );
@@ -81,7 +72,7 @@ export function PlaceEssentials({ place, price, estimated, distanceKm, onOpenMap
         borderWidth: 1, borderColor: colors.border.hairline, borderRadius: radius.lg, backgroundColor: colors.surface.paper,
       }}
     >
-      {price ? <View testID="place-essentials-price" style={panelStyle}>{pricePanel}</View> : (
+      {tier !== null ? <View testID="place-essentials-price" style={panelStyle}>{pricePanel}</View> : (
         <Pressable testID="place-contribute-budget" accessibilityRole="button" onPress={onContributePrice}
           style={({ pressed }) => ({ ...panelStyle, opacity: pressed ? 0.8 : 1 })}>
           {pricePanel}

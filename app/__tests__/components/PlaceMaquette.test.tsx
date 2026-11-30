@@ -45,16 +45,18 @@ const always = { mon: allDay, tue: allDay, wed: allDay, thu: allDay, fri: allDay
 const located = { ...seed.location, neighborhood: "Marcory", city: "Abidjan", descriptive_address: "Rue Paul Langevin", lat: 5.3, lng: -4 };
 
 describe("bloc « L'essentiel »", () => {
-  it("donne le prix à gauche et les trois repères à droite, chacun menant quelque part", async () => {
+  it("donne le budget en billets à gauche et les trois repères à droite, chacun menant quelque part", async () => {
     const onOpenMap = jest.fn();
     const onHours = jest.fn();
     await render(<PlaceEssentials place={{ name: "Le Chā", location: located, hours: always }}
-      price={{ qualifier: "Moins de", amount: "10 000" }} estimated={false} distanceKm={0.72}
+      tier={1} estimated={false} distanceKm={0.72}
       onOpenMap={onOpenMap} onHours={onHours} onContributePrice={jest.fn()} />);
     const out = text();
-    expect(out).toContain("Moins de");
-    expect(out).toContain("10 000");
-    expect(out).toContain("place.currency_short");
+    // Plus de montant : un billet et son nom.
+    expect(tree.root.findAllByProps({ testID: "budget-bills-1" }).length).toBeGreaterThan(0);
+    expect(out).toContain("place.budget_tier_1");
+    expect(out).not.toContain("10 000");
+    expect(out).not.toContain("place.currency_short");
     expect(out).toContain("place.budget_basis");
     expect(out).toContain("Marcory");
     expect(out).toContain("Rue Paul Langevin");
@@ -71,9 +73,10 @@ describe("bloc « L'essentiel »", () => {
   it("garde chaque zone pour un lieu sans données et invite à spawter, sans rien inventer", async () => {
     const onContributePrice = jest.fn();
     await render(<PlaceEssentials place={{ name: "Kaiten", location: { ...seed.location, neighborhood: "", city: "", descriptive_address: "", lat: null, lng: null }, hours: {} as never }}
-      price={null} estimated={false} distanceKm={null} onHours={jest.fn()} onContributePrice={onContributePrice} />);
+      tier={null} estimated={false} distanceKm={null} onHours={jest.fn()} onContributePrice={onContributePrice} />);
     const out = text();
-    for (const key of ["place.budget_title", "place.budget_soon_amount", "place.budget_soon_note",
+    expect(tree.root.findAllByProps({ testID: "budget-bills-inconnu" }).length).toBeGreaterThan(0);
+    for (const key of ["place.band_invite", "place.budget_soon_note",
       "place.fact_area_soon", "place.fact_hours", "place.fact_hours_soon", "place.fact_trip", "place.fact_trip_no_pin"]) expect(out).toContain(key);
     expect(out).not.toContain("place.currency_short");
     expect(out).not.toContain("place.fact_open");
@@ -87,7 +90,7 @@ describe("bloc « L'essentiel »", () => {
   it("ne répète pas le quartier dans sa précision et écrit lisiblement une grande distance", async () => {
     await render(<PlaceEssentials
       place={{ name: "La Grande République", hours: always, location: { ...located, neighborhood: "Riviera Bonoumin", descriptive_address: "Riviera Bonoumin, près du carrefour" } }}
-      price={null} estimated={false} distanceKm={12055} onOpenMap={jest.fn()} onHours={jest.fn()} onContributePrice={jest.fn()} />);
+      tier={null} estimated={false} distanceKm={12055} onOpenMap={jest.fn()} onHours={jest.fn()} onContributePrice={jest.fn()} />);
     const out = text();
     expect(out).toContain("Riviera Bonoumin");
     expect(out).not.toContain("près du carrefour");
@@ -100,7 +103,7 @@ describe("bloc « L'essentiel »", () => {
 
   it("signale un prix estimé d'après la carte", async () => {
     await render(<PlaceEssentials place={{ name: "Le Chā", location: located, hours: always }}
-      price={{ qualifier: "Moins de", amount: "10 000" }} estimated distanceKm={null} onHours={jest.fn()} onContributePrice={jest.fn()} />);
+      tier={1} estimated distanceKm={null} onHours={jest.fn()} onContributePrice={jest.fn()} />);
     expect(text()).toContain("place.budget_basis_estimated_short");
     expect(text()).toContain("place.fact_trip_no_position");
   });

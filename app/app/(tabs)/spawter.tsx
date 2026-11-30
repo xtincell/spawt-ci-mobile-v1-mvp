@@ -29,7 +29,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { getPlaceBudgetLabel } from "../../src/lib/format-price";
+import { BudgetTag } from "../../src/components/BudgetBills";
 import { useTranslation } from "react-i18next";
 import * as Location from "expo-location";
 
@@ -365,7 +365,6 @@ function NearbyCard({ item, onSpawt, disabled }: NearbyCardProps) {
   const cuisineLabel = firstCuisine
     ? t(`cuisine.${firstCuisine}`, { defaultValue: firstCuisine })
     : null;
-  const priceLabel = getPlaceBudgetLabel(place.price, t);
 
   return (
     <View
@@ -438,7 +437,7 @@ function NearbyCard({ item, onSpawt, disabled }: NearbyCardProps) {
           {cuisineLabel ? (
             <Chip label={cuisineLabel} variant="outline" />
           ) : null}
-          <Chip label={priceLabel} variant="outline" />
+          <BudgetTag price={place.price} />
         </View>
 
         <Pressable

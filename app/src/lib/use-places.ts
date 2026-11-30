@@ -1,6 +1,7 @@
 import { useContentRevision } from "./content-sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listPlaces, type PlaceWithAdn } from "./data-source";
+import { rememberPlaces } from "./place-preview";
 
 import { useMenuBudgets, withMenuBudget } from "./use-menu-budgets";
 
@@ -18,6 +19,7 @@ export function usePlaces(enabled = true) {
     setFailed(false);
     try {
       const data = await listPlaces();
+      rememberPlaces(data);
       if (request.current === current) setPlaces(data);
     } catch {
       if (request.current === current) setFailed(true);
