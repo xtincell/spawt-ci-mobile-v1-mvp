@@ -229,9 +229,10 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
   });
 
   it("sans avis : aucune note, la pastille invite à donner le premier et ouvre la fiche", async () => {
+    mockReviews.mockResolvedValue([]);
     const onOpenReviews = jest.fn();
     await render(card(unrated, { onOpenReviews }));
-    expect(mockReviews).not.toHaveBeenCalled();
+    expect(mockReviews).toHaveBeenCalledWith("sans-avis", 3, { offset: 0, order: "recent", search: "" });
     expect(text()).not.toContain("4,9");
     expect(text()).toContain("home.card_first_review_pill");
     act(() => pressable("home-card-first-review-sans-avis")!.props.onPress());
@@ -241,6 +242,25 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(byId("band-inconnu")).toHaveLength(1);
     // Sans adresse décrite, la carte donne le quartier.
     expect(text()).toContain("Marcory, Abidjan");
+  });
+
+  it("avis publiés mais pas encore comptés par la base : les visages sans chiffre, jamais « le 1er avis »", async () => {
+    mockReviews.mockResolvedValue(reviews.slice(0, 1));
+    await render(card(unrated));
+    expect(byId("home-card-face")).toHaveLength(1);
+    expect(text()).toContain("home.card_faces_read");
+    expect(text()).not.toContain("home.card_first_review_pill");
+    expect(text()).not.toContain("4,9");
+    expect(text()).not.toContain("home.card_reviews");
+    await act(async () => pressable("home-card-faces-sans-avis")!.props.onPress());
+    expect(byId("home-card-reviews-sans-avis")).toHaveLength(1);
+  });
+
+  it("tant que les avis ne sont pas lus, une carte sans note publique n'invite à rien", async () => {
+    mockReviews.mockReturnValue(new Promise(() => undefined));
+    await render(card(unrated));
+    expect(text()).not.toContain("home.card_first_review_pill");
+    expect(text()).not.toContain("home.card_faces_read");
   });
 
   it("deux actions sous la carte, de 44 px au moins : « Tous les avis » et « Voir la fiche »", async () => {

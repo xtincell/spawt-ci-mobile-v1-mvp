@@ -320,6 +320,8 @@
     "card_faces_close_aria": "Note de la Bande {{score}} sur 5, {{count}} avis : refermer les avis",
     "card_faces_fiche_aria": "Note de la Bande {{score}} sur 5, {{count}} avis : lire les avis sur la fiche",
     "card_faces_close": "Refermer les avis",
+    "card_faces_read": "Lire les avis",
+    "card_faces_read_aria": "Lire les derniers avis sur {{name}}",
     "card_review_aria": "Avis de {{name}} : {{lead}} Lire sur la fiche",
     "card_first_review_pill": "Donne le 1er avis",
     "card_first_review_aria": "Aucun avis sur {{name}} : ouvrir la fiche pour donner le premier",
