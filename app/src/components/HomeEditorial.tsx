@@ -17,6 +17,7 @@ import type { ModeKey } from "./ModeStories";
 import type { PlaceActivityMap } from "../lib/place-activity";
 import { CarouselNav } from "./CarouselNav";
 import { HomePlaceCard } from "./HomePlaceCard";
+import { DEFAULT_BAND_PLACEMENT, type BandPlacement } from "./PracticalBand";
 
 // Le visuel de secours vit dans son fichier ; la fiche l'importe encore d'ici.
 export { EditorialArtwork } from "./EditorialArtwork";
@@ -30,23 +31,24 @@ export function HomeEditorial({
   inventoryPending = false,
   refreshKey = 0,
   hasGps = false,
+  placement = DEFAULT_BAND_PLACEMENT,
 }: {
   mode: ModeKey;
   ranked: readonly PlaceWithScore[];
-  onPlacePress: (item: PlaceWithScore) => void;
+  /** Ouvre la fiche ; `"avis"` l'ouvre sur ses avis (le verso de la carte dans l'app). */
+  onPlacePress: (item: PlaceWithScore, tab?: "avis") => void;
   refreshKey?: number;
   inventoryPending?: boolean;
   onImpression?: (item: PlaceWithScore, index: number) => void;
   activity?: PlaceActivityMap;
   /** Vrai seulement quand la position du spawter vient du GPS : sans elle, aucun trajet n'est chiffré. */
   hasGps?: boolean;
+  /** Où vit le bandeau pratique des cartes : sur la photo (par défaut) ou sous l'adresse. */
+  placement?: BandPlacement;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { width, height } = useWindowDimensions();
-  // Écran court (un Pixel 7 fait 914 dp de haut) : la carte se resserre pour que ses deux
-  // boutons restent visibles au-dessus de la barre du bas quand la page est en haut.
-  const dense = height < 960;
+  const { width } = useWindowDimensions();
   const places = useMemo(
     () => selectHomeEditorial(ranked, mode),
     [ranked, mode],
@@ -73,23 +75,22 @@ export function HomeEditorial({
     },
   ).current;
 
-  // Carrousel : rang affiché (« 1 / 3 ») et hauteur commune du bloc « nom »,
-  // pour que les zones des cartes voisines restent à la même hauteur.
+  // Carrousel : rang affiché (« 1 / 3 ») et hauteur commune de la légende,
+  // pour que les photos gardent le même format d'une carte à l'autre.
   const rail = useRef<FlatList<PlaceWithScore>>(null);
   const [current, setCurrent] = useState(0);
-  const [nameHeight, setNameHeight] = useState(0);
-  const [specHeight, setSpecHeight] = useState(0);
+  const [legendHeight, setLegendHeight] = useState(0);
   const ids = places.map((item) => item.place.id).join("|");
   useEffect(() => {
     setCurrent(0);
-    setNameHeight(0);
-    setSpecHeight(0);
-  }, [ids]);
+    setLegendHeight(0);
+  }, [ids, placement]);
 
   if (mode === "selections")
     return <ExploreCollections refreshKey={refreshKey} />;
   if (mode === "duo") return <DuoEditorial refreshKey={refreshKey} />;
-  const cardWidth = Math.min(width - theme.spacing.base * 2 - theme.spacing.md, 440);
+  // La carte suivante dépasse toujours de 24 px : marge de 16, écart de 12, 24 visibles.
+  const cardWidth = Math.min(width - theme.spacing.base - theme.spacing.md - theme.spacing.lg, 440);
   const step = cardWidth + theme.spacing.md;
   const onRailScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = Math.min(places.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / step)));
@@ -114,7 +115,7 @@ export function HomeEditorial({
           <View
             style={{
               flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.md,
-              minHeight: 40, paddingHorizontal: theme.spacing.base, marginBottom: dense ? theme.spacing.xs : theme.spacing.sm,
+              minHeight: 44, paddingHorizontal: theme.spacing.base, marginBottom: theme.spacing.sm,
             }}
           >
             <Text style={{ ...theme.typography.preset.body, fontSize: 15, lineHeight: 22, flexShrink: 1, color: theme.colors.text.secondary }}>
@@ -133,12 +134,13 @@ export function HomeEditorial({
             ref={rail}
             key={mode}
             data={places}
-            extraData={nameHeight + specHeight}
+            extraData={`${legendHeight}/${current}/${placement}`}
             keyExtractor={(item) => item.place.id}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.base,
+              paddingVertical: theme.spacing.xs,
               gap: theme.spacing.md,
             }}
             snapToInterval={step}
@@ -154,12 +156,12 @@ export function HomeEditorial({
                 width={cardWidth}
                 hasGps={hasGps}
                 activity={activity}
+                placement={placement}
+                active={index === current}
                 onPress={() => onPlacePress(item)}
-                dense={dense}
-                nameHeight={nameHeight || undefined}
-                onNameLayout={(measured) => setNameHeight((known) => (measured > known + 0.5 ? Math.ceil(measured) : known))}
-                specHeight={specHeight || undefined}
-                onSpecLayout={(measured) => setSpecHeight((known) => (measured > known + 0.5 ? Math.ceil(measured) : known))}
+                onOpenReviews={() => onPlacePress(item, "avis")}
+                legendHeight={legendHeight || undefined}
+                onLegendLayout={(measured) => setLegendHeight((known) => (measured > known + 0.5 ? Math.ceil(measured) : known))}
               />
             )}
           />

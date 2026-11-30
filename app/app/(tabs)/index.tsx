@@ -11,7 +11,7 @@ import { getActiveCity } from "../../src/lib/city";
 // Events analytics : feed_viewed, feed_card_impressed, feed_card_clicked, feed_refreshed, feed_first_view.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Text,
   Pressable,
@@ -41,6 +41,7 @@ import {
 } from "../../src/components/ExploreCollections";
 import { useNavigationAction } from "../../src/lib/use-navigation-action";
 import { HomeEditorial } from "../../src/components/HomeEditorial";
+import { DEFAULT_BAND_PLACEMENT } from "../../src/components/PracticalBand";
 import { FeuilletonRow } from "../../src/components/FeuilletonRow";
 import { FeedSkeleton } from "../../src/components/FeedSkeleton";
 import { Ico } from "../../src/components/primitives/Ico";
@@ -68,6 +69,10 @@ export default function HomeD() {
   const contentRevision = useContentRevision();
   const theme = useTheme();
   const router = useRouter();
+  // Le bandeau pratique des cartes : sur la photo par défaut ; `spawt://?bandeau=adresse` le pose
+  // sous l'adresse, pour comparer les deux options comme sur le site (`?bandeau=adresse`).
+  const { bandeau } = useLocalSearchParams<{ bandeau?: string }>();
+  const placement = bandeau === "adresse" || bandeau === "photo" ? bandeau : DEFAULT_BAND_PLACEMENT;
   const navigate = useNavigationAction();
   const { t } = useTranslation();
 
@@ -196,7 +201,7 @@ export default function HomeD() {
     };
   }, [activityEnabled, places, contentRevision]);
 
-  const onUnePress = (item: PlaceWithScore) => {
+  const onUnePress = (item: PlaceWithScore, tab?: "avis") => {
     navigate(() => {
       track({
         name: "feed_card_clicked",
@@ -209,7 +214,7 @@ export default function HomeD() {
       });
       router.push({
         pathname: "/place/[id]",
-        params: { id: item.place.id, ref: "feed" },
+        params: { id: item.place.id, ref: "feed", ...(tab ? { tab } : {}) },
       });
     });
   };
@@ -354,6 +359,7 @@ export default function HomeD() {
                       inventoryPending={loading || failed}
                       hasGps={position.source === "gps"}
                       activity={activity}
+                      placement={placement}
                       onImpression={(item, position) =>
                         track({
                           name: "feed_card_impressed",

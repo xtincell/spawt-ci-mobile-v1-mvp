@@ -1,5 +1,5 @@
 // Build 57 — ce que l'accueil reprend de la maquette validée les 27 et 28/11/2026 :
-// en-tête de mode avec Moka, carte de lieu à gabarit unique, commandes « 1 / 3 ‹ › »,
+// en-tête de mode avec Moka, commandes « 1 / 3 ‹ › » (la carte de lieu : Minifiche.test.tsx),
 // bulle de Moka, bouton central à patte.
 
 import TestRenderer, { act, type ReactTestRenderer } from "react-test-renderer";
@@ -22,15 +22,11 @@ jest.mock("../../src/components/OutingActions", () => ({ OutingActions: () => nu
 
 import { ThemeProvider } from "../../src/theme/ThemeProvider";
 import { CarouselNav } from "../../src/components/CarouselNav";
-import { HomePlaceCard } from "../../src/components/HomePlaceCard";
 import { ModeHeader, MODE_POSES } from "../../src/components/ModeHeader";
 import { HOME_MODES } from "../../src/components/ModeStories";
 import { MokaSays } from "../../src/components/MokaSays";
-import { OutingActions } from "../../src/components/OutingActions";
 import { TabBar } from "../../src/components/primitives/TabBar";
 import { mokaSays } from "../../src/lib/moka-says";
-import { SEED_PLACES } from "../../src/data/seed/places";
-import type { PlaceWithScore } from "../../src/lib/matching";
 
 let tree: ReactTestRenderer;
 afterEach(() => {
@@ -46,76 +42,6 @@ const render = (node: React.ReactElement) => {
   return tree;
 };
 const text = () => JSON.stringify(tree.toJSON());
-
-const seed = SEED_PLACES[0]!;
-const hours = { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] };
-/** Un lieu dont rien n'est connu : ni photo, ni avis, ni prix, ni horaires, ni coordonnées. */
-const bare: PlaceWithScore = {
-  place: {
-    ...seed, id: "sans-donnees", name: "La Table Inconnue", cuisine: [], cover_photo_url: null, logo_url: null, signage_url: null,
-    editorial_profile: null, price: { tier: null }, hours: {} as never,
-    location: { ...seed.location, lat: null, lng: null },
-  },
-  adn: { ...seed.adn, weighted_rating: 4.9, total_reviews: 0 },
-  raw_score: 0.5, match_score: 70, distance_km: 0.72,
-};
-/** Le même gabarit, toutes zones renseignées. */
-const full: PlaceWithScore = {
-  ...bare,
-  place: {
-    ...bare.place, id: "tout-renseigne", name: "Le Chā", cuisine: ["cafe"], price: { tier: 1, avg_ticket_xof: 6500 },
-    hours: { ...hours } as never, location: { ...seed.location, neighborhood: "Marcory", city: "Abidjan", lat: 5.3, lng: -4 },
-  },
-  adn: { ...seed.adn, weighted_rating: 4.1, total_reviews: 4 },
-};
-
-describe("carte de lieu de l'accueil", () => {
-  it("garde ses six zones pour un lieu sans données, et invite à spawter au lieu d'inventer", () => {
-    render(<HomePlaceCard item={bare} index={0} width={349} hasGps onPress={jest.fn()} />);
-    const out = text();
-    // Aucune note pour un lieu sans avis public, même si l'ADN en porte une.
-    expect(out).not.toContain("/5");
-    expect(out).not.toContain("4,9");
-    for (const key of [
-      "home.card_to_spawt", "home.card_first_review", "home.card_kind_soon", "home.card_specialties_soon",
-      "place.fact_hours", "place.fact_hours_soon", "place.fact_trip_no_pin",
-      "place.budget_title", "place.budget_soon_amount", "place.budget_soon_note",
-      "home.card_open", "home.card_map",
-    ]) expect(out).toContain(key);
-    expect(out).not.toContain("place.currency_short");
-    expect(tree.root.findByProps({ testID: "place-macaron-initial" }).props.children).toBe("T");
-  });
-
-  it("montre la note, le nombre d'avis, le prix en deux morceaux et le trajet quand ils sont connus", () => {
-    render(<HomePlaceCard item={full} index={0} width={349} hasGps onPress={jest.fn()} />);
-    const out = text();
-    expect(out).toContain("4,1");
-    expect(out).toContain('home.card_reviews {\\"count\\":4}');
-    expect(out).toContain("place.budget_parts_under");
-    expect(out).toContain("place.currency_short");
-    expect(out).toContain('place.fact_trip_minutes {\\"minutes\\":12}');
-    expect(out).toContain("place.fact_trip_walk");
-    expect(out).not.toContain("home.card_to_spawt");
-  });
-
-  it("ne chiffre aucun trajet sans position GPS", () => {
-    render(<HomePlaceCard item={full} index={0} width={349} hasGps={false} onPress={jest.fn()} />);
-    expect(text()).toContain("place.fact_trip_no_position");
-    expect(text()).not.toContain("place.fact_trip_minutes");
-  });
-
-  it("ouvre la fiche par la carte comme par son bouton, et la carte SPAWT par « Carte »", () => {
-    const onPress = jest.fn();
-    render(<HomePlaceCard item={full} index={0} width={349} hasGps onPress={onPress} />);
-    const press = (testID: string) => act(() => tree.root.findAll((n) => n.props.testID === testID && typeof n.props.onPress === "function")[0]!.props.onPress());
-    press("home-card-open-tout-renseigne");
-    expect(onPress).toHaveBeenCalledTimes(1);
-    press("home-card-map-tout-renseigne");
-    expect(mockPush).toHaveBeenCalledWith({ pathname: "/(tabs)/carte", params: { lieu: "tout-renseigne" } });
-    // Le favori reste celui de OutingActions, en pastille sur la photo, avec le nom pour Moka.
-    expect(tree.root.findByType(OutingActions).props).toMatchObject({ placeId: "tout-renseigne", name: "Le Chā", onHomeCard: true });
-  });
-});
 
 describe("commandes du carrousel", () => {
   it("affiche le rang, bloque la flèche au bout et disparaît pour une seule carte", () => {
