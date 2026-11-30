@@ -183,8 +183,8 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
                         <ReviewFace url={review.spawter_avatar_url} pose={mokaPose(review.spawter_display_name, k)} size={narrow ? 28 : 32} />
                         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-                            <Text numberOfLines={1} style={{ ...preset.h3, fontSize: 14, lineHeight: 16, flexShrink: 1, color: colors.text.score }}>{review.spawter_display_name}</Text>
-                            {stage ? <Text numberOfLines={1} style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 14, flexShrink: 1, color: colors.brand.deep }}>{stage}</Text> : null}
+                            <Text style={{ ...preset.h3, fontSize: 14, lineHeight: 16, flexShrink: 1, color: colors.text.score }}>{review.spawter_display_name}</Text>
+                            {stage ? <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 14, flexShrink: 1, color: colors.brand.deep }}>{stage}</Text> : null}
                             {value !== null ? (
                               <View style={{ marginLeft: "auto", paddingVertical: 3, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: colors.surface.recommendation }}>
                                 <Text style={{ ...preset.h3, fontSize: 14, lineHeight: 15, color: colors.text.primary }}>
@@ -319,7 +319,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
           style={({ pressed }) => ({ flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: spacing.sm,
             borderRadius: radius.full, borderWidth: 1.5, borderColor: colors.brand.deep, opacity: pressed ? 0.7 : 1 })}
         >
-          <Text numberOfLines={1} style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 12.5 : 13.5, lineHeight: 17, color: colors.brand.deep }}>{t("home.card_all_reviews")}</Text>
+          <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 12.5 : 13.5, lineHeight: 17, textAlign: "center", color: colors.brand.deep }}>{t("home.card_all_reviews")}</Text>
         </Pressable>
         <Pressable
           testID={`home-card-open-${place.id}`}
@@ -329,7 +329,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
           style={({ pressed }) => ({ flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: spacing.sm,
             borderRadius: radius.full, borderWidth: 1.5, borderColor: colors.brand.deep, backgroundColor: colors.brand.deep, opacity: pressed ? 0.85 : 1 })}
         >
-          <Text numberOfLines={1} style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 12.5 : 13.5, lineHeight: 17, color: colors.text.inverse }}>{t("home.card_open")}</Text>
+          <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 12.5 : 13.5, lineHeight: 17, textAlign: "center", color: colors.text.inverse }}>{t("home.card_open")}</Text>
           <Ico name="arrow-right" size={16} color={colors.text.inverse} />
         </Pressable>
       </View>

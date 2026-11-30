@@ -86,8 +86,8 @@ export function PlaceEssentials({ place, tier, estimated, distanceKm, onOpenMap,
             <>
               <Ico name={fact.icon} size={18} color={tone(fact.tone, "icon")} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ ...preset.body, fontFamily: "Gotham-Bold", lineHeight: 18, color: tone(fact.tone, "main") }}>{fact.main}</Text>
-                {fact.sub ? <Text numberOfLines={1} style={{ ...preset.small, fontSize: 13, lineHeight: 17, color: tone(fact.tone, "sub") }}>{fact.sub}</Text> : null}
+                <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", lineHeight: 18, color: tone(fact.tone, "main") }}>{fact.main}</Text>
+                {fact.sub ? <Text style={{ ...preset.small, fontSize: 13, lineHeight: 17, color: tone(fact.tone, "sub") }}>{fact.sub}</Text> : null}
               </View>
               {onPress && !narrow ? <Ico name="chevron-right" size={16} color={colors.text.tertiary} /> : null}
             </>

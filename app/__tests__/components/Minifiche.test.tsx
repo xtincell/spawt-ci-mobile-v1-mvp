@@ -99,8 +99,8 @@ describe("bandeau pratique", () => {
     expect(out).toContain('place.band_trip_minutes {\\"minutes\\":12}');
     expect(out).toContain("700 m");
     expect(["band-ouvert", "band-budget", "band-trajet"].map((id) => byId(id).length)).toEqual([1, 1, 1]);
-    // Chaque précision tient sur deux lignes au plus : tous les bandeaux ont la même hauteur.
-    for (const small of tree.root.findAllByType(Text).filter((n) => n.props.numberOfLines === 2)) expect(small.props.numberOfLines).toBe(2);
+    // Aucun texte du bandeau n'est coupé : ni limite de lignes, ni points de suspension.
+    expect(tree.root.findAllByType(Text).filter((n) => n.props.numberOfLines !== undefined)).toHaveLength(0);
     expect(StyleSheet.flatten(byId("practical-band-photo")[0]!.props.style).minHeight).toBe(BAND_HEIGHT);
   });
 

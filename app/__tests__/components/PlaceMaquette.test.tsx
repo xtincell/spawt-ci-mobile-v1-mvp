@@ -101,6 +101,18 @@ describe("bloc « L'essentiel »", () => {
     expect(out).not.toContain("place.fact_trip_minutes");
   });
 
+  it("ne coupe aucun texte : quartier, horaires et trajet passent à la ligne à 320 px", async () => {
+    const RN = require("react-native");
+    jest.spyOn(RN, "useWindowDimensions").mockReturnValue({ width: 320, height: 711, scale: 1, fontScale: 1 });
+    await render(<PlaceEssentials place={{ name: "Kaiten", location: { ...located, lat: null, lng: null }, hours: {} as never }}
+      tier={null} estimated={false} distanceKm={null} onHours={jest.fn()} onContributePrice={jest.fn()} />);
+    const { Text } = jest.requireActual("react-native");
+    expect(tree.root.findAllByType(Text).filter((n: { props: { numberOfLines?: number } }) => n.props.numberOfLines !== undefined)).toHaveLength(0);
+    expect(text()).toContain("place.fact_hours_soon");
+    expect(text()).toContain("place.fact_trip_no_pin");
+    jest.restoreAllMocks();
+  });
+
   it("signale un prix estimé d'après la carte", async () => {
     await render(<PlaceEssentials place={{ name: "Le Chā", location: located, hours: always }}
       tier={1} estimated distanceKm={null} onHours={jest.fn()} onContributePrice={jest.fn()} />);
