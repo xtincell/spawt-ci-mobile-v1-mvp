@@ -54,7 +54,8 @@ jobs:
         run: |
           npx expo prebuild --platform android --no-install --clean
           cd android
-          ./gradlew :app:bundleRelease --no-daemon
+          # Une seule architecture, celle de l'émulateur : un AAB trois fois plus léger à télécharger.
+          ./gradlew :app:bundleRelease --no-daemon -PreactNativeArchitectures=x86_64
       - name: Ranger l'AAB d'aperçu
         run: |
           set -euo pipefail
