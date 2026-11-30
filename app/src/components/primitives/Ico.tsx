@@ -25,6 +25,7 @@ export type IconName =
   | "chevron-right"
   | "chevron-left"
   | "chevron-down"
+  | "chevron-up"
   | "lock"
   | "lock-open"
   | "pin"
@@ -141,6 +142,8 @@ export function Ico({ name, size = 20, color, filled = false }: Props) {
       return svg(<Path {...common} d="M15 6 L9 12 L15 18" />);
     case "chevron-down":
       return svg(<Path {...common} d="M6 9 L12 15 L18 9" />);
+    case "chevron-up":
+      return svg(<Path {...common} d="M6 15 L12 9 L18 15" />);
     case "lock":
       return svg(
         <>

@@ -19,33 +19,26 @@ export function getPlaceBudgetTier(price: PriceRange): PlaceBudgetTier | null {
   return ticket < HIGH_BUDGET_START ? 2 : 3;
 }
 
+/**
+ * Le budget se dit en billets, plus en montants (30/11/2026) : un billet, deux billets,
+ * trois billets. La liasse est réservée à un quatrième niveau, que la base n'a pas encore.
+ */
+export type BudgetLevel = PlaceBudgetTier | 4;
+
+/** « Petit budget », « Budget moyen », « Gros budget » (et « Très gros budget » pour la liasse). */
+export function budgetLevelName(level: BudgetLevel, t: TFunction): string {
+  return t(`place.budget_tier_${level}`);
+}
+
 export function getBudgetTierLabel(tier: PlaceBudgetTier | null, t: TFunction, monetary = true): string {
   if (tier === null) return t("place.price_unknown");
   if (!monetary) return "₣".repeat(tier);
-  const middle = formatXofAmount(MID_BUDGET_START);
-  const high = formatXofAmount(HIGH_BUDGET_START);
-  if (tier === 1) return t("place.budget_under", { max: middle });
-  if (tier === 2) return t("place.budget_between", { min: middle, max: high });
-  return t("place.budget_from", { min: high });
+  return budgetLevelName(tier, t);
 }
 
 export function getPlaceBudgetLabel(price: PriceRange, t: TFunction, monetary = true): string {
   const measured = monetary ? getPlaceBudgetTier(price) : null;
   return measured === null ? t("place.budget_contribute") : getBudgetTierLabel(measured, t);
-}
-
-/**
- * Le repère de prix en deux morceaux, pour l'afficher comme dans la maquette :
- * « Moins de » en petit, « 10 000 » en grand, la devise à côté. `null` si aucun prix n'est connu.
- */
-export function getPlaceBudgetParts(price: PriceRange, t: TFunction): { qualifier: string; amount: string } | null {
-  const tier = getPlaceBudgetTier(price);
-  if (tier === null) return null;
-  const middle = formatXofAmount(MID_BUDGET_START) ?? "";
-  const high = formatXofAmount(HIGH_BUDGET_START) ?? "";
-  if (tier === 1) return { qualifier: t("place.budget_parts_under"), amount: middle };
-  if (tier === 2) return { qualifier: t("place.budget_parts_between", { min: middle }), amount: high };
-  return { qualifier: t("place.budget_parts_from"), amount: high };
 }
 
 /**
