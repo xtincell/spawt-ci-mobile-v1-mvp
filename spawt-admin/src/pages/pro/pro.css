@@ -203,10 +203,11 @@
 .pro-mirror__description { max-width: 64ch; font-size: 14px; line-height: 1.55; }
 .pro-mirror__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .pro-mirror__chips li { padding: 4px 12px; border-radius: 999px; background: var(--pro-track); font-size: 13px; }
-.pro-mirror__photo { margin: 16px 0 0; }
+.pro-mirror__photo { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
 .pro-mirror__photo img,
-.pro-mirror__photo .pro-mirror__image-missing { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; object-fit: cover; }
-.pro-mirror__hours { width: auto; min-width: min(360px, 100%); font-size: 14px; }
+.pro-mirror__photo .pro-mirror__image-missing { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; background: var(--pro-track); object-fit: cover; }
+/* Dans un bloc en grille, un tableau s'étire : on le garde à la largeur de son contenu. */
+.pro-mirror__hours { justify-self: start; width: auto; min-width: min(360px, 100%); font-size: 14px; }
 .pro-mirror__hours th { padding: 6px 24px 6px 0; color: var(--ink); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .pro-mirror__hours td { padding: 6px 0; font-variant-numeric: tabular-nums; }
 
@@ -258,7 +259,8 @@
 .pro-mirror__table table { min-width: 920px; font-size: 14px; }
 .pro-mirror__table th,
 .pro-mirror__table td { vertical-align: top; }
-.pro-mirror__table tbody th { color: var(--ink); font-size: 14px; letter-spacing: 0; text-transform: none; }
+.pro-mirror__table tbody th { min-width: 210px; color: var(--ink); font-size: 14px; letter-spacing: 0; text-transform: none; }
+.pro-mirror__table td:nth-last-child(2) { min-width: 170px; }
 .pro-mirror__place-link { font-size: 15px; }
 .pro-mirror__place-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; color: var(--pro-soft); font-size: 13px; font-weight: 400; }
 .pro-mirror__row-error { color: var(--pro-danger-ink); }
@@ -295,7 +297,6 @@
 
 @media (max-width: 760px) {
   .pro-mirror__place { grid-template-columns: minmax(0, 1fr); }
-  .pro-mirror__photo { margin-top: 0; }
   .pro-mirror__tabbar { flex-wrap: wrap; }
   .pro-mirror__tabs { flex-basis: 100%; }
   .pro-mirror__tabs-refresh { order: -1; margin: 0 0 4px; }

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { getProWorkspace, listProWorkspaces, proFailure, type ProFailure, type ProWorkspaceSummary } from "../../lib/proWorkspaces";
 import { overviewOf, type ProOverview } from "./logic";
-import { Badge, FailureNotice, count, dayLong, dayShort, plural, proLink, score } from "./parts";
+import { Badge, FailureNotice, count, dayMedium, dayShort, plural, proLink, score } from "./parts";
 import "./pro.css";
 
 type Row = ProWorkspaceSummary & { overview: ProOverview | null; failure: ProFailure | null };
@@ -102,7 +102,7 @@ function OverviewRow({ row }: { row: Row }) {
         {row.neighborhood || "Quartier à préciser"}
         {row.isDemo && <Badge>Démo</Badge>}
       </span>
-      {o && <span className="pro-mirror__place-meta">Données au {dayLong(o.through)}</span>}
+      {o && <span className="pro-mirror__place-meta pro-mirror__nowrap">Données au {dayMedium(o.through)}</span>}
     </th>
   );
   if (!o) {

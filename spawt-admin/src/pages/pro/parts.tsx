@@ -8,6 +8,7 @@ const numberFormat = new Intl.NumberFormat("fr-FR");
 const scoreFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const shortDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
 const longDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const mediumDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const savedAt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Abidjan" });
 
 export const count = (n: number) => numberFormat.format(n);
@@ -16,6 +17,7 @@ export const money = (n: number | null) => (n === null ? "Tarif à préciser" : 
 const atNoon = (iso: string) => new Date(`${iso}T12:00:00Z`);
 export const dayShort = (iso: string) => (iso ? shortDate.format(atNoon(iso)) : "—");
 export const dayLong = (iso: string) => (iso ? longDate.format(atNoon(iso)) : "—");
+export const dayMedium = (iso: string) => (iso ? mediumDate.format(atNoon(iso)) : "—");
 export function savedOn(iso: string) {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? "—" : savedAt.format(date);

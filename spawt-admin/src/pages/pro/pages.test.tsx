@@ -81,7 +81,7 @@ describe("vue d'ensemble", () => {
     const jardinRow = within(table).getByRole("link", { name: "Le Jardin" }).closest("tr")!;
     expect(jardinRow).toHaveTextContent("Zone 4, Abidjan");
     expect(jardinRow).toHaveTextContent("Démo");
-    expect(jardinRow).toHaveTextContent("Données au 4 novembre 2026");
+    expect(jardinRow).toHaveTextContent("Données au 4 nov. 2026");
     expect(jardinRow).toHaveTextContent(/Service\s*3,\d\s*\/ 5/);
     expect(jardinRow).toHaveTextContent("3 à suivre");
     expect(jardinRow).toHaveTextContent("Le brunch du dimanche");
