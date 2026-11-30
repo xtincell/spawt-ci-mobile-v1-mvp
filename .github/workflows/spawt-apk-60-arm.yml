@@ -1,6 +1,6 @@
 name: SPAWT Android 60 direct APK, ARM only (build, then release on demand)
 # Same app code and signature as the build 60 direct APK, without the x86 and x86_64
-# native libraries that only emulators use: about 99 MB instead of 167 MB.
+# native libraries that only emulators use, native libraries compressed: well under 167 MB.
 # A push builds and verifies the APK (workflow artifact). The public pre-release is
 # created only by a manual run with publish=true.
 on:
@@ -50,7 +50,9 @@ jobs:
         run: |
           mkdir -p "$GRADLE_USER_HOME"
           # Les propriétés du dossier Gradle de l'utilisateur priment sur celles du projet :
-          # React Native ne compile alors que les bibliothèques natives armeabi-v7a et arm64-v8a.
+          # React Native ne compile alors que les bibliothèques natives armeabi-v7a et arm64-v8a,
+          # et Expo les range compressées (extraites à l'installation) : téléchargement plus léger,
+          # et SoLoader les trouve dans le dossier natif de l'appli plutôt que dans l'APK.
           cat > "$GRADLE_USER_HOME/gradle.properties" <<'PROPERTIES'
           org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=2048m -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8
           org.gradle.workers.max=2
@@ -58,6 +60,7 @@ jobs:
           kotlin.daemon.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=2048m -XX:+ExitOnOutOfMemoryError
           kotlin.compiler.execution.strategy=in-process
           reactNativeArchitectures=armeabi-v7a,arm64-v8a
+          expo.useLegacyPackaging=true
           PROPERTIES
       - name: Installer les outils Android requis
         run: |
@@ -88,6 +91,7 @@ jobs:
         env:
           EXPO_PUBLIC_BUILD_DATE: ${{ env.SPAWT_APK_DATE }}
           ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a
+          ORG_GRADLE_PROJECT_expo.useLegacyPackaging: 'true'
         run: eas build --platform android --profile preview --non-interactive --local --output "$GITHUB_WORKSPACE/spawt-${SPAWT_APK_VERSION}-build${SPAWT_APK_BUILD}.apk"
       - name: Vérifier l'identité, la signature, les processeurs et l'intégrité de l'APK
         run: |
@@ -109,14 +113,19 @@ jobs:
           if grep -q x86 apk-abis.txt; then echo "Bibliothèques x86 encore présentes." >&2; exit 1; fi
           unzip -Z1 "$apk" | awk -F/ '$1=="lib"{print $2}' | sort -u > apk-lib-dirs.txt
           printf 'arm64-v8a\narmeabi-v7a\n' | diff - apk-lib-dirs.txt
+          # Bibliothèques natives compressées (méthode Defl), donc extraites à l'installation.
+          if unzip -v "$apk" | awk '$NF ~ /^lib\/.*\.so$/ && $2 == "Stored"' | grep -q .; then
+            echo "Bibliothèques natives non compressées : expo.useLegacyPackaging n'a pas été appliqué." >&2
+            exit 1
+          fi
           "$tools/aapt" dump permissions "$apk" > apk-permissions.txt
           if grep -E 'ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE' apk-permissions.txt; then
             echo "Permission inattendue dans l'APK." >&2
             exit 1
           fi
           bytes=$(stat -c %s "$apk")
-          # L'APK complet faisait 166 686 807 octets ; sans x86 il doit passer nettement sous 120 Mo.
-          test "$bytes" -lt 120000000
+          # L'APK complet faisait 166 686 807 octets ; sans x86 et compressé, il doit passer sous 90 Mo.
+          test "$bytes" -lt 90000000
           sha256sum "$apk" > "$apk.sha256"
           echo "$bytes" > apk-bytes.txt
           git rev-parse HEAD > source-commit.txt
