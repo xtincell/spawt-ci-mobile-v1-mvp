@@ -1,0 +1,25 @@
+{
+  "name": "spawt-pro",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5180 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5180 --strictPort",
+    "test": "node --test src/*.test.js",
+    "test:ui": "node scripts/qa-connected.mjs",
+    "test:dashboard": "node scripts/qa-dashboard.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.0",
+    "lucide-react": "0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "playwright": "^1.62.1",
+    "vite": "5.4.21"
+  }
+}

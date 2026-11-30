@@ -1,0 +1,38 @@
+// Fictional check-ins for the private Le Jardin demo. Never seed real places.
+const visits = [
+  ["2026-09-20", ["moussa"]],
+  ["2026-09-25", ["yann"]],
+  ["2026-10-01", ["awa", "demo-01"]],
+  ["2026-10-06", ["demo-02"]],
+  ["2026-10-08", ["sara", "demo-03"]],
+  ["2026-10-09", ["moussa", "demo-04", "demo-05"]],
+  ["2026-10-10", ["koffi", "demo-06", "demo-07", "demo-08"]],
+  ["2026-10-11", ["demo-01", "demo-09", "demo-10", "demo-11", "demo-12"]],
+  ["2026-10-13", ["demo-13"]],
+  ["2026-10-15", ["demo-04", "demo-14"]],
+  ["2026-10-16", ["demo-15", "demo-16", "demo-17"]],
+  ["2026-10-17", ["demo-02", "demo-18", "demo-19", "demo-20"]],
+  ["2026-10-18", ["sara", "awa", "moussa", "demo-21", "demo-22", "demo-23"]],
+  ["2026-10-20", ["demo-24", "demo-09"]],
+  ["2026-10-22", ["demo-25", "demo-06", "demo-26"]],
+  ["2026-10-23", ["demo-27", "demo-28", "demo-29"]],
+  ["2026-10-24", ["koffi", "demo-07", "demo-30", "demo-31"]],
+  ["2026-10-25", ["moussa", "demo-03", "demo-10", "demo-32", "demo-33", "demo-34"]],
+  ["2026-10-27", ["demo-35", "demo-12"]],
+  ["2026-10-29", ["demo-36", "demo-15"]],
+  ["2026-10-30", ["ines", "demo-37", "demo-38"]],
+  ["2026-10-31", ["demo-39", "demo-18", "demo-40", "demo-41", "demo-42"]],
+  ["2026-11-01", ["moussa", "demo-11", "demo-43", "demo-44", "demo-45", "demo-46", "demo-47"]],
+  ["2026-11-02", ["sara", "demo-48", "demo-49", "demo-50"]],
+  ["2026-11-03", ["demo-51", "demo-20"]],
+  ["2026-11-04", ["demo-52", "demo-53", "demo-54"]],
+];
+export const demoActivity = {
+  provenance: "fictional-demo",
+  through: "2026-11-04",
+  spawts: visits.flatMap(([date, people]) => people.map((personId, index) => ({
+    id: `demo-spawt-${date}-${index}`,
+    date,
+    personId,
+  }))),
+};
