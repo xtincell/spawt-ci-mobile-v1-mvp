@@ -57,6 +57,7 @@ import { OutingActions } from "../../../src/components/OutingActions";
 import { useOutings } from "../../../src/store/outings-store";
 import { getPlaceBudgetTier } from "../../../src/lib/format-price";
 import { peekPlace } from "../../../src/lib/place-preview";
+import { placeDisplayName } from "../../../src/lib/place-name";
 import { estimateMenuMeal } from "../../../src/lib/menu-meal-estimate";
 import { placeDishes } from "../../../src/lib/place-menu-catalog";
 import { useMenuItems } from "../../../src/lib/use-menu-items";
@@ -333,6 +334,7 @@ function LivePlaceDetailScreen() {
   const budget = {...place.price, ...(estimate != null && {menu_estimate_xof:estimate})};
   const budgetTier = getPlaceBudgetTier(budget);
   const area = [place.location.neighborhood, city].filter(Boolean).join(" · ");
+  const displayName = placeDisplayName(place);
   const overview = activeTab === "overview";
 
   const onCallPress = () => {
@@ -518,23 +520,23 @@ function LivePlaceDetailScreen() {
         </View>
         <View style={{paddingHorizontal:theme.spacing.base,gap:theme.spacing.base}}>
           {overview || activeTab === "avis" ? <View style={{gap:theme.spacing.sm}}>
-            <PlaceSectionHeader icon="users" title={t(overview ? "place.bande_heading":"place.all_reviews_heading")} eyebrow={place.name} meta={area}/>
+            <PlaceSectionHeader icon="users" title={t(overview ? "place.bande_heading":"place.all_reviews_heading")} eyebrow={displayName} meta={area}/>
             <PlaceReviews key={place.id} placeId={place.id} compact={overview} limit={overview ? 3 : 5} hideTitle
               onSeeAll={() => overview ? onTabChange("avis") : router.push(`/place/${place.id}/reviews` as never)}/>
           </View> : null}
-          {overview || activeTab === "menu" ? <PlaceMenuTab urls={place.menu_urls} placeId={place.id} menuData={menuData} placeName={place.name} locationLabel={area}
+          {overview || activeTab === "menu" ? <PlaceMenuTab urls={place.menu_urls} placeId={place.id} menuData={menuData} placeName={displayName} locationLabel={area}
             {...(overview ? {onOpenMenu:()=>onTabChange("menu")} : {onBackToPlace:()=>onTabChange("overview")})}/> : null}
           {overview ? <>
-            <PlaceRecognition key={place.id} placeId={place.id} name={place.name} signals={place.signals}/>
+            <PlaceRecognition key={place.id} placeId={place.id} name={displayName} signals={place.signals}/>
             <PlaceActivitySection placeId={place.id}/>
             <OutingActions placeId={place.id} name={place.name} full/>
           </> : null}
           {activeTab === "media" ? <>
-            <PlaceSectionHeader icon="camera" title={t("place.tab_photos")} eyebrow={place.name} meta={area} image={headerImage}/>
+            <PlaceSectionHeader icon="camera" title={t("place.tab_photos")} eyebrow={displayName} meta={area} image={headerImage}/>
             <PlaceMediaTab placeId={place.id} galleryUrls={place.gallery_urls}/>
           </> : null}
           {activeTab === "infos" ? <>
-            <PlaceSectionHeader icon="map" title={t("place.practical_heading")} eyebrow={place.name} meta={area} image={headerImage}/>
+            <PlaceSectionHeader icon="map" title={t("place.practical_heading")} eyebrow={displayName} meta={area} image={headerImage}/>
             <InfoLine label={t("place.info_address")} value={descriptive_address || t("place.location_pending")} theme={theme}/>
             {hasPin || hasAddress ? <Pressable accessibilityRole="button" onPress={onOpenMap} accessibilityLabel={t("place.internal_map")} style={{gap:theme.spacing.xs,paddingVertical:theme.spacing.sm}}>
               {staticMapUrl ? <Image source={{uri:staticMapUrl}} resizeMode="cover" style={{height:140,width:"100%",borderRadius:theme.radius.md}}/> : null}

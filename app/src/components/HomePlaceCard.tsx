@@ -82,7 +82,10 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   const count = adn.total_reviews;
   const rated = Number.isInteger(count) && count > 0 &&
     Number.isFinite(adn.weighted_rating) && adn.weighted_rating >= 1 && adn.weighted_rating <= 5;
-  const faces = usePlaceFaces(place.id, rated);
+  // Les avis sont lus pour toutes les cartes : la base peut publier des avis (avis fondateurs
+  // compris) avant que son compteur public ne les compte. Sans note publique, la carte montre
+  // alors les visages sans chiffre, plutôt que d'inviter à donner un « premier » avis.
+  const faces = usePlaceFaces(place.id);
   const shown = (faces ?? []).slice(0, 3);
   const [open, setOpen] = useState(false);
   const flags = activity?.[place.id];
@@ -116,7 +119,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   ].filter(Boolean).join(", ");
 
   const onPill = () => {
-    if (!rated || shown.length === 0) onOpenReviews();
+    if (shown.length === 0) onOpenReviews();
     else setOpen((value) => !value);
   };
 
@@ -247,12 +250,14 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               <MacaronHeart placeId={place.id} name={name} />
             </View>
           </View>
-          {rated && score ? (
+          {rated || shown.length > 0 ? (
             <Pressable
               testID={`home-card-faces-${place.id}`}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
-              accessibilityLabel={t(open ? "home.card_faces_close_aria" : shown.length ? "home.card_faces_open_aria" : "home.card_faces_fiche_aria", { score, count })}
+              accessibilityLabel={score
+                ? t(open ? "home.card_faces_close_aria" : shown.length ? "home.card_faces_open_aria" : "home.card_faces_fiche_aria", { score, count })
+                : t(open ? "home.card_faces_close" : "home.card_faces_read_aria", { name })}
               onPress={onPill}
               style={({ pressed }) => ({
                 height: PILL, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 5, paddingRight: 10,
@@ -271,19 +276,23 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
                   ))}
                 </View>
               ) : null}
-              <View style={{ gap: 1 }}>
-                <Text style={{ ...preset.h3, fontSize: 16, lineHeight: 17, color: colors.text.primary }}>
-                  <Text style={{ fontSize: 11, color: colors.text.score }}>★</Text> {score}
-                </Text>
-                <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: 13, color: colors.brand.deep }}>
-                  {t("home.card_reviews", { count })}
-                </Text>
-              </View>
+              {score ? (
+                <View style={{ gap: 1 }}>
+                  <Text style={{ ...preset.h3, fontSize: 16, lineHeight: 17, color: colors.text.primary }}>
+                    <Text style={{ fontSize: 11, color: colors.text.score }}>★</Text> {score}
+                  </Text>
+                  <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: 13, color: colors.brand.deep }}>
+                    {t("home.card_reviews", { count })}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", fontSize: 13, lineHeight: 16, color: colors.brand.deep }}>{t("home.card_faces_read")}</Text>
+              )}
               <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
                 <Ico name="chevron-up" size={16} color={colors.brand.deep} />
               </View>
             </Pressable>
-          ) : (
+          ) : faces === null ? <View /> : (
             <Pressable
               testID={`home-card-first-review-${place.id}`}
               accessibilityRole="button"
