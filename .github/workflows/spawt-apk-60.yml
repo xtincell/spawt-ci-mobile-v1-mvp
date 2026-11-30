@@ -84,9 +84,12 @@ jobs:
           "$tools/apksigner" verify --print-certs "$apk" | tee apk-cert.txt
           # Même certificat que l'AAB envoyé à Google Play et que les APK déjà servis par le site.
           grep -Fqi 'Signer #1 certificate SHA-256 digest: 6c909bf0eddc02b8b50a0bbdc149f5deda87103ad18bc9fecc663d7ef6b52e74' apk-cert.txt
-          "$tools/aapt" dump badging "$apk" | head -1 | tee apk-badging.txt
+          # Sortie complète dans un fichier : couper le flux avec « head » ferait échouer l'étape (pipefail).
+          "$tools/aapt" dump badging "$apk" > apk-badging-complet.txt
+          grep -m1 '^package:' apk-badging-complet.txt | tee apk-badging.txt
           grep -Fq "package: name='com.upgraders.spawt' versionCode='60' versionName='1.1.8'" apk-badging.txt
-          if "$tools/aapt" dump permissions "$apk" | grep -E 'ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE'; then
+          "$tools/aapt" dump permissions "$apk" > apk-permissions.txt
+          if grep -E 'ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE' apk-permissions.txt; then
             echo "Permission inattendue dans l'APK." >&2
             exit 1
           fi
