@@ -104,7 +104,8 @@ export function PlaceReviews({ placeId, limit = 5, compact = false, hideTitle = 
       </Text> : null}
 
       <PlaceRatingSummary placeId={placeId} />
-      {compact ? <PlaceReviewRail placeId={placeId} reviews={state.kind === "loaded" ? state.reviews : []} onSeeAll={onSeeAll}/> : <LeChaReviewLink placeId={placeId} />}
+      {compact ? <PlaceReviewRail placeId={placeId} reviews={state.kind === "loaded" ? state.reviews : []} loaded={state.kind === "loaded"} onSeeAll={onSeeAll}/>
+        : state.kind === "loaded" && state.reviews.length === 0 ? <LeChaReviewLink placeId={placeId} /> : null}
       {state.kind === "loading" ? (
         <View
           style={{

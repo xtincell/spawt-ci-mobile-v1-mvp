@@ -11,14 +11,18 @@ import { STADE_DESCRIPTORS } from "../../types/stade";
 import type { PlaceReview } from "../../lib/data-source";
 import editorial from "../../data/le-cha-review.json";
 
-export function PlaceReviewRail({placeId,reviews,onSeeAll}:{placeId:string;reviews:PlaceReview[];onSeeAll?:(()=>void)|undefined}) {
+export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll}:{placeId:string;reviews:PlaceReview[];
+  /** Les avis de la base sont lus : l'avis embarqué de Le Chā ne s'ajoute que si la base n'en a aucun. */
+  loaded?:boolean;onSeeAll?:(()=>void)|undefined}) {
   const {t}=useTranslation();
   const theme=useTheme();
   const router=useRouter();
   const {spacing,colors,typography:{preset},radius}=theme;
   const {width}=useWindowDimensions();
   const [opened,setOpened]=useState<PlaceReview|null>(null);
-  const editorialCard=placeId===editorial.placeId;
+  // L'avis d'Alexandre sur Le Chā est publié dans la base depuis le 30/11/2026 : la copie embarquée
+  // ne sert plus que de secours, quand la base ne renvoie aucun avis pour le lieu (jamais en double).
+  const editorialCard=placeId===editorial.placeId && loaded && reviews.length===0;
   if (!reviews.length && !editorialCard) return null;
   const cards=reviews.map(review=>({
     id:review.id, name:review.spawter_display_name, avatar:review.spawter_avatar_url,
