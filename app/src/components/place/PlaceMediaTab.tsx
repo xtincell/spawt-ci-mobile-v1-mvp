@@ -71,7 +71,10 @@ export function PlaceMediaTab({ placeId, galleryUrls, fetcher }: Props) {
     {source:require("../../../assets/editorial/le-cha-officiel-corn-dog.webp"), caption:t("place.lecha_corn_dog")},
     {source:require("../../../assets/editorial/le-cha-officiel-corn-dogs-a-partager.webp"), caption:t("place.lecha_corn_dogs")},
   ] : [];
-  const members: GalleryPicture[] = leCha ? [{source:require("../../../assets/editorial/le-cha.jpg"),caption:editorial.author+" · "+editorial.photoAlt}] : [];
+  // La photo de l'avis d'Alexandre vient de la base depuis qu'il y est publié ; la copie embarquée
+  // ne s'affiche que si la base ne renvoie aucune photo de spawter (jamais en double).
+  const members: GalleryPicture[] = leCha && state.kind === "loaded" && spawterPhotos.length === 0
+    ? [{source:require("../../../assets/editorial/le-cha.jpg"),caption:editorial.author+" · "+editorial.photoAlt}] : [];
   const isEmpty = !leCha &&
     state.kind === "loaded" &&
     presentation.length === 0 &&

@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
-import { getPlaceBudgetLabel } from "../lib/format-price";
+import { BudgetTag } from "./BudgetBills";
 import { useTranslation } from "react-i18next";
 import { Chip } from "./primitives/Chip";
 import { Ico } from "./primitives/Ico";
@@ -132,7 +132,7 @@ export function PlaceCard({ place, matchScore, distanceKm, onPress }: Props) {
                 {safeDistance}
               </Text>
             </View>
-            <Chip label={getPlaceBudgetLabel(place.price, t)} variant="default" />
+            <BudgetTag price={place.price} />
           </View>
         </View>
       </View>

@@ -66,7 +66,8 @@ export default function PlaceReviewsScreen() {
     <FlatList data={rows} keyExtractor={r => r.id} renderItem={({item}) => <ReviewCard review={item} theme={theme}/>}
       keyboardShouldPersistTaps="handled" contentContainerStyle={{padding: theme.spacing.lg, gap: theme.spacing.base}}
       ListHeaderComponent={<View style={{gap: theme.spacing.sm}}>
-        {id === editorialReview.placeId && !search ? <LeChaReviewLink placeId={id}/> : null}
+        {/* L'avis embarqué de Le Chā, seulement si la base n'en publie aucun (jamais en double). */}
+        {id === editorialReview.placeId && !search && !loading && !failed && rows.length === 0 ? <LeChaReviewLink placeId={id}/> : null}
         <View style={{flexDirection: "row", alignItems: "center", paddingHorizontal: theme.spacing.sm, gap: theme.spacing.sm, borderRadius: theme.radius.md, backgroundColor: theme.colors.surface.raised, borderWidth: 1, borderColor: theme.colors.border.subtle}}>
           <Ico name="search" size={18}/><TextInput value={input} onChangeText={setInput} returnKeyType="search" maxLength={120}
             accessibilityLabel={t("place.reviews_search")} placeholder={t("place.reviews_search")} placeholderTextColor={theme.colors.text.secondary}
