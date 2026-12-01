@@ -231,6 +231,18 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(byId(`home-card-reviews-${leCha.placeId}`)).toHaveLength(0);
   });
 
+  it("ne monte sur la photo que les avis qu'elle peut porter, sans en couper un", async () => {
+    mockReviews.mockResolvedValue(reviews);
+    await render(card(rated));
+    await act(async () => pressable(`home-card-faces-${leCha.placeId}`)!.props.onPress());
+    const list = byId(`home-card-reviews-${leCha.placeId}`)[0]!;
+    expect(tree.root.findAll((n) => typeof n.props.testID === "string" && n.props.testID.startsWith("home-card-review-") && typeof n.props.onPress === "function")).toHaveLength(3);
+    // Trop haut pour la photo : le plus ancien s'efface.
+    act(() => list.props.onLayout({ nativeEvent: { layout: { height: homeCardPhotoHeight(341) } } }));
+    expect(tree.root.findAll((n) => typeof n.props.testID === "string" && n.props.testID.startsWith("home-card-review-") && typeof n.props.onPress === "function")).toHaveLength(2);
+    expect(byId("home-card-review-c")).toHaveLength(0);
+  });
+
   it("sans avis : aucune note, la pastille invite à donner le premier et ouvre la fiche", async () => {
     mockReviews.mockResolvedValue([]);
     const onOpenReviews = jest.fn();

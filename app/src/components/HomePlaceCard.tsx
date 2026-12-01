@@ -88,6 +88,9 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   const faces = usePlaceFaces(place.id);
   const shown = (faces ?? []).slice(0, 3);
   const [open, setOpen] = useState(false);
+  // Autant d'avis montés que la photo peut en porter sans en couper un (les plus récents d'abord).
+  const [fit, setFit] = useState(3);
+  useEffect(() => { if (!open) setFit(3); }, [open]);
   const flags = activity?.[place.id];
   const distanceKm = hasGps && Number.isFinite(item.distance_km) ? item.distance_km : null;
 
@@ -151,8 +154,14 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
           {open ? (
             <>
               <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay.veil }} />
-              <View testID={`home-card-reviews-${place.id}`} style={{ position: "absolute", left: CARD_FRAME, right: CARD_FRAME, bottom: 36, gap: spacing.sm }}>
-                {shown.map((review, k) => {
+              <View
+                testID={`home-card-reviews-${place.id}`}
+                onLayout={(e: LayoutChangeEvent) => {
+                  if (e.nativeEvent.layout.height > photoHeight - 36 - CARD_FRAME && fit > 1) setFit((n) => Math.max(1, n - 1));
+                }}
+                style={{ position: "absolute", left: CARD_FRAME, right: CARD_FRAME, bottom: 36, gap: spacing.sm }}
+              >
+                {shown.slice(0, fit).map((review, k) => {
                   const value = reviewScore(review);
                   const lead = reviewLead(review.texte_avis);
                   const stage = review.spawter_stage ? t(`stade.${review.spawter_stage}`) : null;
@@ -182,9 +191,10 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
                       >
                         <ReviewFace url={review.spawter_avatar_url} pose={mokaPose(review.spawter_display_name, k)} size={narrow ? 28 : 32} />
                         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-                            <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, fontSize: 14, lineHeight: 16, flexShrink: 1, color: colors.text.score }}>{review.spawter_display_name}</Text>
-                            {stage ? <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 14, flexShrink: 1, color: colors.brand.deep }}>{stage}</Text> : null}
+                          {/* Prénom, stade et note passent à la ligne entre les mots, jamais au milieu d'un mot. */}
+                          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 6, rowGap: 2 }}>
+                            <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, fontSize: 14, lineHeight: 16, color: colors.text.score }}>{review.spawter_display_name}</Text>
+                            {stage ? <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 14, color: colors.brand.deep }}>{stage}</Text> : null}
                             {value !== null ? (
                               <View style={{ marginLeft: "auto", paddingVertical: 3, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: colors.surface.recommendation }}>
                                 <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, fontSize: 14, lineHeight: 15, color: colors.text.primary }}>

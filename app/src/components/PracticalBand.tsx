@@ -128,7 +128,7 @@ export function PracticalBand({ place, distanceKm, placement }: Props) {
         hours
           ? cell("ouvert", <><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: hours.open ? colors.state.openDot : colors.state.closedDot }} />{word(hours.main)}</>,
               hours.sub, { label: [hours.main, hours.sub].filter(Boolean).join(", ") })
-          : cell("ouvert", <><Ico name="clock" size={icon} color={invite} />{word(t("place.fact_hours"), invite)}</>, t("place.band_invite"),
+          : cell("ouvert", <>{narrow ? null : <Ico name="clock" size={icon} color={invite} />}{word(t("place.fact_hours"), invite)}</>, t("place.band_invite"),
               { invite: true, label: `${t("place.fact_hours")}, ${t("place.band_invite")}` }),
         tier !== null
           ? cell("budget", <BudgetBills level={tier} height={narrow ? 22 : 26} />, budgetLevelName(tier, t),
