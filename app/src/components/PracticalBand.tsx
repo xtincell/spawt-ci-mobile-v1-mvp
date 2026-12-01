@@ -65,6 +65,8 @@ export function PracticalBand({ place, distanceKm, placement }: Props) {
   const narrow = useWindowDimensions().width < 360;
   const instant = useMinuteClock();
   const onPhoto = placement === "photo";
+  // Écran étroit : picto plus petit, pour que « 25 min » reste sur la ligne de son picto.
+  const icon = narrow ? 16 : 18;
 
   const ink = onPhoto ? colors.text.inverse : colors.text.primary;
   const soft = onPhoto ? colors.text.inverse : colors.text.secondary;
@@ -85,10 +87,10 @@ export function PracticalBand({ place, distanceKm, placement }: Props) {
       accessibilityLabel={options.label}
       style={{
         flex: options.double ? 2 : 1, minWidth: 0, justifyContent: "center", gap: 3,
-        paddingVertical: narrow ? 6 : 7, paddingLeft: narrow ? 8 : 10, paddingRight: narrow ? 6 : 8,
+        paddingVertical: narrow ? 6 : 7, paddingLeft: narrow ? 7 : 10, paddingRight: narrow ? 5 : 8,
       }}
     >
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: narrow ? 4 : 6, rowGap: 2, minHeight: 26 }}>{main}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: narrow ? 3 : 6, rowGap: 2, minHeight: 26 }}>{main}</View>
       {sub ? (
         <Text style={{ ...preset.small, fontSize: 12, lineHeight: 14, color: options.invite ? invite : soft, opacity: options.invite || !onPhoto ? 1 : 0.88,
           fontFamily: options.invite ? "Gotham-Medium" : "Gotham-Book" }}>
@@ -104,18 +106,18 @@ export function PracticalBand({ place, distanceKm, placement }: Props) {
   const route = (() => {
     if (estimate?.mode === "direct") {
       const km = distanceLabel(estimate.km);
-      return cell("trajet", <><Ico name="compass" size={18} color={ink} />{word(km)}</>, t("place.fact_trip_direct"),
+      return cell("trajet", <><Ico name="compass" size={icon} color={ink} />{word(km)}</>, t("place.fact_trip_direct"),
         { label: `${km} ${t("place.fact_trip_direct")}` });
     }
     if (estimate && distanceKm !== null) {
       const walking = estimate.mode === "walk";
       const minutes = t("place.band_trip_minutes", { minutes: estimate.minutes });
       const distance = distanceLabel(distanceKm);
-      return cell("trajet", <><Ico name={walking ? "walk" : "car"} size={18} color={ink} />{word(minutes)}</>, distance,
+      return cell("trajet", <><Ico name={walking ? "walk" : "car"} size={icon} color={ink} />{word(minutes)}</>, distance,
         { label: t(walking ? "place.band_trip_walk_aria" : "place.band_trip_drive_aria", { minutes: estimate.minutes, distance }) });
     }
     const sub = t(hasPin ? "place.fact_trip_no_position" : "place.fact_trip_no_pin");
-    return cell("trajet", <><Ico name="walk" size={18} color={ink} />{word(t("place.fact_trip"))}</>, sub,
+    return cell("trajet", <><Ico name="walk" size={icon} color={ink} />{word(t("place.fact_trip"))}</>, sub,
       { label: `${t("place.fact_trip")}, ${sub}` });
   })();
 
@@ -126,7 +128,7 @@ export function PracticalBand({ place, distanceKm, placement }: Props) {
         hours
           ? cell("ouvert", <><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: hours.open ? colors.state.openDot : colors.state.closedDot }} />{word(hours.main)}</>,
               hours.sub, { label: [hours.main, hours.sub].filter(Boolean).join(", ") })
-          : cell("ouvert", <><Ico name="clock" size={18} color={invite} />{word(t("place.fact_hours"), invite)}</>, t("place.band_invite"),
+          : cell("ouvert", <><Ico name="clock" size={icon} color={invite} />{word(t("place.fact_hours"), invite)}</>, t("place.band_invite"),
               { invite: true, label: `${t("place.fact_hours")}, ${t("place.band_invite")}` }),
         tier !== null
           ? cell("budget", <BudgetBills level={tier} height={narrow ? 22 : 26} />, budgetLevelName(tier, t),

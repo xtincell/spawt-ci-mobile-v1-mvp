@@ -216,6 +216,9 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
             <Text testID="home-card-name" style={{ ...preset.display, fontSize: narrow ? 24 : 28, lineHeight: narrow ? 26 : 30, letterSpacing: -0.5, flex: 1, minWidth: 0, color: colors.text.primary }}>
               {name}
             </Text>
+            {/* Écran étroit : le coup de cœur rejoint le favori sur la ligne du nom, pour que la note
+                à visages ne le recouvre jamais. */}
+            {narrow ? <View style={{ marginTop: -spacing.xs }}><MacaronHeart placeId={place.id} name={name} /></View> : null}
             <View style={{ marginTop: -spacing.xs }}><OutingActions placeId={place.id} name={name} onHomeCard /></View>
           </View>
           <Text style={{ ...preset.caption, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: 16, letterSpacing: 1.2, marginTop: spacing.xs,
@@ -246,9 +249,11 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
         >
           <View style={{ width: macaron, height: macaron }}>
             <PlaceMacaron place={place} size={macaron} />
-            <View style={{ position: "absolute", left: macaron - 12, top: macaron / 2 - 18 }}>
-              <MacaronHeart placeId={place.id} name={name} />
-            </View>
+            {narrow ? null : (
+              <View style={{ position: "absolute", left: macaron - 12, top: macaron / 2 - 18 }}>
+                <MacaronHeart placeId={place.id} name={name} />
+              </View>
+            )}
           </View>
           {rated || shown.length > 0 ? (
             <Pressable
