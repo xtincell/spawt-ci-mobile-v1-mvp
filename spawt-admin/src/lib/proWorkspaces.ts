@@ -90,11 +90,16 @@ function readProUrl(raw: string | undefined): string {
 /** Adresse publique de SPAWT Pro, pour ses images et le lien « Ouvrir SPAWT Pro ». */
 export const proUrl = readProUrl(import.meta.env.VITE_PRO_URL as string | undefined);
 
-/** Image d'un plat ou d'un programme (nom de fichier de Pro), ou photo du lieu. */
-export function proImage(value: string): string | null {
-  if (!value) return null;
-  if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(value)) return value;
-  if (value.startsWith("/brand/")) return `${proUrl}${value}`;
-  if (/^[a-z0-9-]+$/i.test(value)) return `${proUrl}/brand/${value}.webp`;
-  return null;
+/**
+ * Adresses à essayer, dans l'ordre, pour une image de Pro (nom de fichier d'un
+ * plat ou d'un programme, ou photo du lieu) : la vignette légère de
+ * `/brand/thumb/` (environ 30 Ko), puis la photo complète (environ 400 Ko)
+ * si la vignette manque. Une photo importée par le restaurateur (data:) est
+ * déjà dans l'espace. Toute autre adresse est refusée.
+ */
+export function proImageSources(value: string): string[] {
+  if (!value) return [];
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(value)) return [value];
+  const name = /^\/brand\/([a-z0-9-]+)\.webp$/i.exec(value)?.[1] ?? (/^[a-z0-9-]+$/i.test(value) ? value : null);
+  return name ? [`${proUrl}/brand/thumb/${name}.webp`, `${proUrl}/brand/${name}.webp`] : [];
 }

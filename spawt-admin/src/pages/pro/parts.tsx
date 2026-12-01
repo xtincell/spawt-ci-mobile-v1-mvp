@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { proImage, proUrl, type ProFailure } from "../../lib/proWorkspaces";
+import { proImageSources, proUrl, type ProFailure } from "../../lib/proWorkspaces";
 
 const numberFormat = new Intl.NumberFormat("fr-FR");
 const scoreFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -97,12 +97,13 @@ export function RatingRow({ label, value, hint }: { label: string; value: number
   );
 }
 
-/** Image servie par SPAWT Pro ; une image absente laisse un cadre neutre, sans texte de remplacement trompeur. */
+/** Image servie par SPAWT Pro : vignette légère, sinon photo complète, sinon un cadre neutre « Image absente ». */
 export function ProImage({ value, alt, className }: { value: string; alt: string; className?: string }) {
-  const [missing, setMissing] = useState(false);
-  const src = proImage(value);
-  if (!src || missing) return <span className={`${className ?? ""} pro-mirror__image-missing`}>Image absente</span>;
-  return <img className={className} src={src} alt={alt} loading="lazy" onError={() => setMissing(true)} />;
+  const sources = proImageSources(value);
+  const [attempt, setAttempt] = useState(0);
+  const src = sources[attempt];
+  if (!src) return <span className={`${className ?? ""} pro-mirror__image-missing`}>Image absente</span>;
+  return <img key={src} className={className} src={src} alt={alt} loading="lazy" onError={() => setAttempt((n) => n + 1)} />;
 }
 
 export const proLink = <a href={proUrl} target="_blank" rel="noreferrer">Ouvrir SPAWT Pro</a>;

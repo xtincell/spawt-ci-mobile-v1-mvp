@@ -6,7 +6,7 @@ import jardin from "./jardin.fixture.json";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("../../utility/supabaseClient", () => ({ supabaseClient: { rpc } }));
 
-import { getProWorkspace, listProWorkspaces, proImage } from "../../lib/proWorkspaces";
+import { getProWorkspace, listProWorkspaces, proImageSources, proUrl } from "../../lib/proWorkspaces";
 import { ProWorkspacesPage } from "./index";
 import { ProWorkspacePage } from "./show";
 
@@ -64,13 +64,32 @@ describe("lecture des espaces Pro", () => {
     await expect(getProWorkspace("inconnu")).rejects.toMatchObject({ reason: "not_found" });
   });
 
-  it("sert les images depuis SPAWT Pro et refuse les adresses inattendues", () => {
-    expect(proImage("jardin-burrata")).toBe("https://pro.spawt.online/brand/jardin-burrata.webp");
-    expect(proImage("/brand/jardin-lieu.webp")).toBe("https://pro.spawt.online/brand/jardin-lieu.webp");
-    expect(proImage("data:image/webp;base64,AAAA")).toBe("data:image/webp;base64,AAAA");
-    expect(proImage("https://ailleurs.example/x.png")).toBeNull();
-    expect(proImage("javascript:alert(1)")).toBeNull();
-    expect(proImage("")).toBeNull();
+  it("charge la vignette légère de Pro, puis la photo complète, et refuse les adresses inattendues", () => {
+    // Sans VITE_PRO_URL, l'adresse publique de Pro.
+    if (!import.meta.env.VITE_PRO_URL) expect(proUrl).toBe("https://pro.spawt.online");
+    expect(proImageSources("jardin-burrata")).toEqual([
+      `${proUrl}/brand/thumb/jardin-burrata.webp`, `${proUrl}/brand/jardin-burrata.webp`,
+    ]);
+    expect(proImageSources("/brand/jardin-lieu.webp")).toEqual([
+      `${proUrl}/brand/thumb/jardin-lieu.webp`, `${proUrl}/brand/jardin-lieu.webp`,
+    ]);
+    expect(proImageSources("data:image/webp;base64,AAAA")).toEqual(["data:image/webp;base64,AAAA"]);
+    expect(proImageSources("https://ailleurs.example/x.png")).toEqual([]);
+    expect(proImageSources("/brand/../secret.webp")).toEqual([]);
+    expect(proImageSources("javascript:alert(1)")).toEqual([]);
+    expect(proImageSources("")).toEqual([]);
+  });
+
+  it("passe à la photo complète si la vignette manque, puis à un cadre neutre", async () => {
+    renderAt(`/espaces-pro/${JARDIN_ID}?onglet=fiche`);
+    const photo = await screen.findByAltText("Photo de la fiche de Le Jardin");
+    expect(photo).toHaveAttribute("src", `${proUrl}/brand/thumb/jardin-lieu.webp`);
+    fireEvent.error(photo);
+    const full = screen.getByAltText("Photo de la fiche de Le Jardin");
+    expect(full).toHaveAttribute("src", `${proUrl}/brand/jardin-lieu.webp`);
+    fireEvent.error(full);
+    expect(screen.queryByAltText("Photo de la fiche de Le Jardin")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Image absente").length).toBeGreaterThan(0);
   });
 });
 
