@@ -222,6 +222,9 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     // Les avis montés recouvrent la photo, le bandeau s'efface le temps de les lire.
     expect(byId("practical-band-photo")).toHaveLength(0);
     expect(text()).toContain("Je mets 4,5/5 à la cuisine.");
+    // Le prénom s'écrit comme son auteur l'écrit, pas en capitales.
+    const author = tree.root.findAll((n) => n.type === Text && n.props.children === "Alexandre")[0]!;
+    expect(StyleSheet.flatten(author.props.style).textTransform).toBe("none");
     expect(text()).not.toContain("La déco aussi");
     await act(async () => pressable("home-card-review-b")!.props.onPress());
     expect(onOpenReviews).toHaveBeenCalledTimes(1);

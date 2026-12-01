@@ -183,11 +183,11 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
                         <ReviewFace url={review.spawter_avatar_url} pose={mokaPose(review.spawter_display_name, k)} size={narrow ? 28 : 32} />
                         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-                            <Text style={{ ...preset.h3, fontSize: 14, lineHeight: 16, flexShrink: 1, color: colors.text.score }}>{review.spawter_display_name}</Text>
+                            <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, fontSize: 14, lineHeight: 16, flexShrink: 1, color: colors.text.score }}>{review.spawter_display_name}</Text>
                             {stage ? <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 14, flexShrink: 1, color: colors.brand.deep }}>{stage}</Text> : null}
                             {value !== null ? (
                               <View style={{ marginLeft: "auto", paddingVertical: 3, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: colors.surface.recommendation }}>
-                                <Text style={{ ...preset.h3, fontSize: 14, lineHeight: 15, color: colors.text.primary }}>
+                                <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, fontSize: 14, lineHeight: 15, color: colors.text.primary }}>
                                   <Text style={{ fontSize: 12, color: colors.text.score }}>★</Text> {formatScore(value)}
                                 </Text>
                               </View>
@@ -278,7 +278,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               ) : null}
               {score ? (
                 <View style={{ gap: 1 }}>
-                  <Text style={{ ...preset.h3, fontSize: 16, lineHeight: 17, color: colors.text.primary }}>
+                  <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, fontSize: 16, lineHeight: 17, color: colors.text.primary }}>
                     <Text style={{ fontSize: 11, color: colors.text.score }}>★</Text> {score}
                   </Text>
                   <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: 13, color: colors.brand.deep }}>
