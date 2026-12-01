@@ -93,7 +93,7 @@ describe("bandeau pratique", () => {
     await render(<PracticalBand place={known} distanceKm={0.72} placement="photo" />);
     const out = text();
     expect(out).toContain("place.fact_open");
-    expect(out).toContain('place.fact_open_until {\\"hour\\":\\"22 h\\"}');
+    expect(out).toContain('place.fact_open_until {\\"hour\\":\\"22 h\\"}');
     expect(byId("budget-bills-2")).toHaveLength(1);
     expect(out).toContain("place.budget_tier_2");
     expect(out).toContain('place.band_trip_minutes {\\"minutes\\":12}');
@@ -108,7 +108,7 @@ describe("bandeau pratique", () => {
     jest.useFakeTimers().setSystemTime(MORNING);
     await render(<PracticalBand place={known} distanceKm={null} placement="photo" />);
     expect(text()).toContain("place.fact_closed");
-    expect(text()).toContain('place.fact_closed_today {\\"hour\\":\\"12 h\\"}');
+    expect(text()).toContain('place.fact_closed_today {\\"hour\\":\\"12 h\\"}');
   });
 
   it("ne chiffre aucun trajet sans vraie position", async () => {

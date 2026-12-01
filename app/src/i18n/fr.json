@@ -1149,7 +1149,7 @@
     "budget_tier_4": "Très gros budget",
     "band_invite": "À toi de le dire",
     "band_invite_both": "horaires et budget",
-    "band_trip_minutes": "{{minutes}} min",
+    "band_trip_minutes": "{{minutes}} min",
     "band_trip_walk_aria": "À {{minutes}} min à pied, {{distance}}",
     "band_trip_drive_aria": "À {{minutes}} min en voiture, {{distance}}",
     "essentials_label": "L’essentiel de {{name}}",

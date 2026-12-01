@@ -60,10 +60,10 @@ export function openingStatus(hours: Hours, now: Date): OpeningStatus {
   return { state: "closed", next: null };
 }
 
-/** « 23:00 » → « 23 h », « 12:30 » → « 12 h 30 ». */
+/** « 23:00 » → « 23 h », « 12:30 » → « 12 h 30 », espaces insécables : l'heure ne se coupe jamais en fin de ligne. */
 export function formatHour(hhmm: string): string {
   const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
   if (!m) return hhmm;
   const hour = String(Number(m[1]));
-  return m[2] === "00" ? `${hour} h` : `${hour} h ${m[2]}`;
+  return m[2] === "00" ? `${hour} h` : `${hour} h ${m[2]}`;
 }

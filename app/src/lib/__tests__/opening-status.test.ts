@@ -38,7 +38,7 @@ describe("openingStatus", () => {
 });
 
 it("écrit l'heure à la française", () => {
-  expect(formatHour("23:00")).toBe("23 h");
-  expect(formatHour("09:30")).toBe("9 h 30");
-  expect(formatHour("00:00")).toBe("0 h");
+  expect(formatHour("23:00")).toBe("23 h");
+  expect(formatHour("09:30")).toBe("9 h 30");
+  expect(formatHour("00:00")).toBe("0 h");
 });
