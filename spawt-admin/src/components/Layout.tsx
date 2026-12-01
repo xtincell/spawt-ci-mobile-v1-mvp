@@ -69,6 +69,10 @@ export const Layout = () => {
           <NavLink to="/b2b" className={({ isActive }) => (isActive ? "active" : "")}>
             Comptes B2B
           </NavLink>
+          {/* Ce que voient les restaurateurs dans SPAWT Pro, en lecture seule. */}
+          <NavLink to="/espaces-pro" className={({ isActive }) => (isActive ? "active" : "")}>
+            Espaces Pro
+          </NavLink>
           <NavLink to="/actualites" className={({ isActive }) => isActive ? "active" : ""}>Actualités</NavLink>
           <NavLink to="/activite" className={({ isActive }) => isActive ? "active" : ""}>Activité dans l’app</NavLink>
           <NavLink to="/retours" className={({ isActive }) => isActive ? "active" : ""}>Retours de l’app</NavLink>

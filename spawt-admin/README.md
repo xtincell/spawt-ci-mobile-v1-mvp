@@ -68,6 +68,24 @@ connexion de cet admin.
 - **Hors périmètre, volontairement** : le mot de passe partagé et le code de
   récupération de l'ancien back-office ne sont ni lus ni modifiés d'ici.
 
+## Espaces Pro (miroir de SPAWT Pro)
+
+`/espaces-pro` montre, en lecture seule, ce que voient les restaurateurs dans
+SPAWT Pro (`pro.spawt.online`) : une ligne par espace (spawts, avis, point
+faible, améliorations à suivre ou en retard, prochain programme, fiche), puis
+`/espaces-pro/:id` avec les cinq rubriques de Pro dans le même ordre.
+
+- **Lecture** : deux fonctions SQL réservées aux membres actifs de l'équipe,
+  `staff_pro_workspaces()` et `staff_pro_workspace(id)`
+  (`spawt-pro/deploy/staff-read.sql`). La table `pro_workspaces` reste lisible
+  par son seul propriétaire ; aucune écriture n'est possible d'ici. Tant que le
+  fichier n'est pas appliqué, la page dit que la lecture n'est pas activée.
+- **Calculs** : `src/pages/pro/logic.ts` reprend `dashboardModel.js` et
+  `model.js` de Pro, avec leurs tests. Modifier l'un sans l'autre ferait
+  diverger les chiffres de l'équipe et ceux du restaurateur.
+- **Variable de build facultative** : `VITE_PRO_URL` (images de Pro et lien
+  « Ouvrir SPAWT Pro », défaut `https://pro.spawt.online`).
+
 ## Sécurité
 
 - **Jamais `SUPABASE_SERVICE_ROLE_KEY` côté client.** Toute opération privilégiée passe par une Edge Function.

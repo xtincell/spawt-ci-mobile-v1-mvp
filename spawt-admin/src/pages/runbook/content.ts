@@ -403,6 +403,20 @@ export const RUNBOOK: RunbookSection[] = [
     ],
   },
   {
+    id: "espaces-pro",
+    titre: "Suivre les espaces SPAWT Pro",
+    resume: "Ce que voient les restaurateurs, en lecture seule : une vue d’ensemble et le détail de chaque établissement.",
+    blocs: [
+      { type: "p", texte: "Espaces Pro liste les espaces SPAWT Pro (pro.spawt.online) avec, pour chacun, les spawts et les avis des 30 derniers jours, le critère le plus faible, les améliorations à suivre ou en retard, le prochain programme et ce qui manque à la fiche. Un clic ouvre les cinq rubriques de Pro dans le même ordre : Dashboard, Ma fiche, Programmes & promos, Retour des spawters, Améliorer l’expérience. Les chiffres sont calculés comme dans Pro, à la date de l’espace (la démonstration du Jardin est arrêtée au 4 novembre 2026)." },
+      { type: "liste", lignes: [
+        "Lecture seule : rien ne se modifie d’ici. Le restaurateur reste seul à écrire dans son espace.",
+        "Accès : tout membre actif de l’équipe, via deux fonctions SQL (staff_pro_workspaces, staff_pro_workspace) qui vérifient current_staff(). La table pro_workspaces reste lisible par son seul propriétaire.",
+        "Images et lien « Ouvrir SPAWT Pro » : VITE_PRO_URL, par défaut https://pro.spawt.online.",
+      ] },
+      { type: "alerte", texte: "Tant que spawt-pro/deploy/staff-read.sql n’est pas appliqué sur la base, la page affiche « La lecture des espaces Pro n’est pas encore activée ». Le Jardin, ses avis, ses spawts et ses programmes sont fictifs : ne pas les lire comme une fréquentation réelle." },
+    ],
+  },
+  {
     id: "reste",
     titre: "Ce qui dépend d'un humain",
     resume: "Ni le code ni l'infrastructure ne peuvent le faire.",
