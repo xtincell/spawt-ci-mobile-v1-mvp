@@ -75,7 +75,7 @@ export function DashboardPanel({ data }: { data: ProWorkspaceData }) {
         )}
       </section>
 
-      <div className="pro-mirror__columns pro-mirror__columns--2">
+      <div className="pro-mirror__columns pro-mirror__columns--pair">
         <section className="pro-mirror__block" aria-label="Ce qu’ils ont vécu">
           <h3>Ce qu’ils ont vécu</h3>
           <p className="pro-mirror__meta">{plural(s.reviews.length, "retour", "retours")} sur la période</p>
