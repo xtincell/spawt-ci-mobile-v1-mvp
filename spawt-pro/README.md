@@ -35,7 +35,7 @@ npm run preview
 
 Version en ligne : https://pro.spawt.online. Authentification email / mot de passe par le compte SPAWT existant. Le mot de passe n’est ni présent dans le code ni conservé par l’application. Seule une clé anonyme publique est intégrée au build ; aucune clé de service n’est envoyée au navigateur.
 
-Le Jardin, les personnes, leurs visites, réputations, badges, tarifs et programmes sont fictifs. La date de démonstration est le **4 novembre 2026**. Sept images du lieu, du service et des plats ont été générées avec image_gen ; leurs prompts sont conservés dans [docs/jardin-images.json](docs/jardin-images.json).
+Le Jardin, les personnes, leurs visites, réputations, badges, tarifs et programmes sont fictifs. La date de démonstration est le **4 novembre 2026**. Sept images du lieu, du service et des plats ont été générées avec image_gen ; leurs prompts sont conservés dans [docs/jardin-images.json](docs/jardin-images.json). `public/brand/thumb/` en garde des copies de 480 px (20 à 40 Ko au lieu de 200 à 500 Ko), lues par la console de l’équipe pour ses vignettes.
 
 - Premier onglet : synthèse cuisine/cadre/service, thèmes et commentaires en contexte.
 - Second onglet, également accessible depuis le bouton de la synthèse : profils pertinents, statuts Djidji / Guide, spécialités et badges. Les profils sont disposés sans classement, par ordre alphabétique ; le survol et le focus donnent un résumé.
