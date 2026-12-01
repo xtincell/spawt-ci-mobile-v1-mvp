@@ -71,3 +71,22 @@ jobs:
             spawt-apercu.aab.sha256
             source-commit.txt
           retention-days: 7
+      # Le JavaScript seul (quelques Mo) : sur le poste, il remplace celui d'un AAB d'aperçu déjà
+      # téléchargé quand seul le code JavaScript a changé, sans retélécharger 55 Mo.
+      - name: Ranger le JavaScript compilé
+        run: |
+          set -euo pipefail
+          bundle=$(find app/android/app/build -name index.android.bundle -path '*release*' | head -1)
+          test -s "$bundle"
+          cp "$bundle" index.android.bundle
+          sha256sum index.android.bundle > index.android.bundle.sha256
+          git rev-parse HEAD > js-source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spawt-apercu-js
+          if-no-files-found: error
+          path: |
+            index.android.bundle
+            index.android.bundle.sha256
+            js-source-commit.txt
+          retention-days: 7
