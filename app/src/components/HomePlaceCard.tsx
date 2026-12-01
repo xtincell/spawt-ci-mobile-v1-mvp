@@ -98,8 +98,11 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   const rise = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
   useEffect(() => {
     if (!open) { rise.forEach((value) => value.setValue(0)); return; }
-    Animated.stagger(70, [...rise].reverse().map((value) =>
-      Animated.spring(value, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }))).start();
+    // Une animation par avis : si la photo ne peut pas porter le plus ancien, le retirer
+    // n'arrête pas la montée des autres (une animation groupée les aurait figés, invisibles).
+    rise.forEach((value, k) => Animated.spring(value, {
+      toValue: 1, friction: 6, tension: 80, delay: (rise.length - 1 - k) * 70, useNativeDriver: true,
+    }).start());
   }, [open, rise]);
 
   // Un seul petit salut des visages, la première fois que la carte est regardée.
