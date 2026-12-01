@@ -35,7 +35,7 @@ npm run preview
 
 Version en ligne : https://pro.spawt.online. Authentification email / mot de passe par le compte SPAWT existant. Le mot de passe n’est ni présent dans le code ni conservé par l’application. Seule une clé anonyme publique est intégrée au build ; aucune clé de service n’est envoyée au navigateur.
 
-Le Jardin, les personnes, leurs visites, réputations, badges, tarifs et programmes sont fictifs. La date de démonstration est le **4 novembre 2026**. Sept images du lieu, du service et des plats ont été générées avec image_gen ; leurs prompts sont conservés dans [docs/jardin-images.json](docs/jardin-images.json).
+Le Jardin, les personnes, leurs visites, réputations, badges, tarifs et programmes sont fictifs. La date de démonstration est le **4 novembre 2026**. Sept images du lieu, du service et des plats ont été générées avec image_gen ; leurs prompts sont conservés dans [docs/jardin-images.json](docs/jardin-images.json). `public/brand/thumb/` en garde des copies de 480 px (20 à 40 Ko au lieu de 200 à 500 Ko), lues par la console de l’équipe pour ses vignettes.
 
 - Premier onglet : synthèse cuisine/cadre/service, thèmes et commentaires en contexte.
 - Second onglet, également accessible depuis le bouton de la synthèse : profils pertinents, statuts Djidji / Guide, spécialités et badges. Les profils sont disposés sans classement, par ordre alphabétique ; le survol et le focus donnent un résumé.
@@ -52,9 +52,15 @@ Le dashboard s’appuie sur des événements de spawt fictifs conservés dans `d
 
 `deploy/schema.sql` crée les objets dédiés de démonstration, sans modifier les permissions des données existantes. `deploy/security.test.sql` teste l’isolation entre comptes, les écritures directes interdites, le format des données et les conflits de version, dans une transaction annulée.
 
+`deploy/staff-read.sql` (**non appliqué en production**) ajoute deux fonctions en lecture seule pour la console de l’équipe : `staff_pro_workspaces()` (liste des espaces, sans leur contenu) et `staff_pro_workspace(id)` (un espace, tel que son propriétaire le voit). Chacune exige un membre actif de l’équipe via `current_staff()` (migration 0062 de l’app) et refuse tout autre compte. La table, ses droits et sa politique « propriétaire seul » ne changent pas ; aucune écriture n’est ouverte. À appliquer après `schema.sql` ; `deploy/staff-read.test.sql` teste refus, lecture et absence d’écriture dans une transaction annulée ; `deploy/staff-read.down.sql` retire les deux fonctions sans toucher aux données.
+
 Après un build de production, `deploy/Dockerfile` sert uniquement `dist/` avec nginx non privilégié. Le conteneur en lecture seule rejoint le réseau de routage existant ; HTTPS est géré par Traefik. Le fichier `deploy/compose.yaml` utilise une image versionnée et un maximum de 128 Mo. Le routeur ne cible que `pro.spawt.online`. Les fichiers `.env*.local`, mots de passe et sessions de recette doivent rester exclus de Git, des archives et de l’image Docker.
 
 Pour revenir à une version précédente de l’interface, relancer le compose avec le tag d’image précédent ; cela conserve les données. Les déploiements courants sont consignés dans les preuves de livraison.
+
+## Écrans d’accès
+
+L’ouverture, la connexion et le chargement de l’espace suivent le gabarit de la console de l’équipe (`src/Access.jsx`) : panneau crème avec le logo officiel et Moka, contenu aligné à gauche, bandeau au-dessus du contenu sous 900 px. Moka change de pose selon l’état (accueil, erreur, chargement). La logique de connexion reste dans `src/ConnectedApp.jsx`, inchangée. Pro n’a ni mot de passe oublié ni réinitialisation.
 
 ## Références
 

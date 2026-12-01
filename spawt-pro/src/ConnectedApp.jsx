@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Leaf, LockKeyhole, LogIn, RefreshCw } from "lucide-react";
 import App from "./App.jsx";
+import { AccessShell, AccessSpinner } from "./Access.jsx";
 import { backend, readWorkspace } from "./backend.js";
 
 export default function ConnectedApp() {
@@ -92,10 +92,12 @@ export default function ConnectedApp() {
   if (!backend) return <App />;
   if (session === undefined)
     return (
-      <div className="auth-loading">
-        <Leaf size={30} />
-        <p>Ouverture de ton espace…</p>
-      </div>
+      <AccessShell title="Ton espace SPAWT Pro">
+        <p className="access-wait" role="status">
+          <AccessSpinner />
+          Ouverture de ton espace…
+        </p>
+      </AccessShell>
     );
   if (!session)
     return (
@@ -124,21 +126,31 @@ export default function ConnectedApp() {
     );
   if (!workspace)
     return (
-      <div className="auth-loading">
-        <Leaf size={30} />
-        <h1>Ton espace SPAWT Pro</h1>
-        <p>{error || "Chargement de ton établissement…"}</p>
+      <AccessShell
+        pose={error ? "erreur" : "confiance"}
+        title="Ton espace SPAWT Pro"
+      >
+        {error ? (
+          <p className="access-alert" role="alert">
+            {error}
+          </p>
+        ) : (
+          <p className="access-wait" role="status">
+            <AccessSpinner />
+            Chargement de ton établissement…
+          </p>
+        )}
         {!busy && (
-          <>
-            <button className="button primary" onClick={load}>
+          <div className="access-actions">
+            <button className="button primary access-submit" onClick={load}>
               Réessayer
             </button>
-            <button className="button" onClick={signOut}>
+            <button className="button access-secondary" onClick={signOut}>
               Se déconnecter
             </button>
-          </>
+          </div>
         )}
-      </div>
+      </AccessShell>
     );
   return (
     <>
@@ -155,84 +167,78 @@ export default function ConnectedApp() {
   );
 }
 function Login({ onSubmit, busy, error }) {
+  // Affichage seulement : ne change rien à ce qui est envoyé.
+  const [passwordVisible, setPasswordVisible] = useState(false);
   return (
-    <main className="login-shell">
-      <section className="login-story">
-        <a href="https://spawt.online" className="brand">
-          <span>
-            spawt<span className="brand-pro">pro</span>
-          </span>
-        </a>
-        <div>
-          <Leaf size={40} />
-          <h1>
-            Les bons moments
-            <br />
-            se cultivent.
-          </h1>
-          <p>
-            Fais vivre ton lieu. Écoute ceux qui le vivent.
-            <br />
-            Et donne-leur de nouvelles raisons de revenir.
-          </p>
+    <AccessShell
+      pose={error ? "erreur" : "salut"}
+      title="Heureux de te retrouver."
+      description="Connecte-toi pour retrouver ton établissement."
+    >
+      <form
+        className="access-form"
+        aria-busy={busy}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          onSubmit(f.get("email").trim(), f.get("password"));
+        }}
+      >
+        <div className="access-field">
+          <label htmlFor="access-email">Adresse email</label>
+          <input
+            id="access-email"
+            type="email"
+            name="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            placeholder="toi@tonrestaurant.ci"
+            readOnly={busy}
+          />
         </div>
-        <small>Le Jardin · établissement fictif de démonstration</small>
-      </section>
-      <section className="login-form-side">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            onSubmit(f.get("email").trim(), f.get("password"));
-          }}
-        >
-          <span className="login-icon">
-            <LockKeyhole size={24} />
-          </span>
-          <p className="page-intro">Ton espace restaurateur</p>
-          <h2>Heureux de te retrouver.</h2>
-          <p>Connecte-toi pour retrouver ton établissement.</p>
-          <label className="field">
-            <span>Adresse email</span>
+        <div className="access-field">
+          <label htmlFor="access-password">Mot de passe</label>
+          <div className="access-control">
             <input
-              type="email"
-              name="email"
-              autoComplete="username"
-              required
-              placeholder="toi@tonrestaurant.ci"
-              disabled={busy}
-            />
-          </label>
-          <label className="field">
-            <span>Mot de passe</span>
-            <input
-              type="password"
+              id="access-password"
+              type={passwordVisible ? "text" : "password"}
               name="password"
               autoComplete="current-password"
+              autoCapitalize="none"
+              spellCheck={false}
               required
               minLength={8}
-              disabled={busy}
+              readOnly={busy}
             />
-          </label>
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <button className="button primary" type="submit" disabled={busy}>
-            {busy ? (
-              <RefreshCw className="spin" size={17} />
-            ) : (
-              <LogIn size={17} />
-            )}{" "}
-            {busy ? "Connexion…" : "Se connecter"}
-          </button>
-          <p className="login-note">
-            <LockKeyhole size={12} /> Accès privé · sauvegarde sur les serveurs
-            SPAWT
+            <button
+              type="button"
+              className="access-reveal"
+              aria-controls="access-password"
+              onClick={() => setPasswordVisible((visible) => !visible)}
+            >
+              {passwordVisible ? "Masquer" : "Afficher"}
+            </button>
+          </div>
+        </div>
+        {error && (
+          <p className="access-alert" role="alert">
+            {error}
           </p>
-        </form>
-      </section>
-    </main>
+        )}
+        <button
+          className="button primary access-submit"
+          type="submit"
+          disabled={busy}
+        >
+          {busy && <AccessSpinner />}
+          {busy ? "Connexion…" : "Se connecter"}
+        </button>
+        <p className="access-note">
+          Accès privé · sauvegarde sur les serveurs SPAWT
+        </p>
+      </form>
+    </AccessShell>
   );
 }
