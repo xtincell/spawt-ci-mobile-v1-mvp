@@ -108,6 +108,8 @@
 
 .pro-mirror__columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px 24px; }
 .pro-mirror__columns--2 { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+/* Quatre blocs : toujours deux par ligne, jamais trois plus un seul en dessous. */
+.pro-mirror__columns--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .pro-mirror__badge {
   display: inline-block;
@@ -296,6 +298,7 @@
 }
 
 @media (max-width: 760px) {
+  .pro-mirror__columns--pair { grid-template-columns: minmax(0, 1fr); }
   .pro-mirror__place { grid-template-columns: minmax(0, 1fr); }
   .pro-mirror__tabbar { flex-wrap: wrap; }
   .pro-mirror__tabs { flex-basis: 100%; }
