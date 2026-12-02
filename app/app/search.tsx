@@ -42,7 +42,7 @@ import { track } from "../src/lib/analytics";
 import { useSpawterPosition } from "../src/lib/use-spawter-position";
 import { useFlag } from "../src/store/feature-flags";
 import { useMenuItems, findMenuItems } from "../src/lib/use-menu-items";
-import { inMenuId, leChaMenuId, normalizedMenuText, placeDishes, type CatalogDish } from "../src/lib/place-menu-catalog";
+import { findCatalogDishes, type CatalogDish } from "../src/lib/place-menu-catalog";
 import { formatXofAmount } from "../src/lib/format-price";
 import { MenuItemCard } from "../src/components/MenuItemCard";
 import { useOutings } from "../src/store/outings-store";
@@ -111,13 +111,9 @@ export default function SearchScreen() {
   // La fiche n'a plus de recherche propre au menu (02/12/2026, « une seule recherche, dans le bandeau ») :
   // la recherche générale trouve donc aussi les plats des menus relevés sur place, pas encore publiés en base.
   const catalogResults = useMemo(() => {
-    const words = normalizedMenuText(query).split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
     const eligible = new Set((isFiltersEmpty(filters) ? places : searchPlaces(places, "", filters, ctx)).map(p => p.id));
-    return [leChaMenuId, inMenuId].filter(id => eligible.has(id)).flatMap(placeId => placeDishes(placeId, menu.items)
-      .filter(dish => !dish.published && words.every(word => normalizedMenuText(
-        [dish.name, dish.family, dish.section, dish.description, ...dish.choices].join(" ")).includes(word)))
-      .map(dish => ({ placeId, placeName: places.find(p => p.id === placeId)?.name ?? "", dish })));
+    return findCatalogDishes(menu.items, query, id => eligible.has(id))
+      .map(({ placeId, dish }) => ({ placeId, placeName: places.find(p => p.id === placeId)?.name ?? "", dish }));
   }, [menu.items, query, filters, places, ctx]);
 
   // Debounce search_submitted event.
