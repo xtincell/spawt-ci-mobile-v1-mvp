@@ -312,7 +312,9 @@ function LivePlaceDetailScreen() {
   // mais la couche DB peut livrer `""` (Zod normalise désormais → null, voir
   // place.schema.ts). On double-check côté UI pour les seeds qui passent off-schema.
   const coverUrl = place.cover_photo_url || place.gallery_urls.find(url => /^https?:\/\//i.test(url));
-  const headerImage = place.id === leCha.placeId ? require("../../../assets/editorial/le-cha-devanture.jpg") : coverUrl ? {uri:coverUrl} : undefined;
+  // En tête, la même photo que la carte d'accueil (le plat), pour passer de l'une à l'autre sans changer d'image
+  // (02/12/2026). La devanture de Le Chā ne sert plus que si la base n'a aucune photo.
+  const headerImage = coverUrl ? {uri:coverUrl} : place.id === leCha.placeId ? require("../../../assets/editorial/le-cha-devanture.jpg") : undefined;
   const hasCover = Boolean(headerImage) && !coverFailed;
   // Story 4.12 — carte statique sous l'adresse. `null` si pas de clé API ou
   // coords nulles → on retombe sur l'adresse texte seule (AC #1 fallback).
@@ -481,7 +483,15 @@ function LivePlaceDetailScreen() {
       style={{ flex: 1, backgroundColor: theme.colors.surface.inverse }}
     >
       <DataSourceBanner />
-      <Masthead city={city} />
+      {/* La seule recherche de la fiche, la même qu'à l'accueil : elle trouve lieux et plats (02/12/2026). */}
+      <Masthead city={city} trailing={
+        <Pressable testID="place-search" onPress={() => router.push("/search" as never)} accessibilityRole="button"
+          accessibilityLabel={t("search.title")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={{ width: 40, height: 40, borderRadius: theme.radius.full, backgroundColor: theme.colors.text.secondary,
+            alignItems: "center", justifyContent: "center" }}>
+          <Ico name="search" size={20} color={theme.colors.text.inverse} />
+        </Pressable>
+      } />
       <View style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
 
       <ScrollView ref={scroll} stickyHeaderIndices={[1]} contentContainerStyle={{paddingBottom:theme.spacing.lg}}>

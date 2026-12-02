@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
-import { type CatalogDish, inMenuId, leChaMenuId, localMenuPhotography, menuPreviews, normalizedMenuText, placeDishes, previewPhotoCredit } from "../../lib/place-menu-catalog";
+import { type CatalogDish, inMenuId, leChaMenuId, localMenuPhotography, menuPreviews, placeDishes, previewPhotoCredit } from "../../lib/place-menu-catalog";
 import { useMenuItems } from "../../lib/use-menu-items";
 import { DataLoadNotice } from "../DataLoadNotice";
 import { Ico } from "../primitives/Ico";
@@ -78,19 +78,16 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
   const dishes = useMemo(() => placeDishes(placeId, menu.items), [placeId, menu.items]);
   const families = [...new Set(dishes.map(d => d.family))];
   const [family, setFamily] = useState("");
-  const [query, setQuery] = useState("");
   const [info, setInfo] = useState(false);
   const [chosen, setChosen] = useState<string | null | undefined>();
   const selected = dishes.find(dish => dish.key === (chosen === undefined && !onOpenMenu ? linked : chosen));
   const current = families.includes(family) ? family : families[0];
-  const terms = normalizedMenuText(query).split(/\s+/).filter(Boolean);
+  // Une seule recherche, dans le bandeau de la fiche (02/12/2026) : elle trouve aussi les plats.
+  // Le menu se parcourt par familles.
   const groups = new Map<string, CatalogDish[]>();
   for (const dish of dishes) {
-    if (terms.length) {
-      const text = normalizedMenuText([dish.name, dish.family, dish.section, dish.description, ...dish.choices, ...(dish.published?.aliases ?? [])].join(" "));
-      if (!terms.every(term => text.includes(term))) continue;
-    } else if (dish.family !== current) continue;
-    const heading = terms.length && dish.section && dish.family ? [dish.family, dish.section].join(" · ") : dish.section || dish.family;
+    if (dish.family !== current) continue;
+    const heading = dish.section || dish.family;
     const section = groups.get(heading);
     if (section) section.push(dish);
     else groups.set(heading, [dish]);
@@ -132,21 +129,14 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
         {!!dishes.length && <>
           {families.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
             {families.map(name => {
-              const active = !terms.length && current === name;
+              const active = current === name;
               return <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} key={name}
-                onPress={() => { setFamily(name); setQuery(""); }} style={{ minHeight: 44, paddingHorizontal: spacing.md, justifyContent: "center",
+                onPress={() => setFamily(name)} style={{ minHeight: 44, paddingHorizontal: spacing.md, justifyContent: "center",
                   borderRadius: radius.full, backgroundColor: active ? colors.chat.djidji : "transparent" }}>
                 <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: active ? colors.text.inverse : colors.chat.djidji }}>{name || t("menu_detail.other")}</Text>
               </Pressable>;
             })}
           </ScrollView>}
-          {dishes.length > 6 && <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, gap: spacing.sm,
-            backgroundColor: colors.surface.raised, borderWidth: 1, borderColor: colors.border.strong, borderRadius: radius.md }}>
-            <Ico name="search" size={17} color={colors.chat.djidji} />
-            <TextInput accessibilityLabel={t("menu_detail.search")} placeholder={t("menu_detail.search")} value={query} onChangeText={setQuery}
-              autoCorrect={false} returnKeyType="search" placeholderTextColor={colors.text.secondary}
-              style={{ ...preset.body, flex: 1, minWidth: 0, minHeight: 44, color: colors.text.primary, padding: 0 }} />
-          </View>}
           {[...groups].map(([title, entries]) => <View key={title}>
             {title ? <View style={{ borderBottomWidth: 2, borderBottomColor: colors.chat.djidji, paddingVertical: spacing.sm }}>
               <Text accessibilityRole="header" style={{ ...preset.h1, color: colors.chat.djidji }}>{title}</Text>

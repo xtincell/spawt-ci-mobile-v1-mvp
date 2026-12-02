@@ -42,6 +42,8 @@ import { track } from "../src/lib/analytics";
 import { useSpawterPosition } from "../src/lib/use-spawter-position";
 import { useFlag } from "../src/store/feature-flags";
 import { useMenuItems, findMenuItems } from "../src/lib/use-menu-items";
+import { inMenuId, leChaMenuId, normalizedMenuText, placeDishes, type CatalogDish } from "../src/lib/place-menu-catalog";
+import { formatXofAmount } from "../src/lib/format-price";
 import { MenuItemCard } from "../src/components/MenuItemCard";
 import { useOutings } from "../src/store/outings-store";
 
@@ -106,6 +108,17 @@ export default function SearchScreen() {
     const eligible = new Set((isFiltersEmpty(filters) ? places : searchPlaces(places, "", filters, ctx)).map(p => p.id));
     return findMenuItems(menu.items, query).filter(d => eligible.has(d.place_id));
   }, [menu.items, query, filters, places, ctx]);
+  // La fiche n'a plus de recherche propre au menu (02/12/2026, « une seule recherche, dans le bandeau ») :
+  // la recherche générale trouve donc aussi les plats des menus relevés sur place, pas encore publiés en base.
+  const catalogResults = useMemo(() => {
+    const words = normalizedMenuText(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const eligible = new Set((isFiltersEmpty(filters) ? places : searchPlaces(places, "", filters, ctx)).map(p => p.id));
+    return [leChaMenuId, inMenuId].filter(id => eligible.has(id)).flatMap(placeId => placeDishes(placeId, menu.items)
+      .filter(dish => !dish.published && words.every(word => normalizedMenuText(
+        [dish.name, dish.family, dish.section, dish.description, ...dish.choices].join(" ")).includes(word)))
+      .map(dish => ({ placeId, placeName: places.find(p => p.id === placeId)?.name ?? "", dish })));
+  }, [menu.items, query, filters, places, ctx]);
 
   // Debounce search_submitted event.
   useEffect(() => {
@@ -125,12 +138,12 @@ export default function SearchScreen() {
         properties: {
           query,
           filters,
-          results_count: results.length + dishResults.length,
+          results_count: results.length + dishResults.length + catalogResults.length,
         },
       });
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [query, filters, results.length, dishResults.length, loading, failed]);
+  }, [query, filters, results.length, dishResults.length, catalogResults.length, loading, failed]);
 
   const handleToggle = (kind: FilterKind, value: unknown) => {
     setFilters((prev) => {
@@ -333,7 +346,7 @@ export default function SearchScreen() {
             </View>
           </View>
         </ScrollView>
-      ) : results.length === 0 && dishResults.length === 0 ? (
+      ) : results.length === 0 && dishResults.length === 0 && catalogResults.length === 0 ? (
         <View style={{ flex: 1 }}>
           <DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />
           <EmptyState
@@ -369,7 +382,7 @@ export default function SearchScreen() {
       ) : (
         <FlatList
           data={results}
-          ListHeaderComponent={<View style={{ padding: theme.spacing.base, gap: theme.spacing.sm }}><DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />{dishResults.length ? <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("outings.dishes")}</Text> : null}{dishResults.map(item => <MenuItemCard key={item.id} item={item} />)}</View>}
+          ListHeaderComponent={<View style={{ padding: theme.spacing.base, gap: theme.spacing.sm }}><DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />{dishResults.length || catalogResults.length ? <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("outings.dishes")}</Text> : null}{dishResults.map(item => <MenuItemCard key={item.id} item={item} />)}{catalogResults.map(({ placeId, placeName, dish }) => <CatalogDishResult key={placeId + dish.key} placeId={placeId} placeName={placeName} dish={dish} />)}</View>}
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ paddingBottom: theme.spacing["2xl"] }}
           renderItem={({ item }) => (
@@ -394,4 +407,17 @@ export default function SearchScreen() {
       />
     </SafeAreaView>
   );
+}
+
+/** Un plat d'un menu relevé sur place : il ouvre le menu de la fiche sur ce plat. */
+function CatalogDishResult({ placeId, placeName, dish }: { placeId: string; placeName: string; dish: CatalogDish }) {
+  const theme = useTheme(); const { t } = useTranslation(); const router = useRouter();
+  const price = formatXofAmount(dish.price);
+  return <Pressable testID={`catalog-dish-${dish.key}`} accessibilityRole="button"
+    onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId, tab: "menu", dish: dish.key } } as never)}
+    style={{ gap: theme.spacing.xs, padding: theme.spacing.base, backgroundColor: theme.colors.surface.subtle, borderRadius: theme.radius.lg }}>
+    <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{dish.name}</Text>
+    <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{placeName}</Text>
+    {price ? <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>{t("outings.price", { price })}</Text> : null}
+  </Pressable>;
 }

@@ -28,7 +28,9 @@ export function homeCardPhotoHeight(cardWidth: number): number {
   return Math.max(190, Math.min(300, Math.round(cardWidth * 0.78)));
 }
 
-const formatScore = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+// Une décimale, avec la virgule française : « 3,7 ». Le moteur JavaScript d'Android (Hermes)
+// ne fait pas toujours la mise en forme « fr-FR », d'où le « 3.7 » vu sur la carte le 02/12/2026.
+export const formatScore = (value: number) => String(Math.round(value * 10) / 10).replace(".", ",");
 const reviewScore = (review: PlaceReview) => {
   const value = review.note_globale ?? review.note_etoiles;
   return Number.isFinite(value) && value >= 1 && value <= 5 ? value : null;
@@ -49,6 +51,10 @@ interface Props {
   placement: BandPlacement;
   /** La carte est celle qu'on regarde : ses visages saluent une fois. */
   active?: boolean;
+  /** Hauteur de la photo choisie par le carrousel pour que la carte entière tienne à l'écran. */
+  photoHeight?: number | undefined;
+  /** Hauteur de la carte sans sa photo (légende, bandeau, actions) : le carrousel en déduit la photo. */
+  onRestLayout?: ((height: number) => void) | undefined;
   /** Hauteur commune de la légende sur tout le carrousel : les photos gardent le même format. */
   legendHeight?: number | undefined;
   onLegendLayout?: ((height: number) => void) | undefined;
@@ -61,14 +67,14 @@ interface Props {
  * la photo ; toucher un avis ouvre la fiche sur ses avis. Aucune note, aucun avis n'est inventé :
  * sans avis, la pastille invite à donner le premier.
  */
-export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout }: Props) {
+export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout }: Props) {
   const { colors, spacing, radius, elevation, typography: { preset } } = useTheme();
   const { t } = useTranslation();
   const narrow = useWindowDimensions().width < 380;
   const macaron = narrow ? 52 : 56;
   const { place, adn } = item;
   const name = placeDisplayName(place);
-  const photoHeight = homeCardPhotoHeight(width);
+  const photoHeight = fitted ?? homeCardPhotoHeight(width);
 
   const cover = place.cover_photo_url?.trim();
   const [failedCover, setFailedCover] = useState<string | null>(null);
@@ -130,7 +136,8 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   };
 
   return (
-    <View testID={`home-place-card-${place.id}`} style={{ width }}>
+    <View testID={`home-place-card-${place.id}`} style={{ width }}
+      onLayout={onRestLayout ? (e) => onRestLayout(e.nativeEvent.layout.height - photoHeight) : undefined}>
       <View
         style={{
           borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.hairline, backgroundColor: colors.surface.raised,

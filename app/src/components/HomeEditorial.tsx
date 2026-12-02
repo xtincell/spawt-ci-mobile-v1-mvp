@@ -16,8 +16,11 @@ import type { PlaceWithScore } from "../lib/matching";
 import type { ModeKey } from "./ModeStories";
 import type { PlaceActivityMap } from "../lib/place-activity";
 import { CarouselNav } from "./CarouselNav";
-import { HomePlaceCard } from "./HomePlaceCard";
+import { HomePlaceCard, homeCardPhotoHeight } from "./HomePlaceCard";
 import { DEFAULT_BAND_PLACEMENT, type BandPlacement } from "./PracticalBand";
+
+/** Photo la plus courte qu'accepte une carte ajustée à l'écran : le bandeau et le macaron y tiennent encore. */
+const MIN_FITTED_PHOTO = 120;
 
 // Le visuel de secours vit dans son fichier ; la fiche l'importe encore d'ici.
 export { EditorialArtwork } from "./EditorialArtwork";
@@ -32,6 +35,7 @@ export function HomeEditorial({
   refreshKey = 0,
   hasGps = false,
   placement = DEFAULT_BAND_PLACEMENT,
+  viewportBottom,
 }: {
   mode: ModeKey;
   ranked: readonly PlaceWithScore[];
@@ -45,6 +49,8 @@ export function HomeEditorial({
   hasGps?: boolean;
   /** Où vit le bandeau pratique des cartes : sur la photo (par défaut) ou sous l'adresse. */
   placement?: BandPlacement;
+  /** Bas de la zone visible de l'accueil (au-dessus de la barre du bas), en coordonnées d'écran. */
+  viewportBottom?: number | undefined;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -80,6 +86,11 @@ export function HomeEditorial({
   const rail = useRef<FlatList<PlaceWithScore>>(null);
   const [current, setCurrent] = useState(0);
   const [legendHeight, setLegendHeight] = useState(0);
+  // La carte entière tient à l'écran (règle d'Alexandre, 29/11/2026) : entre le haut du carrousel
+  // et la barre du bas, c'est la photo qui cède la place, sans plancher autre que celui du bandeau.
+  const railBox = useRef<View>(null);
+  const [railTop, setRailTop] = useState<number | null>(null);
+  const [rest, setRest] = useState(0);
   const ids = places.map((item) => item.place.id).join("|");
   useEffect(() => {
     setCurrent(0);
@@ -92,6 +103,17 @@ export function HomeEditorial({
   // La carte suivante dépasse toujours de 24 px : marge de 16, écart de 12, 24 visibles.
   const cardWidth = Math.min(width - theme.spacing.base - theme.spacing.md - theme.spacing.lg, 440);
   const step = cardWidth + theme.spacing.md;
+  const natural = homeCardPhotoHeight(cardWidth);
+  const room = viewportBottom !== undefined && railTop !== null && rest > 0
+    ? Math.floor(viewportBottom - railTop - theme.spacing.xs * 2 - rest - theme.spacing.sm)
+    : null;
+  const photoHeight = room === null ? natural : Math.max(MIN_FITTED_PHOTO, Math.min(natural, room));
+  const measureRail = () => {
+    if (railTop !== null) return;
+    railBox.current?.measureInWindow((_x, y) => {
+      if (Number.isFinite(y) && y > 0) setRailTop(y);
+    });
+  };
   const onRailScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = Math.min(places.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / step)));
     setCurrent((previous) => (previous === next ? previous : next));
@@ -130,11 +152,12 @@ export function HomeEditorial({
               nextLabel={t("home.carousel_next")}
             />
           </View>
+          <View ref={railBox} onLayout={measureRail} collapsable={false}>
           <FlatList
             ref={rail}
             key={mode}
             data={places}
-            extraData={`${legendHeight}/${current}/${placement}`}
+            extraData={`${legendHeight}/${current}/${placement}/${photoHeight}`}
             keyExtractor={(item) => item.place.id}
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -160,11 +183,14 @@ export function HomeEditorial({
                 active={index === current}
                 onPress={() => onPlacePress(item)}
                 onOpenReviews={() => onPlacePress(item, "avis")}
+                photoHeight={photoHeight}
+                onRestLayout={(measured) => setRest((known) => (measured > known + 0.5 ? Math.ceil(measured) : known))}
                 legendHeight={legendHeight || undefined}
                 onLegendLayout={(measured) => setLegendHeight((known) => (measured > known + 0.5 ? Math.ceil(measured) : known))}
               />
             )}
           />
+          </View>
         </>
       ) : !inventoryPending ? (
         <Text
