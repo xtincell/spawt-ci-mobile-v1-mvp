@@ -124,7 +124,7 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
       {notice}{empty}
       {!!thumbnails.length && <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm }}>
-          <Text style={{ ...preset.h3, flexShrink: 1, color: colors.brand.deep }}>{t("menu_detail.selection")}</Text>
+          <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, flexShrink: 1, color: colors.brand.deep }}>{t("menu_detail.selection")}</Text>
           {thumbnails.length > 1 ? <CarouselNav index={slide} count={thumbnails.length} onPrevious={() => goSlide(-1)} onNext={() => goSlide(1)}
             previousLabel={t("home.carousel_previous")} nextLabel={t("home.carousel_next")} /> : null}
         </View>

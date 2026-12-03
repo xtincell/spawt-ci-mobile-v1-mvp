@@ -144,12 +144,13 @@ export function PlaceNoteBlock({ score, data, onSeeAll }: { score: number; data:
 export function PlaceBandeCard({ placeId, score, data, onSeeAll }: { placeId: string; score: number; data: ReviewData; onSeeAll: () => void }) {
   const { t } = useTranslation();
   const { colors, radius, spacing, typography: { preset } } = useTheme();
-  if (!data.loaded || data.failed) return null;
+  // Un seul message par manque : sans avis, l'invitation est déjà sous le bloc pratique.
+  if (!data.loaded || data.failed || data.total === 0) return null;
   const stats = data.stats;
   const bars = stats ? (["cuisine_avg", "cadre_avg", "service_avg"] as const).flatMap(key => stats[key] == null ? [] : [{ key, value: stats[key] as number }]) : [];
   const rated = score >= 1;
   return <OverviewCard testID="place-bande-card" dark title={t("place.bande_heading")}>
-    {data.total === 0 ? <Text style={{ ...preset.body, color: colors.text.inverseSecondary }}>{t("place.note_invite_body")}</Text> : <>
+    <>
       {rated || bars.length ? <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.base, paddingBottom: spacing.md,
         borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.surface.recommendation }}>
         {rated ? <View accessible accessibilityLabel={t("place.note_block_aria", { score: formatScore(score), count: data.total })}>
@@ -169,12 +170,12 @@ export function PlaceBandeCard({ placeId, score, data, onSeeAll }: { placeId: st
         </View>
       </View> : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text accessibilityRole="header" style={{ ...preset.h3, color: colors.text.inverse }}>{t("place.paroles")}</Text>
+        <Text accessibilityRole="header" style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, color: colors.text.inverse }}>{t("place.paroles")}</Text>
         <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.text.inverse }}>{t("home.card_reviews", { count: data.total })}</Text>
       </View>
       <PlaceReviewRail placeId={placeId} reviews={data.reviews} loaded={data.loaded} bare />
       <PlaceButton testID="place-bande-all" tone="light" label={t("place.more_opinions")} onPress={onSeeAll} />
-    </>}
+    </>
   </OverviewCard>;
 }
 
