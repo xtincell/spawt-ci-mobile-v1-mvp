@@ -5,6 +5,7 @@
 // TabBar via `href: null`). Remplace le stub Alert livré Story 3.1.
 // Consomme la primitive <TabBar /> (Story 1.3) sans modif.
 
+import { setNavOrigin } from "../../src/lib/nav-origin";
 import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { TabBar } from "../../src/components/primitives/TabBar";
@@ -57,6 +58,7 @@ export default function TabsLayout() {
         tabBar={(props) => {
           const route = props.state.routes[props.state.index];
           const active = mapRouteToActive(route?.name ?? "index");
+          if (active) setNavOrigin(active);
           return (
             <TabBar
               active={active}

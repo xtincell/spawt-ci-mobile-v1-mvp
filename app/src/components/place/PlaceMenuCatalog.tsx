@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
@@ -7,6 +7,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { type CatalogDish, inMenuId, leChaMenuId, localMenuPhotography, menuPreviews, placeDishes, previewPhotoCredit } from "../../lib/place-menu-catalog";
 import { useMenuItems } from "../../lib/use-menu-items";
 import { DataLoadNotice } from "../DataLoadNotice";
+import { CarouselNav } from "../CarouselNav";
 import { Ico } from "../primitives/Ico";
 import { DishCard, DishSheet } from "./PlaceMenuDish";
 import { menuCoverPhoto, menuDishPhoto } from "./place-menu-photos";
@@ -80,6 +81,8 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
   const [family, setFamily] = useState("");
   const [info, setInfo] = useState(false);
   const [chosen, setChosen] = useState<string | null | undefined>();
+  const [slide, setSlide] = useState(0);
+  const rail = useRef<ScrollView>(null);
   const selected = dishes.find(dish => dish.key === (chosen === undefined && !onOpenMenu ? linked : chosen));
   const current = families.includes(family) ? family : families[0];
   // Une seule recherche, dans le bandeau de la fiche (02/12/2026) : elle trouve aussi les plats.
@@ -95,30 +98,46 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
   const sources = [...new Set(dishes.filter(d => d.observed || d.source).map(d => [
     d.source, d.observed ? t("outings.observed", { date: d.observed.split("-").reverse().join("/") }) : "",
   ].filter(Boolean).join(" · ")))];
-  const thumbnails = onOpenMenu ? menuPreviews(dishes, placeId) : [];
-  const reservePhoto = thumbnails.some(dish => menuDishPhoto(placeId, dish));
+  // La sélection de l'Aperçu : les plats qui ont une photo d'abord (03/12/2026), puis la sélection habituelle.
+  const thumbnails = onOpenMenu ? [...new Set([...dishes.filter(dish => menuDishPhoto(placeId, dish)), ...menuPreviews(dishes, placeId)])].slice(0, 3) : [];
+  const reservePhoto = thumbnails.length > 0;
   const openInfo = () => setInfo(true);
-  const cardWidth = Math.min(Math.round(width * 0.62), 244);
+  const cardWidth = Math.min(Math.round(width * 0.64), 260);
+  const step = cardWidth + spacing.md;
+  const goSlide = (delta: number) => {
+    const next = Math.min(thumbnails.length - 1, Math.max(0, slide + delta));
+    rail.current?.scrollTo({ x: next * step, animated: true });
+    setSlide(next);
+  };
   const notice = <DataLoadNotice loading={menu.loading && !dishes.length} failed={menu.failed} onRetry={menu.reload} />;
   const empty = !dishes.length && !menu.loading && !menu.failed
     ? <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("place.menu_empty_title")}</Text> : null;
   return <View testID="place-native-menu">
-    {onOpenMenu ? <View style={{ gap: spacing.sm }}>
+    {/* « Au menu » de l'Aperçu, comme la maquette (03/12/2026) : une carte, « Sélection de la carte 1 / 3 »,
+        les plats en carrousel (le suivant dépasse), puis « Voir tout le menu » en bouton plein. */}
+    {onOpenMenu ? <View testID="place-menu-card" style={{ padding: spacing.base, gap: spacing.md, borderRadius: radius.lg, borderWidth: 1,
+      borderColor: colors.border.subtle, backgroundColor: colors.surface.raised, overflow: "hidden" }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Text accessibilityRole="header" style={{ ...preset.h1, flex: 1, color: colors.chat.djidji }}>{t("menu_detail.preview")}</Text>
+        <Text accessibilityRole="header" style={{ ...preset.display, fontSize: 24, lineHeight: 28, flex: 1, color: colors.text.primary }}>{t("menu_detail.preview")}</Text>
         <InfoButton open={openInfo} />
       </View>
       {notice}{empty}
       {!!thumbnails.length && <>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardWidth + spacing.sm} decelerationRate="fast"
-          contentContainerStyle={{ gap: spacing.sm, alignItems: "stretch" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm }}>
+          <Text style={{ ...preset.h3, flexShrink: 1, color: colors.brand.deep }}>{t("menu_detail.selection")}</Text>
+          {thumbnails.length > 1 ? <CarouselNav index={slide} count={thumbnails.length} onPrevious={() => goSlide(-1)} onNext={() => goSlide(1)}
+            previousLabel={t("home.carousel_previous")} nextLabel={t("home.carousel_next")} /> : null}
+        </View>
+        <ScrollView ref={rail} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast"
+          scrollEventThrottle={32} onScroll={e => setSlide(Math.max(0, Math.min(thumbnails.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}
+          style={{ marginRight: -spacing.base }} contentContainerStyle={{ gap: spacing.md, alignItems: "stretch", paddingRight: spacing.base }}>
           {thumbnails.map(dish => <DishCard key={dish.key} dish={dish} photo={menuDishPhoto(placeId, dish)}
             reservePhoto={reservePhoto} width={cardWidth} open={() => setChosen(dish.key)} />)}
         </ScrollView>
         <Pressable testID="open-full-menu" accessibilityRole="button" onPress={onOpenMenu}
-          style={{ minHeight: 44, alignSelf: "flex-start", paddingHorizontal: spacing.base, flexDirection: "row", alignItems: "center",
-            gap: spacing.md, backgroundColor: colors.chat.djidji, borderRadius: radius.full }}>
-          <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.text.inverse }}>{t("menu_detail.full")}</Text>
+          style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: spacing.base, flexDirection: "row", alignItems: "center", justifyContent: "center",
+            gap: spacing.sm, backgroundColor: colors.brand.deep, borderRadius: radius.full, opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: 15, color: colors.text.inverse }}>{t("menu_detail.full")}</Text>
           <Ico name="arrow-right" size={17} color={colors.text.inverse} />
         </Pressable>
       </>}

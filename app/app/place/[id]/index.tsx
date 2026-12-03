@@ -41,7 +41,8 @@ import { usePlaceReviewAction } from "../../../src/lib/use-place-review-action";
 import { subscribeReviewChanges } from "../../../src/lib/review-events";
 import { PlaceWeek } from "../../../src/components/place/PlaceWeek";
 import { PlacePractical, usePlacePractical } from "../../../src/components/place/PlacePractical";
-import { PlaceIdentity } from "../../../src/components/place/PlaceIdentity";
+import { PlaceChips, PlaceIdentity } from "../../../src/components/place/PlaceIdentity";
+import { PlaceBandeCard, PlaceButton, PlaceHoursCard, PlaceLieuCard, PlaceNoteBlock, usePlaceReviewData } from "../../../src/components/place/PlaceOverview";
 import { PlaceEssentials } from "../../../src/components/place/PlaceEssentials";
 import { mokaSays, mokaSaysOnReturn, useMokaDock } from "../../../src/lib/moka-says";
 import { EditorialArtwork } from "../../../src/components/HomeEditorial";
@@ -53,7 +54,9 @@ import { PlaceNeighbors } from "../../../src/components/place/PlaceNeighbors";
 import { PlaceTabs } from "../../../src/components/place/PlaceTabs";
 import { PlaceMediaTab } from "../../../src/components/place/PlaceMediaTab";
 import { PlaceMenuTab } from "../../../src/components/place/PlaceMenuTab";
-import { OutingActions } from "../../../src/components/OutingActions";
+import { TabBar } from "../../../src/components/primitives/TabBar";
+import { PlaceSavedSheet } from "../../../src/components/place/PlaceSavedSheet";
+import { navOrigin, tabRoute } from "../../../src/lib/nav-origin";
 import { useOutings } from "../../../src/store/outings-store";
 import { getPlaceBudgetTier } from "../../../src/lib/format-price";
 import { peekPlace } from "../../../src/lib/place-preview";
@@ -187,6 +190,8 @@ function LivePlaceDetailScreen() {
   // Réservation 1-tap — hooks AVANT les early returns (même leçon R22).
   const resaEnabled = useFlag("reservation-1tap");
   const [resaVisible, setResaVisible] = useState(false);
+  const [savedSheet, setSavedSheet] = useState(false);
+  const reviewData = usePlaceReviewData(id ?? "");
 
   const matchScore = useMemo(() => {
     if (!place) return null;
@@ -459,7 +464,9 @@ function LivePlaceDetailScreen() {
         name: wasAdded ? "place_saved" : "place_unsaved",
         properties: { place_id: place.id },
       });
-      mokaSays(t(wasAdded ? "moka.saved" : "moka.unsaved", { name: place.name }), wasAdded ? "recommande" : "curieux");
+      // Enregistré : la feuille du favori s'ouvre (Moka y est) ; retiré : Moka le dit.
+      if (wasAdded) setSavedSheet(true);
+      else mokaSays(t("moka.unsaved", { name: place.name }), "curieux");
     }).catch(() => Alert.alert(t("saved.save_failed")));
   };
 
@@ -501,25 +508,26 @@ function LivePlaceDetailScreen() {
               style={{width:"100%",height:210}} resizeMode="cover"/> : null}
             {/* Lieu sans photo : une bannière de marque, pour que l'en-tête garde la même hauteur que les autres fiches. */}
             {overview && !hasCover ? <View testID="place-header-fallback" style={{width:"100%",height:210}}><EditorialArtwork alternate={false}/></View> : null}
-            {/* Le favori et le partage vivent dans la barre d'actions du bas, à côté de « Spawt le ! ». */}
+            {/* Le retour à gauche ; le favori et le partage à droite, sur la photo (03/12/2026). */}
             <View style={{position:"absolute",left:theme.spacing.base,top:theme.spacing.sm}}>
               <ActionIcon icon="arrow-left" label={t("place.back")} onPress={goBack}/>
+            </View>
+            <View style={{position:"absolute",right:theme.spacing.base,top:theme.spacing.sm,flexDirection:"row",gap:theme.spacing.sm}}>
+              <ActionIcon icon="bookmark" filled={isSaved} label={t(isSaved ? "place.heart_active" : "place.heart_hint")} onPress={onToggleSavedPress}/>
+              <ActionIcon icon="share" label={t("share.button_label")} onPress={() => void onSharePress()}/>
             </View>
           </View>
           {overview ? <View style={{paddingHorizontal:theme.spacing.base,paddingBottom:theme.spacing.sm,gap:theme.spacing.base}}>
             {/* Tête de la maquette : macaron à cheval sur la photo avec le coup de cœur, nom, type, présentation. */}
-            <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}
-              score={place.adn.weighted_rating} reviewCount={place.adn.total_reviews} onReviews={()=>onTabChange("avis")} revision={contentRevision+"/"+attempt}/>
+            <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}/>
             {/* « L'essentiel » : le budget en billets à gauche ; quartier, horaires et trajet à droite. */}
             <PlaceEssentials place={place} tier={budgetTier} estimated={estimate != null}
               distanceKm={position.source === "gps" && Number.isFinite(distanceKm) ? distanceKm : null}
               onOpenMap={hasPin || hasAddress ? onOpenMap : undefined}
               onHours={()=>onTabChange("infos")} onContributePrice={()=>void handleSpawt()}/>
-            {place.id === leCha.placeId ? <Pressable accessibilityRole="button" testID="open-le-cha-approved-preview"
-              onPress={() => router.replace({pathname:"/place/[id]",params:{id:place.id,vue:"apercu"}})}
-              style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start"}}>
-              <Text style={{...theme.typography.preset.body,color:theme.colors.brand.accent}}>Aperçu SPAWT →</Text>
-            </Pressable> : null}
+            {/* La note comme dans la maquette : note, visages, un avis mis en avant, « Voir tous les avis ». */}
+            <PlaceNoteBlock score={place.adn.weighted_rating} data={reviewData} onSeeAll={()=>onTabChange("avis")}/>
+            <PlaceChips place={place}/>
             {matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
           </View> : null}
         </View>
@@ -529,17 +537,25 @@ function LivePlaceDetailScreen() {
           ]}/>
         </View>
         <View style={{paddingHorizontal:theme.spacing.base,gap:theme.spacing.base}}>
-          {overview || activeTab === "avis" ? <View style={{gap:theme.spacing.sm}}>
-            <PlaceSectionHeader icon="users" title={t(overview ? "place.bande_heading":"place.all_reviews_heading")} eyebrow={displayName} meta={area}/>
-            <PlaceReviews key={place.id} placeId={place.id} compact={overview} limit={overview ? 3 : 5} hideTitle
-              onSeeAll={() => overview ? onTabChange("avis") : router.push(`/place/${place.id}/reviews` as never)}/>
+          {/* L'Aperçu en cartes, comme la maquette « Fiche v2 » (03/12/2026) : « L'essentiel », l'avis de la
+              Bande, le menu, le lieu, les horaires, les distinctions. */}
+          {overview ? <>
+            <PlaceSectionHeader icon="spark" title={t("place.essentials_heading")} eyebrow={displayName} meta={t("place.essentials_meta")}/>
+            <PlaceBandeCard placeId={place.id} score={place.adn.weighted_rating} data={reviewData} onSeeAll={()=>onTabChange("avis")}/>
+          </> : null}
+          {activeTab === "avis" ? <View style={{gap:theme.spacing.sm}}>
+            <PlaceSectionHeader icon="users" title={t("place.all_reviews_heading")} eyebrow={displayName} meta={area}/>
+            <PlaceReviews key={place.id} placeId={place.id} limit={5} hideTitle
+              onSeeAll={() => router.push(`/place/${place.id}/reviews` as never)}/>
           </View> : null}
           {overview || activeTab === "menu" ? <PlaceMenuTab urls={place.menu_urls} placeId={place.id} menuData={menuData} placeName={displayName} locationLabel={area}
             {...(overview ? {onOpenMenu:()=>onTabChange("menu")} : {onBackToPlace:()=>onTabChange("overview")})}/> : null}
           {overview ? <>
+            <PlaceLieuCard address={descriptive_address} area={area} mapUrl={staticMapUrl} lat={hasPin ? lat : null} lng={hasPin ? lng : null}
+              onOpenMap={hasPin || hasAddress ? onOpenMap : undefined} onInfos={()=>onTabChange("infos")}/>
+            <PlaceHoursCard hours={place.hours} city={city}/>
             <PlaceRecognition key={place.id} placeId={place.id} name={displayName} signals={place.signals}/>
             <PlaceActivitySection placeId={place.id}/>
-            <OutingActions placeId={place.id} name={place.name} full/>
           </> : null}
           {activeTab === "media" ? <>
             <PlaceSectionHeader icon="camera" title={t("place.tab_photos")} eyebrow={displayName} meta={area} image={headerImage}/>
@@ -548,10 +564,12 @@ function LivePlaceDetailScreen() {
           {activeTab === "infos" ? <>
             <PlaceSectionHeader icon="map" title={t("place.practical_heading")} eyebrow={displayName} meta={area} image={headerImage}/>
             <InfoLine label={t("place.info_address")} value={descriptive_address || t("place.location_pending")} theme={theme}/>
-            {hasPin || hasAddress ? <Pressable accessibilityRole="button" onPress={onOpenMap} accessibilityLabel={t("place.internal_map")} style={{gap:theme.spacing.xs,paddingVertical:theme.spacing.sm}}>
-              {staticMapUrl ? <Image source={{uri:staticMapUrl}} resizeMode="cover" style={{height:140,width:"100%",borderRadius:theme.radius.md}}/> : null}
-              <Text style={{...theme.typography.preset.body,color:theme.colors.brand.accent}}>{t("place.internal_map")} →</Text>
-            </Pressable> : null}
+            {hasPin || hasAddress ? <View style={{gap:theme.spacing.sm,paddingVertical:theme.spacing.sm}}>
+              {staticMapUrl ? <Pressable accessibilityRole="button" onPress={onOpenMap} accessibilityLabel={t("place.internal_map")}>
+                <Image source={{uri:staticMapUrl}} resizeMode="cover" style={{height:140,width:"100%",borderRadius:theme.radius.md}}/>
+              </Pressable> : null}
+              <PlaceButton testID="place-infos-map" label={t("place.internal_map")} onPress={onOpenMap}/>
+            </View> : null}
             <PlaceWeek key={`week-${place.id}`} hours={place.hours} city={city}/>
             <PlacePractical facts={practical.facts}/>
             <DataLoadNotice loading={false} failed={practical.failed} onRetry={practical.retry}/>
@@ -564,64 +582,24 @@ function LivePlaceDetailScreen() {
               {adnHasEnoughReviews ? <AdnTags adn={place.adn}/> : <Text style={{...theme.typography.preset.body,color:theme.colors.text.secondary}}>{t("place.adn_in_construction")}</Text>}
             </View>
             <PlaceNeighbors key={`nearby-${place.id}`} place={place}/>
-            <Pressable testID="place-contribute" accessibilityRole="button" onPress={()=>router.push({pathname:"/contribute/[id]",params:{id:place.id,name:place.name}} as never)} style={{minHeight:44,justifyContent:"center"}}>
-              <Text style={{...theme.typography.preset.body,color:theme.colors.brand.accent}}>{t("contribution.title")}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={()=>router.push({pathname:"/support",params:{context:"place:"+place.id,topic:"question"}})} style={{minHeight:44,justifyContent:"center"}}>
-              <Text style={{...theme.typography.preset.body,color:theme.colors.brand.accent}}>{t("place.question_team")}</Text>
-            </Pressable>
+            <View style={{gap:theme.spacing.sm}}>
+              <PlaceButton testID="place-contribute" label={t("contribution.title")} onPress={()=>router.push({pathname:"/contribute/[id]",params:{id:place.id,name:place.name}} as never)}/>
+              <PlaceButton testID="place-question" label={t("place.question_team")} onPress={()=>router.push({pathname:"/support",params:{context:"place:"+place.id,topic:"question"}})}/>
+            </View>
           </> : null}
         </View>
       </ScrollView>
 
-      {/* R11 — la seule barre du bas de la fiche : « Spawt le ! » doré à patte prend la place
-          et l'emphase ; le favori et le partage restent discrets à sa droite. On quitte la fiche
-          par le bouton retour, comme sur les fiches d'Apple Plans et de Google Maps. */}
-      <View
-        style={{
-          paddingHorizontal: theme.spacing.base,
-          paddingTop: theme.spacing.sm,
-          paddingBottom: Math.max(theme.spacing.base, insets.bottom + theme.spacing.sm),
-          backgroundColor: theme.colors.surface.base,
-          borderTopWidth: 1,
-          borderTopColor: theme.colors.border.subtle,
-        }}
-      >
-        <View
-          testID="place-action-bar"
-          style={{ flexDirection: "row", gap: 6, padding: 6, borderRadius: theme.radius.card, backgroundColor: theme.colors.brand.deep }}
-        >
-          <Pressable
-            onPress={() => {
-              void handleSpawt();
-            }}
-            accessibilityRole="button"
-            testID="place-start-review"
-            disabled={startingReview}
-            accessibilityState={{ disabled: startingReview, busy: startingReview }}
-            accessibilityLabel={t("place.spawt_cta")}
-            style={({ pressed }) => ({
-              flex: 1,
-              height: 52,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              paddingHorizontal: theme.spacing.base,
-              borderRadius: 14,
-              backgroundColor: theme.colors.brand.honey,
-              opacity: startingReview ? 0.5 : pressed ? 0.85 : 1,
-            })}
-          >
-            <Ico name="paw" size={24} filled color={theme.colors.text.onBrand} />
-            <Text style={{ ...theme.typography.preset.h2, lineHeight: 24, color: theme.colors.text.onBrand }}>
-              {t("place.spawt_cta")}
-            </Text>
-          </Pressable>
-          <BarIcon icon="bookmark" active={isSaved} label={t(isSaved ? "place.heart_active" : "place.heart_hint")} onPress={onToggleSavedPress} />
-          <BarIcon icon="share" label={t("share.button_label")} onPress={onSharePress} />
-        </View>
+      {/* La fiche s'inscrit dans la navigation (03/12/2026) : plus de barre propre à la fiche, la barre de
+          l'app reste, l'onglet d'origine allumé. La patte dorée du centre est le « Spawt le ! » de ce lieu ;
+          favori et partage sont sur la photo, en face du retour. */}
+      <View testID="place-action-bar">
+        <TabBar active={navOrigin()} fabLabel={t("place.spawt_cta")} onTabPress={(tab) => {
+          if (tab === "fab") { if (!startingReview) void handleSpawt(); return; }
+          router.navigate(tabRoute(tab) as never);
+        }}/>
       </View>
+      <PlaceSavedSheet visible={savedSheet} placeId={place.id} name={displayName} onClose={() => setSavedSheet(false)}/>
 
       {/* Réservation 1-tap — sheet groupe + créneau. */}
       <ReservationSheet
@@ -645,15 +623,6 @@ function FicheShell({ children }: { children: ReactNode }) {
 }
 
 /** Favori et partage dans la barre d'actions : 52 px, sur le vert de la barre ; le favori armé passe au doré. */
-function BarIcon({icon,label,onPress,active=false}:{icon:IconName;label:string;onPress:()=>void;active?:boolean}) {
-  const {colors} = useTheme();
-  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={icon==="bookmark" ? {selected:active} : {}}
-    style={({pressed}) => ({width:52,height:52,borderRadius:14,alignItems:"center",justifyContent:"center",
-      backgroundColor:active ? colors.brand.honey : colors.brand.accent,opacity:pressed ? 0.8 : 1})}>
-    <Ico name={icon} size={22} filled={active} color={active ? colors.text.onBrand : colors.text.inverse}/>
-  </Pressable>;
-}
-
 function ActionIcon({icon,label,onPress,filled=false}:{icon:IconName;label:string;onPress:()=>void;filled?:boolean}) {
   const {colors,radius} = useTheme();
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={icon==="bookmark" ? {selected:filled} : {}} style={{width:44,height:44,justifyContent:"center",alignItems:"center",backgroundColor:colors.surface.base,borderRadius:radius.full,borderWidth:1,borderColor:colors.border.subtle}}>

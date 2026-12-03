@@ -1,5 +1,5 @@
 // Story 5.3 — Profil spawter (refactor complet).
-// PRD §3.1 FR-008 + §20.1 — identité avant utilité. SpawterCard flip 3D au centre.
+// PRD §3.1 FR-008 + §20.1 — identité avant utilité. Depuis le 03/12/2026, le Palais est refait au niveau des fiches.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
@@ -9,14 +9,10 @@ import { useRouter } from "expo-router";
 
 import { pickGalleryImage } from "../../src/lib/pick-gallery-image";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { SpawterCard } from "../../src/components/SpawterCard";
 import { BuildBadge } from "../../src/components/primitives/BuildBadge";
 import { ChatBubble } from "../../src/components/ChatBubble";
-import { ArchetypeCard } from "../../src/components/profile/ArchetypeCard";
-import { CollectionTitlesSection } from "../../src/components/profile/CollectionTitlesSection";
 import { OfflineQueueInspector } from "../../src/components/OfflineQueueInspector";
 import { useSpawterStore } from "../../src/store/spawter-store";
-import { STADE_DESCRIPTORS } from "../../src/types/stade";
 import { resetAll } from "../../src/lib/storage";
 import { inspect } from "../../src/lib/offline-queue";
 import { compressAvatar, uploadAvatar } from "../../src/lib/storage-avatars";
@@ -35,6 +31,11 @@ import { track } from "../../src/lib/analytics";
 // défaut → ce bloc n'existe pas, non-régression stricte du profil).
 import { useProgressionStore } from "../../src/store/progression-store";
 import { useFlag } from "../../src/store/feature-flags";
+import { usePlaces } from "../../src/lib/use-places";
+import { getActiveCity } from "../../src/lib/city";
+import { Masthead } from "../../src/components/Masthead";
+import { Ico } from "../../src/components/primitives/Ico";
+import { PalaisArchetype, PalaisCoeur, PalaisEnvies, PalaisHero, PalaisStade, PalaisTitres } from "../../src/components/profile/PalaisSections";
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -56,6 +57,7 @@ export default function ProfileScreen() {
     [spawts],
   );
   const savedPlaceIds = useSpawterStore((s) => s.savedPlaceIds);
+  const { places } = usePlaces();
   const collectionTitres = useSpawterStore((s) => s.collectionTitres);
   const setDisplayedTitle = useSpawterStore((s) => s.setDisplayedTitle);
   const clearDisplayedTitle = useSpawterStore((s) => s.clearDisplayedTitle);
@@ -227,20 +229,21 @@ export default function ProfileScreen() {
   const displayedRow = collectionTitres.find((r) => r.is_displayed);
   const displayedTitleKey = displayedRow?.title_key ?? defaultTitleKeyForStade(spawter.stade);
 
-  const stadeDesc = STADE_DESCRIPTORS[spawter.stade];
+  const savedPlaces = places.filter((place) => savedPlaceIds.has(place.id));
+  const currentCoeur = mesCoupsDeCoeur?.find((c) => c.is_current_month) ?? null;
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.lg }}>
-        <Text
-          style={{
-            ...theme.typography.preset.overline,
-            color: theme.colors.text.tertiary,
-          }}
-        >
-          {spawter.neighborhood ?? t("profile.neighborhood_unknown")}
-        </Text>
-
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.colors.surface.inverse }}>
+      {/* Le Palais refait au niveau des fiches (03/12/2026) : bandeau noir, réglages en roue dentée. */}
+      <Masthead city={getActiveCity().name} trailing={
+        <Pressable testID="palais-settings" onPress={() => router.push("/settings" as never)} accessibilityRole="button"
+          accessibilityLabel={t("profile.link_settings")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={{ width: 40, height: 40, borderRadius: theme.radius.full, backgroundColor: theme.colors.text.secondary,
+            alignItems: "center", justifyContent: "center" }}>
+          <Ico name="sliders" size={20} color={theme.colors.text.inverse} />
+        </Pressable>
+      } />
+      <ScrollView style={{ backgroundColor: theme.colors.surface.base }} contentContainerStyle={{ padding: theme.spacing.base, gap: theme.spacing.base }}>
         {/* Chantier 13 archétypes — constat de mue NEUTRE (PRD §5.5) : une
             bulle de Chat sobre + acquittement. Pas d'overlay, pas de fête. */}
         {pendingMue && !mueSilent
@@ -282,70 +285,43 @@ export default function ProfileScreen() {
             })()
           : null}
 
-        <SpawterCard
-          spawter={spawter}
-          palais={palais}
-          displayedTitleKey={displayedTitleKey}
-          spawtsCount={spawtedPlacesCount}
-          savedCount={savedPlaceIds.size}
+        <PalaisHero
+          name={spawter.display_name}
+          stade={spawter.stade}
+          neighborhood={spawter.neighborhood ?? null}
+          avatarUrl={spawter.avatar_url}
           onAvatarPress={onAvatarPress}
+          counts={[
+            { key: "spawts", value: spawtedPlacesCount, onPress: () => router.push("/spawts" as never) },
+            { key: "envies", value: savedPlaceIds.size, onPress: () => router.push("/saved" as never) },
+            // Pas de chiffre tant que la liste n'est pas revenue : « 0 » avant de savoir serait faux.
+            { key: "coeurs", value: mesCoupsDeCoeur ? mesCoupsDeCoeur.length : null, onPress: () => router.push("/coups-de-coeur" as never) },
+          ]}
         />
 
-        {/* Chantier 13 archétypes — carte d'identité (visuel + nom + code
-            SPWT + rareté) + badge Pionnier n°X si héritage quiz. R8 : le
-            radar reste interne, l'identité passe par cette carte. */}
-        {isArchetypeKey(spawter.quiz_archetype) ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <Text
-              style={{
-                ...theme.typography.preset.caption,
-                color: theme.colors.text.tertiary,
-              }}
-            >
-              {t("profile.archetype_section_title")}
-            </Text>
-            <ArchetypeCard
-              archetypeKey={spawter.quiz_archetype}
-              pionnierSeq={spawter.pionnier_seq}
-            />
-          </View>
-        ) : null}
+        <PalaisStade stade={spawter.stade} uniqueSpots={spawtedPlacesCount} />
 
-        <View
-          style={{
-            padding: theme.spacing.base,
-            backgroundColor: theme.colors.surface.subtle,
-            borderRadius: theme.radius.lg,
-          }}
-        >
-          <Text
-            style={{
-              ...theme.typography.preset.caption,
-              color: theme.colors.text.tertiary,
-            }}
-          >
-            {t("profile.stade_section_title")}
-          </Text>
-          <Text
-            style={{
-              ...theme.typography.preset.body,
-              color: theme.colors.text.primary,
-              marginTop: theme.spacing.xs,
-            }}
-          >
-            {stadeDesc.behavior}
-          </Text>
-        </View>
+        {/* L'archétype en tirage photo. R8 : le radar reste interne, l'identité passe par cette carte. */}
+        {isArchetypeKey(spawter.quiz_archetype) ? <PalaisArchetype archetypeKey={spawter.quiz_archetype} /> : null}
 
-        <CollectionTitlesSection
-          collectionTitres={collectionTitres}
+        <PalaisEnvies
+          places={savedPlaces}
+          onOpen={(id) => router.push({ pathname: "/place/[id]", params: { id, ref: "direct" } })}
+          onAll={() => router.push("/saved" as never)}
+        />
+
+        <PalaisCoeur
+          current={currentCoeur}
+          onOpen={(id) => router.push({ pathname: "/place/[id]", params: { id, ref: "direct" } })}
+          onAll={() => router.push("/coups-de-coeur" as never)}
+        />
+
+        <PalaisTitres
+          stade={spawter.stade}
           displayedTitleKey={displayedTitleKey}
-          currentStade={spawter.stade}
           onSetDisplayed={(key) => {
-            void setDisplayedTitle(key);
-          }}
-          onClearDisplayed={() => {
-            void clearDisplayedTitle();
+            if (key === defaultTitleKeyForStade(spawter.stade)) void clearDisplayedTitle();
+            else void setDisplayedTitle(key);
           }}
         />
 
@@ -405,79 +381,6 @@ export default function ProfileScreen() {
             />
           </View>
         ) : null}
-
-        <View style={{ gap: theme.spacing.sm }}>
-          <Text
-            style={{
-              ...theme.typography.preset.caption,
-              color: theme.colors.text.tertiary,
-            }}
-          >
-            {t("profile.listes_section_title")}
-          </Text>
-
-          {/* Aperçu RÉEL, pas un compteur. Un chiffre seul ne dit pas à qui on
-              a donné son cœur ce mois-ci — et c'est précisément ce qu'on veut
-              revoir. Trois au plus : au-delà, l'écran dédié. */}
-          {mesCoupsDeCoeur && mesCoupsDeCoeur.length > 0 ? (
-            <View
-              testID="profile-cdc-preview"
-              style={{
-                gap: theme.spacing.xs,
-                padding: theme.spacing.base,
-                borderRadius: theme.radius.lg,
-                backgroundColor: theme.colors.surface.subtle,
-              }}
-            >
-              {mesCoupsDeCoeur.slice(0, 3).map((c) => (
-                <Pressable
-                  key={`${c.place_id}-${c.month_key}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={c.place_name}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/place/[id]",
-                      params: { id: c.place_id, ref: "direct" },
-                    })
-                  }
-                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      ...theme.typography.preset.body,
-                      color: theme.colors.text.primary,
-                    }}
-                  >
-                    ❤️ {c.place_name}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-
-          <QuickLink
-            label={t("profile.link_saved")}
-            count={savedPlaceIds.size}
-            onPress={() => router.push("/saved" as never)}
-          />
-          <QuickLink
-            label={t("profile.link_cdc")}
-            // Pas de compteur tant que la liste n'est pas revenue : afficher
-            // « 0 » avant de savoir serait une affirmation fausse.
-            {...(mesCoupsDeCoeur ? { count: mesCoupsDeCoeur.length } : {})}
-            onPress={() => router.push("/coups-de-coeur" as never)}
-          />
-          <QuickLink
-            label={t("profile.link_spawts")}
-            count={spawtedPlacesCount}
-            onPress={() => router.push("/spawts" as never)}
-          />
-          <QuickLink
-            label={t("profile.link_settings")}
-            onPress={() => router.push("/settings" as never)}
-          />
-        </View>
 
         {queueSize > 0 ? (
           <Pressable

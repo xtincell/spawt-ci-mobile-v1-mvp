@@ -21,6 +21,7 @@ import { PlaceRatingSummary } from "./place/PlaceRatingSummary";
 import { LeChaReviewLink } from "./LeChaReviewLink";
 import editorialReview from "../data/le-cha-review.json";
 import { ReviewCard } from "./ReviewCard";
+import { PlaceButton } from "./place/PlaceOverview";
 import {
   countReviewsForPlace,
   listReviewsForPlace,
@@ -149,28 +150,8 @@ export function PlaceReviews({ placeId, limit = 5, compact = false, hideTitle = 
           ))}
           {/* AC #4 — bouton visible seulement si le total dépasse les avis
               affichés (count > 5). Le label porte le VRAI N. */}
-          {state.total > state.reviews.length ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("place.reviews_see_all", {
-                count: state.total,
-              })}
-              onPress={onSeeAll}
-              style={({ pressed }) => ({
-                opacity: pressed ? 0.7 : 1,
-                paddingVertical: theme.spacing.sm,
-              })}
-            >
-              <Text
-                style={{
-                  ...theme.typography.preset.body,
-                  color: theme.colors.brand.accent,
-                  textAlign: "center",
-                }}
-              >
-                {t("place.reviews_see_all", { count: state.total })}
-              </Text>
-            </Pressable>
+          {state.total > state.reviews.length && onSeeAll ? (
+            <PlaceButton testID="place-reviews-see-all" label={t("place.reviews_see_all", { count: state.total })} onPress={onSeeAll} />
           ) : null}
         </View>
       ) : null}

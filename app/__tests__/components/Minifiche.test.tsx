@@ -6,7 +6,8 @@ import TestRenderer, { act, type ReactTestRenderer } from "react-test-renderer";
 import { StyleSheet, Text } from "react-native";
 
 jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }), useLocalSearchParams: () => ({}) }));
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => ({}) }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) =>
@@ -278,22 +279,21 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(text()).not.toContain("home.card_faces_read");
   });
 
-  it("deux actions sous la carte, de 44 px au moins : « Tous les avis » et « Voir la fiche »", async () => {
+  it("deux boutons sur la carte : « Voir la fiche » et le spawt sur la carte, plus rien dessous", async () => {
     mockReviews.mockResolvedValue(reviews);
     const onPress = jest.fn();
     const onOpenReviews = jest.fn();
     await render(card(rated, { onPress, onOpenReviews }));
-    for (const id of [`home-card-reviews-open-${leCha.placeId}`, `home-card-open-${leCha.placeId}`]) {
-      const button = pressable(id)!;
-      expect(button.props.style({ pressed: false }).minHeight).toBeGreaterThanOrEqual(44);
+    for (const id of [`home-card-open-${leCha.placeId}`, `home-card-map-${leCha.placeId}`]) {
+      expect(pressable(id)!.props.style({ pressed: false }).height).toBeGreaterThanOrEqual(44);
     }
-    act(() => pressable(`home-card-reviews-open-${leCha.placeId}`)!.props.onPress());
+    expect(pressable(`home-card-reviews-open-${leCha.placeId}`)).toBeUndefined();
     act(() => pressable(`home-card-open-${leCha.placeId}`)!.props.onPress());
-    expect(onOpenReviews).toHaveBeenCalledTimes(1);
+    act(() => pressable(`home-card-map-${leCha.placeId}`)!.props.onPress());
     expect(onPress).toHaveBeenCalledTimes(1);
-    expect(text()).toContain("home.card_all_reviews");
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/carte", params: { lieu: leCha.placeId } });
     expect(text()).toContain("home.card_open");
-    expect(text()).not.toContain("home.card_map");
+    expect(text()).not.toContain("home.card_all_reviews");
   });
 
   it("pose le bandeau sur la photo ou sous l'adresse, selon le réglage", async () => {

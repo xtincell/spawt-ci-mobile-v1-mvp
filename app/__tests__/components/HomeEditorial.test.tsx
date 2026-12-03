@@ -91,10 +91,9 @@ it("uses official covers, falls back inside the same card, and gates the communi
   expect(tree.root.findAllByType(OutingActions).map(node => node.props.onHomeCard)).toEqual([true, true]);
   act(() => ratedCard.props.onPress());
   expect(onPlacePress).toHaveBeenCalledWith(reviewed);
-  // « Tous les avis » ouvre la même fiche, sur ses avis.
-  const reviewsButton = tree.root.findAll(n => n.props.testID === `home-card-reviews-open-${place.id}` && typeof n.props.onPress === "function")[0]!;
-  act(() => reviewsButton.props.onPress());
-  expect(onPlacePress).toHaveBeenLastCalledWith(reviewed, "avis");
+  // Plus de « Tous les avis » sous la carte (03/12/2026) : la fiche et le spawt sur la carte, sur la carte.
+  expect(tree.root.findAll(n => n.props.testID === `home-card-reviews-open-${place.id}`)).toHaveLength(0);
+  expect(tree.root.findAll(n => n.props.testID === `home-card-map-${place.id}` && typeof n.props.onPress === "function").length).toBeGreaterThan(0);
   expect(coverNode()).toBeDefined();
   act(() => coverNode()!.props.onError());
   expect(coverNode()).toBeUndefined();

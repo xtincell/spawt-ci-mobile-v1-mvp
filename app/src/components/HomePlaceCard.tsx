@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Image, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "expo-router";
 import { useTheme } from "../theme/ThemeProvider";
 import { getPlaceBudgetLabel } from "../lib/format-price";
 import type { PlaceWithScore } from "../lib/matching";
@@ -70,6 +71,7 @@ interface Props {
 export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout }: Props) {
   const { colors, spacing, radius, elevation, typography: { preset } } = useTheme();
   const { t } = useTranslation();
+  const router = useRouter();
   const narrow = useWindowDimensions().width < 380;
   const macaron = narrow ? 52 : 56;
   const { place, adn } = item;
@@ -257,6 +259,32 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               <PracticalBand place={place} distanceKm={distanceKm} placement="adresse" />
             </View>
           ) : null}
+          {/* Les deux boutons de la carte, sur la carte (03/12/2026) : la fiche, et le spawt sur la carte.
+              Plus de rangée dessous : la note à visages ouvre déjà les avis. */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md }}>
+            <Pressable
+              testID={`home-card-open-${place.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={t("home.card_open_aria", { name })}
+              onPress={onPress}
+              style={({ pressed }) => ({ flex: 1, height: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
+                borderRadius: radius.full, backgroundColor: colors.brand.deep, opacity: pressed ? 0.85 : 1 })}
+            >
+              <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: 15, lineHeight: 18, color: colors.text.inverse }}>{t("home.card_open")}</Text>
+              <Ico name="arrow-right" size={17} color={colors.text.inverse} />
+            </Pressable>
+            <Pressable
+              testID={`home-card-map-${place.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={t("home.card_map_aria", { name })}
+              hitSlop={4}
+              onPress={() => router.push({ pathname: "/(tabs)/carte", params: { lieu: place.id } } as never)}
+              style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center",
+                borderWidth: 2, borderColor: colors.brand.deep, backgroundColor: colors.surface.raised, opacity: pressed ? 0.7 : 1 })}
+            >
+              <Ico name="map" size={20} color={colors.brand.deep} />
+            </Pressable>
+          </View>
         </Pressable>
 
         {/* L'axe du bord bas de la photo : le macaron à gauche (coup de cœur sur son bord), la note à droite. */}
@@ -334,30 +362,6 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
         </View>
       </View>
 
-      {/* Deux actions sous la carte, aux mêmes bords qu'elle : les avis, la fiche. */}
-      <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.md }}>
-        <Pressable
-          testID={`home-card-reviews-open-${place.id}`}
-          accessibilityRole="button"
-          accessibilityLabel={t("home.card_all_reviews_aria", { name })}
-          onPress={onOpenReviews}
-          style={({ pressed }) => ({ flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: spacing.sm,
-            borderRadius: radius.full, borderWidth: 1.5, borderColor: colors.brand.deep, opacity: pressed ? 0.7 : 1 })}
-        >
-          <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 12.5 : 13.5, lineHeight: 17, textAlign: "center", color: colors.brand.deep }}>{t("home.card_all_reviews")}</Text>
-        </Pressable>
-        <Pressable
-          testID={`home-card-open-${place.id}`}
-          accessibilityRole="button"
-          accessibilityLabel={t("home.card_open_aria", { name })}
-          onPress={onPress}
-          style={({ pressed }) => ({ flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: spacing.sm,
-            borderRadius: radius.full, borderWidth: 1.5, borderColor: colors.brand.deep, backgroundColor: colors.brand.deep, opacity: pressed ? 0.85 : 1 })}
-        >
-          <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: narrow ? 12.5 : 13.5, lineHeight: 17, textAlign: "center", color: colors.text.inverse }}>{t("home.card_open")}</Text>
-          <Ico name="arrow-right" size={16} color={colors.text.inverse} />
-        </Pressable>
-      </View>
     </View>
   );
 }
