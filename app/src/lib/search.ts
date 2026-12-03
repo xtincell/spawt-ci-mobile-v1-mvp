@@ -5,12 +5,12 @@
 
 import type { PlaceWithAdn } from "./data-source";
 import { getActiveCity } from "./city";
-import { getPlaceBudgetTier } from "./format-price";
+import { getPlaceBudgetTier, type PlaceBudgetTier } from "./format-price";
 import { haversineKm } from "./matching";
 
 export interface SearchFilters {
   cuisines: ReadonlyArray<string>;
-  budgetTiers: ReadonlyArray<1 | 2 | 3>;
+  budgetTiers: ReadonlyArray<PlaceBudgetTier>;
   /** Distance maximale en km. null = pas de filtre. */
   distanceKm: number | null;
   /** Note minimale (entre 3.0 et 5.0). null = pas de filtre. */

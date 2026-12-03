@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getBudgetTierLabel, PLACE_BUDGET_TIERS } from "../lib/format-price";
+import { getBudgetTierLabel, PLACE_BUDGET_TIERS, type PlaceBudgetTier } from "../lib/format-price";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -19,6 +19,8 @@ interface Props {
   resultsCount: (filters: SearchFilters) => number;
   onApply: (filters: SearchFilters) => void;
   onClose: () => void;
+  /** Les niveaux proposés : la liasse n'apparaît que si un lieu y est, pour ne pas offrir un filtre vide. */
+  budgetTiers?: readonly PlaceBudgetTier[];
 }
 
 const CUISINE_OPTIONS = [
@@ -43,6 +45,7 @@ export function FilterSheet({
   resultsCount,
   onApply,
   onClose,
+  budgetTiers = PLACE_BUDGET_TIERS.filter(tier => tier < 4),
 }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -66,7 +69,7 @@ export function FilterSheet({
         : [...prev.cuisines, c],
     }));
   };
-  const toggleBudget = (tier: 1 | 2 | 3) => {
+  const toggleBudget = (tier: PlaceBudgetTier) => {
     setDraft((prev) => ({
       ...prev,
       budgetTiers: prev.budgetTiers.includes(tier)
@@ -194,7 +197,7 @@ export function FilterSheet({
                 {t("place.budget_basis")}
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>
-                {PLACE_BUDGET_TIERS.map(tier => (
+                {budgetTiers.map(tier => (
                   <Chip key={tier} label={getBudgetTierLabel(tier, t)} variant="dark"
                     selected={draft.budgetTiers.includes(tier)} onPress={() => toggleBudget(tier)} />
                 ))}

@@ -61,12 +61,9 @@ describe("PlaceSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejette price.tier hors {1,2,3}", () => {
-    const result = PlaceSchema.safeParse({
-      ...VALID_PLACE,
-      price: { tier: 4 },
-    });
-    expect(result.success).toBe(false);
+  it("accepte la liasse (price.tier 4) et rejette les niveaux hors {1,2,3,4}", () => {
+    expect(PlaceSchema.safeParse({ ...VALID_PLACE, price: { tier: 4 } }).success).toBe(true);
+    expect(PlaceSchema.safeParse({ ...VALID_PLACE, price: { tier: 5 } }).success).toBe(false);
   });
 
   it("rejette hours avec format heure invalide", () => {

@@ -43,7 +43,7 @@ import { useSpawterPosition } from "../src/lib/use-spawter-position";
 import { useFlag } from "../src/store/feature-flags";
 import { useMenuItems, findMenuItems } from "../src/lib/use-menu-items";
 import { findCatalogDishes, type CatalogDish } from "../src/lib/place-menu-catalog";
-import { formatXofAmount } from "../src/lib/format-price";
+import { formatXofAmount, getPlaceBudgetTier, PLACE_BUDGET_TIERS, type PlaceBudgetTier } from "../src/lib/format-price";
 import { MenuItemCard } from "../src/components/MenuItemCard";
 import { useOutings } from "../src/store/outings-store";
 
@@ -154,7 +154,7 @@ export default function SearchScreen() {
           };
         }
         case "budget": {
-          const tier = value as 1 | 2 | 3;
+          const tier = value as PlaceBudgetTier;
           return {
             ...prev,
             budgetTiers: prev.budgetTiers.includes(tier)
@@ -391,6 +391,7 @@ export default function SearchScreen() {
         visible={sheetVisible}
         initialFilters={filters}
         resultsCount={(f) => searchPlaces(places, query, f, ctx).length}
+        budgetTiers={PLACE_BUDGET_TIERS.filter(tier => tier < 4 || places.some(p => getPlaceBudgetTier(p.price) === 4))}
         onApply={(f) => {
           setFilters(f);
           setSheetVisible(false);

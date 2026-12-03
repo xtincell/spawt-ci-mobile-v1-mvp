@@ -4,10 +4,12 @@ import type { PriceRange } from "../types/place";
 /** Espace insécable (U+00A0) — séparateur de milliers fr-FR. */
 export const NBSP = " ";
 
-export const PLACE_BUDGET_TIERS = [1, 2, 3] as const;
+export const PLACE_BUDGET_TIERS = [1, 2, 3, 4] as const;
 export type PlaceBudgetTier = typeof PLACE_BUDGET_TIERS[number];
 const MID_BUDGET_START = 10_000;
 const HIGH_BUDGET_START = 15_000;
+/** La liasse, « Très gros budget » : 25 000 F CFA et plus par personne (décision d'Alexandre, 02/12/2026). */
+const LIASSE_BUDGET_START = 25_000;
 
 /** Un repas par personne, hors boissons. Un plat à la carte ne classe jamais le lieu. */
 export function getPlaceBudgetTier(price: PriceRange): PlaceBudgetTier | null {
@@ -16,14 +18,15 @@ export function getPlaceBudgetTier(price: PriceRange): PlaceBudgetTier | null {
     ? verified : price.menu_estimate_xof;
   if (typeof ticket !== "number" || !Number.isFinite(ticket) || Math.round(ticket) <= 0) return null;
   if (ticket < MID_BUDGET_START) return 1;
-  return ticket < HIGH_BUDGET_START ? 2 : 3;
+  if (ticket < HIGH_BUDGET_START) return 2;
+  return ticket < LIASSE_BUDGET_START ? 3 : 4;
 }
 
 /**
  * Le budget se dit en billets, plus en montants (30/11/2026) : un billet, deux billets,
- * trois billets. La liasse est réservée à un quatrième niveau, que la base n'a pas encore.
+ * trois billets, et la liasse pour le quatrième niveau (base ouverte au niveau 4 le 03/12/2026).
  */
-export type BudgetLevel = PlaceBudgetTier | 4;
+export type BudgetLevel = PlaceBudgetTier;
 
 /** « Petit budget », « Budget moyen », « Gros budget » (et « Très gros budget » pour la liasse). */
 export function budgetLevelName(level: BudgetLevel, t: TFunction): string {
