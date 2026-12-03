@@ -10,7 +10,6 @@ import type { PlaceReview } from "../lib/data-source";
 import { reviewLead, usePlaceFaces } from "../lib/place-faces";
 import { placeDisplayName } from "../lib/place-name";
 import { PlaceActivityPill } from "./PlaceActivityPill";
-import { OutingActions } from "./OutingActions";
 import { EditorialArtwork } from "./EditorialArtwork";
 import { PracticalBand, type BandPlacement } from "./PracticalBand";
 import { ReviewFace, mokaPose } from "./ReviewFace";
@@ -238,10 +237,9 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
             <Text testID="home-card-name" style={{ ...preset.display, fontSize: narrow ? 24 : 28, lineHeight: narrow ? 26 : 30, letterSpacing: -0.5, flex: 1, minWidth: 0, color: colors.text.primary }}>
               {name}
             </Text>
-            {/* Écran étroit : le coup de cœur rejoint le favori sur la ligne du nom, pour que la note
-                à visages ne le recouvre jamais. */}
+            {/* Écran étroit : le coup de cœur passe sur la ligne du nom, pour que la note à visages ne le
+                recouvre jamais. Le favori n'est plus sur la carte (recto) : il est au verso, dans la fiche (03/12/2026). */}
             {narrow ? <View style={{ marginTop: -spacing.xs }}><MacaronHeart placeId={place.id} name={name} /></View> : null}
-            <View style={{ marginTop: -spacing.xs }}><OutingActions placeId={place.id} name={name} onHomeCard /></View>
           </View>
           <Text style={{ ...preset.caption, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: 16, letterSpacing: 1.2, marginTop: spacing.xs,
             textTransform: "uppercase", color: cuisines ? colors.brand.deep : colors.text.tertiary }}>

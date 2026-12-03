@@ -196,7 +196,8 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(name.props.numberOfLines).toBeUndefined();
     expect(text()).toContain("Rue Paul Langevin, Zone 4");
     expect(text()).toContain("cuisine.cafe");
-    expect(tree.root.findByType(OutingActions).props).toMatchObject({ placeId: leCha.placeId, name: "Le Chā", onHomeCard: true });
+    // Le favori n'est plus sur le recto : il est au verso, dans la fiche (03/12/2026).
+    expect(tree.root.findAllByType(OutingActions)).toHaveLength(0);
   });
 
   it("charge les trois derniers avis du lieu, à la demande, et montre leurs visages avec la note", async () => {

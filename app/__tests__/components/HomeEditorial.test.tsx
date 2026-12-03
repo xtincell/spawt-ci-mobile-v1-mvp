@@ -88,7 +88,8 @@ it("uses official covers, falls back inside the same card, and gates the communi
   // La note de la Bande n'est dite que pour un lieu qui a des avis publics.
   expect(ratedCard.props.accessibilityLabel).toContain("home.card_score_aria");
   expect(cards.find(node => node.props.accessibilityLabel?.startsWith("Sans avis"))!.props.accessibilityLabel).not.toContain("home.card_score_aria");
-  expect(tree.root.findAllByType(OutingActions).map(node => node.props.onHomeCard)).toEqual([true, true]);
+  // Le favori n'est plus sur la carte (recto) : il est dans la fiche (03/12/2026).
+  expect(tree.root.findAllByType(OutingActions)).toHaveLength(0);
   act(() => ratedCard.props.onPress());
   expect(onPlacePress).toHaveBeenCalledWith(reviewed);
   // Plus de « Tous les avis » sous la carte (03/12/2026) : la fiche et le spawt sur la carte, sur la carte.
