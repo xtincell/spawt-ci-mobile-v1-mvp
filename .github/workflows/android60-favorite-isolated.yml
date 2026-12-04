@@ -25,25 +25,26 @@ jobs:
         with: {node-version: 22}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
-      - name: Build disposable debug client from the verified source
+      - name: Prepare debug client from the verified source
         run: |
-          test "$(git rev-parse HEAD^)" = 3fd376763b5af4c58c36e796cc1f5c96fa603816
-          git diff --exit-code HEAD^ -- app shared
+          git fetch --no-tags --depth 1 origin 3fd376763b5af4c58c36e796cc1f5c96fa603816
+          git diff --exit-code 3fd376763b5af4c58c36e796cc1f5c96fa603816 -- app shared
           git fetch --no-tags --depth 1 origin 55d424e1fc0cd0e215b7252601ef9d82308ca37b
           git restore --source=55d424e1fc0cd0e215b7252601ef9d82308ca37b -- ':(glob)supabase/migrations/010[012]*.sql'
           cd app
           node -e 'const x=require("./app.json"); if(x.expo.android.versionCode!==60 || x.expo.version!=="1.1.8")process.exit(1); Object.assign(x.expo.extra,{supabaseUrl:process.env.EXPO_PUBLIC_SUPABASE_URL,supabaseAnonKey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY});require("fs").writeFileSync("app.json",JSON.stringify(x))'
           npm ci --legacy-peer-deps --no-audit --no-fund
           npx expo prebuild --platform android --no-install
-          cd android
-          bash gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
       - name: Start local fixture and Metro
         run: |
           bash scripts/pilot-android-qa/start-ci.sh "$GITHUB_WORKSPACE"
           cd app
-          CI=1 EXPO_OFFLINE=1 nohup npx expo start --localhost --port 8081 --no-dev --minify >/tmp/pilot-metro.log 2>&1 </dev/null &
+          CI=1 EXPO_OFFLINE=1 NODE_OPTIONS=--dns-result-order=ipv4first nohup npx expo start --lan --port 8081 --no-dev --minify >/tmp/pilot-metro.log 2>&1 </dev/null &
           for i in {1..60}; do if curl -fsS http://127.0.0.1:8081/status >/dev/null; then break; fi; sleep 2; done
-          curl -fsS http://127.0.0.1:8081/status
+          if ! curl -fsS http://127.0.0.1:8081/status; then tail -45 /tmp/pilot-metro.log; exit 1; fi
+      - name: Compile emulator client for x86_64
+        working-directory: app/android
+        run: bash gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
       - name: Start disposable Android 15
         run: |
           sudo chmod 666 /dev/kvm
@@ -77,6 +78,7 @@ jobs:
             routes=$(adb shell ip "$family" route show table all)
             if grep -q '^default' <<<"$routes"; then exit 1; fi
           done
+          adb shell setprop metro.host 127.0.0.1
           adb reverse tcp:54321 tcp:54321
           adb reverse tcp:8081 tcp:8081
           adb shell wm size 1080x2160
