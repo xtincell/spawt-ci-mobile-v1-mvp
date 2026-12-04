@@ -37,6 +37,7 @@ jobs:
           npx expo prebuild --platform android --no-install
       - name: Start local fixture and Metro
         run: |
+          node -e 'const fs=require("node:fs");const path="scripts/pilot-android-qa/comptes-test.json";const accounts=JSON.parse(fs.readFileSync(path));Object.assign(accounts[0],{external:true,demo:false});fs.writeFileSync(path,JSON.stringify(accounts))'
           bash scripts/pilot-android-qa/start-ci.sh "$GITHUB_WORKSPACE"
           cd app
           CI=1 EXPO_OFFLINE=1 NODE_OPTIONS=--dns-result-order=ipv4first nohup npx expo start --lan --port 8081 --no-dev --minify >/tmp/pilot-metro.log 2>&1 </dev/null &
@@ -92,6 +93,12 @@ jobs:
           curl -fsS http://127.0.0.1:8081/status
           result=$(docker exec "$PILOT_DB_CONTAINER" psql -XAt -U postgres -d pilot_http -c "SELECT to_regclass('pilot_private.favorite_receipts') IS NOT NULL AND to_regprocedure('public.admin_pilot_funnel(timestamptz,timestamptz)') IS NOT NULL AND EXISTS(SELECT FROM public.places);")
           test "$result" = t
+          account=$(node -pe 'require("./scripts/pilot-android-qa/comptes-test.json")[0].id')
+          population=$(docker exec "$PILOT_DB_CONTAINER" psql -XAt -U postgres -d pilot_http -c "SELECT population FROM pilot_private.people WHERE person='$account'")
+          test "$population" = externe
+          admin=$(cat /proc/sys/kernel/random/uuid)
+          rule=$(docker exec "$PILOT_DB_CONTAINER" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d pilot_http -c "BEGIN;INSERT INTO auth.users(id) VALUES ('$admin');INSERT INTO public.spawt_staff(id,email,display_name,role,is_active) VALUES ('$admin','$admin@example.invalid','Recette','admin',true);SET LOCAL ROLE authenticated;SET LOCAL request.jwt.claim.sub='$admin';SELECT public.admin_pilot_funnel(now()-interval '1 day',now())->>'activation_rule';ROLLBACK;")
+          test "$rule" = confirmed_place_favorite_v2
       - name: Compile emulator client for x86_64
         working-directory: app/android
         run: bash gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
