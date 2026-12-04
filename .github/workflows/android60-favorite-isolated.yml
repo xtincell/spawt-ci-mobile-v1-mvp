@@ -39,6 +39,9 @@ jobs:
         run: |
           node -e 'const fs=require("node:fs");const path="scripts/pilot-android-qa/comptes-test.json";const accounts=JSON.parse(fs.readFileSync(path));Object.assign(accounts[0],{external:true,demo:false});fs.writeFileSync(path,JSON.stringify(accounts))'
           bash scripts/pilot-android-qa/start-ci.sh "$GITHUB_WORKSPACE"
+          cp scripts/pilot-android-qa/fixture-entry.tsx app/app/index.tsx
+          node -e 'const a=require("./scripts/pilot-android-qa/comptes-test.json")[0];require("fs").writeFileSync("app/qa-fixture.json",JSON.stringify({id:a.id,phone:a.phone}))'
+          git diff --exit-code 3fd376763b5af4c58c36e796cc1f5c96fa603816 -- 'app/app/(tabs)' app/src shared
           cd app
           CI=1 EXPO_OFFLINE=1 NODE_OPTIONS=--dns-result-order=ipv4first nohup npx expo start --lan --port 8081 --no-dev --minify >/tmp/pilot-metro.log 2>&1 </dev/null &
           for i in {1..60}; do if curl -fsS http://127.0.0.1:8081/status >/dev/null; then break; fi; sleep 2; done

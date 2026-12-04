@@ -17,8 +17,20 @@ if not re.fullmatch(r"spawt-pilot-[A-Za-z0-9_-]+-db", db):
 for af in ("-4","-6"):
     assert not re.search(r"^default\b",native.adb("shell","ip",af,"route","show","table","all"),re.M)
 native.adb("shell","am","start","-W","-n",native.PACKAGE+"/.MainActivity")
-native.login(account)
-native.find("Accueil")
+# The throwaway entry authenticates a returning synthetic account on the loopback gateway.
+# Only the splash entry is replaced. Every home card and favorite handler is the build-60 source.
+for poll in range(100):
+    nodes=list(native.tree().iter("node"))
+    for node in nodes:
+        resource=node.get("resource-id","").split("/")[-1]
+        if resource.startswith("qa-bootstrap-failed"): raise RuntimeError(resource)
+    if native.dismiss_notification_prompt(native.tree()): continue
+    skip=next((n for n in nodes if native.match("app-opening-skip",n)),None)
+    if skip is not None: native.touch(skip)
+    if any(native.match("Accueil",n) or n.get("resource-id","").split("/")[-1].startswith("save-intent-") for n in nodes): break
+    if poll in (10,30,60):
+        print("Fixture startup markers",[n.get("resource-id","").split("/")[-1] for n in nodes if "qa-bootstrap" in n.get("resource-id","")],flush=True)
+    time.sleep(1)
 place = None
 for attempt in range(15):
     nodes=native.tree().iter("node")
