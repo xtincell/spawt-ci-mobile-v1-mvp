@@ -20,11 +20,15 @@ native.adb("shell","am","start","-W","-n",native.PACKAGE+"/.MainActivity")
 # The throwaway entry authenticates a returning synthetic account on the loopback gateway.
 # Only the splash entry is replaced. Every home card and favorite handler is the build-60 source.
 for poll in range(100):
-    nodes=list(native.tree().iter("node"))
+    try:
+        tree=native.tree()
+    except (native.ET.ParseError, subprocess.SubprocessError):
+        time.sleep(1); continue
+    nodes=list(tree.iter("node"))
     for node in nodes:
         resource=node.get("resource-id","").split("/")[-1]
         if resource.startswith("qa-bootstrap-failed"): raise RuntimeError(resource)
-    if native.dismiss_notification_prompt(native.tree()): continue
+    if native.dismiss_notification_prompt(tree): continue
     skip=next((n for n in nodes if native.match("app-opening-skip",n)),None)
     if skip is not None: native.touch(skip)
     if any(native.match("Accueil",n) or n.get("resource-id","").split("/")[-1].startswith("save-intent-") for n in nodes): break

@@ -71,8 +71,13 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" shell input keyevent 82
       - name: Disable the guest network before installing the app
         run: |
-          adb root
-          adb wait-for-device
+          for i in {1..8}; do
+            timeout 20 adb wait-for-device || continue
+            if test "$(adb shell id -u 2>/dev/null | tr -d '\r')" = 0; then break; fi
+            adb root || true
+            sleep 3
+          done
+          timeout 30 adb wait-for-device
           test "$(adb shell id -u | tr -d '\r')" = 0
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
