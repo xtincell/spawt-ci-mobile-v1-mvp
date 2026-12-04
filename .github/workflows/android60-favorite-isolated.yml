@@ -1,0 +1,88 @@
+name: Android 60 favorite on an offline emulator
+on:
+  push:
+    branches: ['qa/android60-favori-local-20261204']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_spawt_abidjan_local_recette
+      EXPO_NO_TELEMETRY: 1
+      EXPO_NO_DOTENV: 1
+      ANDROID_USER_HOME: /tmp/spawt-pilot-android
+      ANDROID_AVD_HOME: /tmp/spawt-pilot-android/avd
+      ADB_VENDOR_KEYS: /tmp/spawt-pilot-android/adbkey
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Build disposable debug client from the verified source
+        run: |
+          test "$(git rev-parse HEAD^)" = 3fd376763b5af4c58c36e796cc1f5c96fa603816
+          git diff --exit-code HEAD^ -- app shared
+          git fetch --no-tags --depth 1 origin 55d424e1fc0cd0e215b7252601ef9d82308ca37b
+          git restore --source=55d424e1fc0cd0e215b7252601ef9d82308ca37b -- ':(glob)supabase/migrations/010[012]*.sql'
+          cd app
+          node -e 'const x=require("./app.json"); if(x.expo.android.versionCode!==60 || x.expo.version!=="1.1.8")process.exit(1); Object.assign(x.expo.extra,{supabaseUrl:process.env.EXPO_PUBLIC_SUPABASE_URL,supabaseAnonKey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY});require("fs").writeFileSync("app.json",JSON.stringify(x))'
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npx expo prebuild --platform android --no-install
+          cd android
+          bash gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
+      - name: Start local fixture and Metro
+        run: |
+          bash scripts/pilot-android-qa/start-ci.sh "$GITHUB_WORKSPACE"
+          cd app
+          CI=1 EXPO_OFFLINE=1 nohup npx expo start --localhost --port 8081 --no-dev --minify >/tmp/pilot-metro.log 2>&1 </dev/null &
+          for i in {1..60}; do if curl -fsS http://127.0.0.1:8081/status >/dev/null; then break; fi; sleep 2; done
+          curl -fsS http://127.0.0.1:8081/status
+      - name: Start disposable Android 15
+        run: |
+          sudo chmod 666 /dev/kvm
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64' >/dev/null
+          df -h .
+          mkdir -p "$ANDROID_AVD_HOME"
+          mkdir -p "$HOME/.android"
+          "$ANDROID_HOME/platform-tools/adb" keygen "$ANDROID_USER_HOME/adbkey" >/dev/null
+          install -m 600 "$ANDROID_USER_HOME/adbkey" "$HOME/.android/adbkey"
+          install -m 644 "$ANDROID_USER_HOME/adbkey.pub" "$HOME/.android/adbkey.pub"
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n pilot -k 'system-images;android-35;google_apis;x86_64' --device pixel_5 --path "$ANDROID_AVD_HOME/pilot.avd" --force
+          test -s "$ANDROID_AVD_HOME/pilot.ini"
+          echo "disk.dataPartition.size=2048M" >> "$ANDROID_AVD_HOME/pilot.avd/config.ini"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd pilot -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -memory 3072 -cores 2 > "$RUNNER_TEMP/pilot-emulator.log" 2>&1 &
+          emulator_pid=$!
+          sleep 5
+          tail -c 7000 "$RUNNER_TEMP/pilot-emulator.log"
+          kill -0 "$emulator_pid"
+          if ! timeout 240s "$ANDROID_HOME/platform-tools/adb" wait-for-device; then tail -c 12000 "$RUNNER_TEMP/pilot-emulator.log"; exit 1; fi
+          for i in {1..90}; do if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 2; done
+          "$ANDROID_HOME/platform-tools/adb" shell input keyevent 82
+      - name: Disable the guest network before installing the app
+        run: |
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          sleep 3
+          for family in -4 -6; do
+            routes=$(adb shell ip "$family" route show table all)
+            if grep -q '^default' <<<"$routes"; then exit 1; fi
+          done
+          adb reverse tcp:54321 tcp:54321
+          adb reverse tcp:8081 tcp:8081
+          adb shell wm size 1080x2160
+          adb shell wm density 420
+          apk="$GITHUB_WORKSPACE/app/android/app/build/outputs/apk/debug/app-debug.apk"
+          adb install "$apk"
+          echo "PILOT_DEBUG_APK=$apk" >> "$GITHUB_ENV"
+      - name: Authenticate the synthetic fixture and exercise the home favorite
+        run: python3 scripts/pilot-android-qa/home60.py
