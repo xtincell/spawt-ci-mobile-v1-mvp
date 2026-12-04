@@ -93,13 +93,13 @@ DO $$ DECLARE n int; k uuid; pid uuid; BEGIN
   END IF;
  END LOOP;
 END $$;
-SELECT pg_temp.ok((SELECT count(*)=1 AND min(origin)='whatsapp' FROM pilot_private.activations('2020-11-28Z','2020-12-05Z')),
- 'même personne, même lieu, dans l’ordre, deux appareils/lieux dédupliqués, borne fin exclue, démo et interne exclus');
+SELECT pg_temp.ok((SELECT count(*)=0 FROM pilot_private.activations('2020-11-28Z','2020-12-05Z')),
+ 'les anciens horodatages des gestes ne remplacent pas les dates de confirmation serveur');
 SELECT pg_temp.ok((SELECT count(*)=0 FROM pilot_private.usage WHERE event='spawt_confirmed'),'spawt local = zéro');
 INSERT INTO public.spawt_checkin(id,spawter_id,place_id,arrived_at,checked_in_at,check_in_type,geolocation_source)
  VALUES(pg_temp.id(900),pg_temp.id(1),pg_temp.id(21),'2020-11-29 08:00:00+00','2020-11-29 08:02:00+00','manual','manual');
 SELECT pg_temp.ok((SELECT count(*)=1 FROM pilot_private.usage WHERE event='spawt_confirmed' AND beta_code='B01' AND spawt_id=pg_temp.id(900)), 'spawt serveur au lieu effectivement visité');
-SELECT pg_temp.ok((SELECT sum(active_people)=1 FROM pilot_private.funnel('2020-11-28Z','2020-12-05Z')),'attribution exclusive de la première paire qualifiante');
+SELECT pg_temp.ok((SELECT sum(active_people)=0 FROM pilot_private.funnel('2020-11-28Z','2020-12-05Z')),'aucune confirmation serveur dans cette ancienne période');
 \if :{?example}
 COPY (SELECT at_utc,person_id,place_id,event,population,origin,beta_code,spawt_id,journey_id FROM pilot_private.usage WHERE beta_code='B01' ORDER BY at_utc) TO STDOUT WITH CSV HEADER;
 \endif
