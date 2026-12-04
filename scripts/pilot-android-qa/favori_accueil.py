@@ -72,7 +72,9 @@ ROLLBACK;"""
         guard()
         adb("shell","uiautomator","dump","/sdcard/pilot-favorite-ui.xml")
         surface=ET.fromstring(adb("exec-out","cat","/sdcard/pilot-favorite-ui.xml"))
-        targets=[n for n in surface.iter("node") if n.get("package")=="com.upgraders.spawt" and n.get("resource-id","").split("/")[-1]=="save-intent-"+str(args.place) and n.get("enabled")=="true"]
+        names=sql(f"SELECT name FROM public.places WHERE id='{args.place}'")
+        captions={f"Ajouter {names} à mes favoris",f"Retirer {names} de mes favoris"}
+        targets=[n for n in surface.iter("node") if n.get("package")=="com.upgraders.spawt" and (n.get("resource-id","").split("/")[-1]=="save-intent-"+str(args.place) or n.get("content-desc","").strip() in captions) and n.get("enabled")=="true"]
         check(len(targets)==1, "Bouton favori du lieu attendu sur l’accueil")
         x,y,r,b=map(int,re.findall(r"-?\d+",targets[0].attrib["bounds"]))
         adb("shell","input","tap",str((x+r)//2),str((y+b)//2))

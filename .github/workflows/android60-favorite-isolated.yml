@@ -99,7 +99,8 @@ jobs:
           adb reverse --list
           curl -fsS http://127.0.0.1:54321/health >/dev/null
           curl -fsS http://127.0.0.1:8081/status
-          result=$(docker exec "$PILOT_DB_CONTAINER" psql -XAt -U postgres -d pilot_http -c "SELECT to_regclass('pilot_private.favorite_receipts') IS NOT NULL AND to_regprocedure('public.admin_pilot_funnel(timestamptz,timestamptz)') IS NOT NULL AND EXISTS(SELECT FROM public.places);")
+          node scripts/pilot-android-qa/seed-carte.mjs | docker exec -i "$PILOT_DB_CONTAINER" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d pilot_http > /dev/null
+          result=$(docker exec "$PILOT_DB_CONTAINER" psql -XAt -U postgres -d pilot_http -c "SELECT to_regclass('pilot_private.favorite_receipts') IS NOT NULL AND to_regprocedure('public.admin_pilot_funnel(timestamptz,timestamptz)') IS NOT NULL AND (SELECT count(*) FROM public.places WHERE is_published AND city_code='abidjan')>=100;")
           test "$result" = t
           account=$(node -pe 'require("./scripts/pilot-android-qa/comptes-test.json")[0].id')
           population=$(docker exec "$PILOT_DB_CONTAINER" psql -XAt -U postgres -d pilot_http -c "SELECT population FROM pilot_private.people WHERE person='$account'")
@@ -121,4 +122,18 @@ jobs:
           adb install "$apk"
           echo "PILOT_DEBUG_APK=$apk" >> "$GITHUB_ENV"
       - name: Authenticate the synthetic fixture and exercise the home favorite
-        run: python3 scripts/pilot-android-qa/home60.py
+        run: |
+          python3 scripts/pilot-android-qa/home60.py
+      - name: Report only anonymous fixture endpoint status counts
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import collections,json,os,pathlib
+          path=pathlib.Path(os.environ.get("PILOT_HTTP_TRACE","/missing"))
+          if path.is_file():
+              counts=collections.Counter()
+              for line in path.read_text().splitlines():
+                  x=json.loads(line)
+                  counts[(x.get("route"),x.get("status"),x.get("code",""))]+=1
+              print(sorted(counts.items()))
+          PY
