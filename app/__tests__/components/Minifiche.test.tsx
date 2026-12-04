@@ -196,8 +196,8 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(name.props.numberOfLines).toBeUndefined();
     expect(text()).toContain("Rue Paul Langevin, Zone 4");
     expect(text()).toContain("cuisine.cafe");
-    // Le favori n'est plus sur le recto : il est au verso, dans la fiche (03/12/2026).
-    expect(tree.root.findAllByType(OutingActions)).toHaveLength(0);
+    // Le favori est sur la carte, à la place du bouton carte (04/12/2026).
+    expect(tree.root.findByType(OutingActions).props).toMatchObject({ placeId: leCha.placeId, name: "Le Chā", onHomeCard: true, homeCardSize: 48 });
   });
 
   it("charge les trois derniers avis du lieu, à la demande, et montre leurs visages avec la note", async () => {
@@ -280,19 +280,18 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(text()).not.toContain("home.card_faces_read");
   });
 
-  it("deux boutons sur la carte : « Voir la fiche » et le spawt sur la carte, plus rien dessous", async () => {
+  it("deux boutons sur la carte : « Voir la fiche » et le favori, plus rien dessous ni bouton carte", async () => {
     mockReviews.mockResolvedValue(reviews);
     const onPress = jest.fn();
     const onOpenReviews = jest.fn();
     await render(card(rated, { onPress, onOpenReviews }));
-    for (const id of [`home-card-open-${leCha.placeId}`, `home-card-map-${leCha.placeId}`]) {
-      expect(pressable(id)!.props.style({ pressed: false }).height).toBeGreaterThanOrEqual(44);
-    }
+    expect(pressable(`home-card-open-${leCha.placeId}`)!.props.style({ pressed: false }).height).toBe(48);
+    expect(tree.root.findByType(OutingActions).props).toMatchObject({ onHomeCard: true, homeCardSize: 48 });
+    expect(pressable(`home-card-map-${leCha.placeId}`)).toBeUndefined();
     expect(pressable(`home-card-reviews-open-${leCha.placeId}`)).toBeUndefined();
     act(() => pressable(`home-card-open-${leCha.placeId}`)!.props.onPress());
-    act(() => pressable(`home-card-map-${leCha.placeId}`)!.props.onPress());
     expect(onPress).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/carte", params: { lieu: leCha.placeId } });
+    expect(mockPush).not.toHaveBeenCalled();
     expect(text()).toContain("home.card_open");
     expect(text()).not.toContain("home.card_all_reviews");
   });

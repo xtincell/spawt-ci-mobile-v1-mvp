@@ -14,7 +14,9 @@ import { mokaSays } from "../lib/moka-says";
  * `onHomeCard` : le favori seul, en pastille ronde à poser sur la photo d'une carte de lieu.
  * `name` : le nom du lieu, pour que Moka confirme le geste ; un plat porte déjà le sien.
  */
-export function OutingActions({ placeId, dish, full = false, onHomeCard = false, name }: { placeId: string; dish?: MenuItem; full?: boolean; onHomeCard?: boolean; name?: string | undefined }) {
+export function OutingActions({ placeId, dish, full = false, onHomeCard = false, homeCardSize = 44, name }: { placeId: string; dish?: MenuItem; full?: boolean; onHomeCard?: boolean;
+  /** Diamètre du favori rond de la carte : 48 à côté de « Voir la fiche », pour la même hauteur. */
+  homeCardSize?: number; name?: string | undefined }) {
   const theme = useTheme(); const { t } = useTranslation(); const router = useRouter();
   const owner = useSpawterStore(s => s.spawter?.id);
   const placeSaved = useSpawterStore(s => s.savedPlaceIds.has(placeId));
@@ -42,7 +44,7 @@ export function OutingActions({ placeId, dish, full = false, onHomeCard = false,
   if (onHomeCard) return <Pressable testID={`save-intent-${placeId}`} accessibilityRole="button" disabled={busy}
     accessibilityLabel={t(saved ? "home.card_unsave" : "home.card_save", { name: name ?? "" })} accessibilityState={{ selected: saved, disabled: busy }}
     onPress={toggle} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-    style={{ width: 44, height: 44, borderRadius: theme.radius.full, alignItems: "center", justifyContent: "center",
+    style={{ width: homeCardSize, height: homeCardSize, borderRadius: theme.radius.full, alignItems: "center", justifyContent: "center",
       backgroundColor: saved ? theme.colors.brand.honey : theme.colors.surface.editorial, ...theme.elevation.sm }}>
     <Ico name="bookmark" size={22} filled={saved} color={saved ? theme.colors.text.onBrand : theme.colors.brand.deep} />
   </Pressable>;

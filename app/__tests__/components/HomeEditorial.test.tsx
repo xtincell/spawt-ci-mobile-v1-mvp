@@ -88,13 +88,13 @@ it("uses official covers, falls back inside the same card, and gates the communi
   // La note de la Bande n'est dite que pour un lieu qui a des avis publics.
   expect(ratedCard.props.accessibilityLabel).toContain("home.card_score_aria");
   expect(cards.find(node => node.props.accessibilityLabel?.startsWith("Sans avis"))!.props.accessibilityLabel).not.toContain("home.card_score_aria");
-  // Le favori n'est plus sur la carte (recto) : il est dans la fiche (03/12/2026).
-  expect(tree.root.findAllByType(OutingActions)).toHaveLength(0);
+  // Le favori est sur la carte, à côté de « Voir la fiche », à la place du bouton carte (04/12/2026).
+  expect(tree.root.findAllByType(OutingActions).map(node => node.props.onHomeCard)).toEqual([true, true]);
   act(() => ratedCard.props.onPress());
   expect(onPlacePress).toHaveBeenCalledWith(reviewed);
   // Plus de « Tous les avis » sous la carte (03/12/2026) : la fiche et le spawt sur la carte, sur la carte.
   expect(tree.root.findAll(n => n.props.testID === `home-card-reviews-open-${place.id}`)).toHaveLength(0);
-  expect(tree.root.findAll(n => n.props.testID === `home-card-map-${place.id}` && typeof n.props.onPress === "function").length).toBeGreaterThan(0);
+  expect(tree.root.findAll(n => n.props.testID === `home-card-map-${place.id}`)).toHaveLength(0);
   expect(coverNode()).toBeDefined();
   act(() => coverNode()!.props.onError());
   expect(coverNode()).toBeUndefined();

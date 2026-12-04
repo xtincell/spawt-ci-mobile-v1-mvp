@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Image, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useRouter } from "expo-router";
 import { useTheme } from "../theme/ThemeProvider";
 import { getPlaceBudgetLabel } from "../lib/format-price";
 import type { PlaceWithScore } from "../lib/matching";
@@ -10,6 +9,7 @@ import type { PlaceReview } from "../lib/data-source";
 import { reviewLead, usePlaceFaces } from "../lib/place-faces";
 import { placeDisplayName } from "../lib/place-name";
 import { PlaceActivityPill } from "./PlaceActivityPill";
+import { OutingActions } from "./OutingActions";
 import { EditorialArtwork } from "./EditorialArtwork";
 import { PracticalBand, type BandPlacement } from "./PracticalBand";
 import { ReviewFace, mokaPose } from "./ReviewFace";
@@ -70,7 +70,6 @@ interface Props {
 export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout }: Props) {
   const { colors, spacing, radius, elevation, typography: { preset } } = useTheme();
   const { t } = useTranslation();
-  const router = useRouter();
   const narrow = useWindowDimensions().width < 380;
   const macaron = narrow ? 52 : 56;
   const { place, adn } = item;
@@ -237,9 +236,6 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
             <Text testID="home-card-name" style={{ ...preset.display, fontSize: narrow ? 24 : 28, lineHeight: narrow ? 26 : 30, letterSpacing: -0.5, flex: 1, minWidth: 0, color: colors.text.primary }}>
               {name}
             </Text>
-            {/* Écran étroit : le coup de cœur passe sur la ligne du nom, pour que la note à visages ne le
-                recouvre jamais. Le favori n'est plus sur la carte (recto) : il est au verso, dans la fiche (03/12/2026). */}
-            {narrow ? <View style={{ marginTop: -spacing.xs }}><MacaronHeart placeId={place.id} name={name} /></View> : null}
           </View>
           <Text style={{ ...preset.caption, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: 16, letterSpacing: 1.2, marginTop: spacing.xs,
             textTransform: "uppercase", color: cuisines ? colors.brand.deep : colors.text.tertiary }}>
@@ -257,8 +253,9 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               <PracticalBand place={place} distanceKm={distanceKm} placement="adresse" />
             </View>
           ) : null}
-          {/* Les deux boutons de la carte, sur la carte (03/12/2026) : la fiche, et le spawt sur la carte.
-              Plus de rangée dessous : la note à visages ouvre déjà les avis. */}
+          {/* Les deux boutons de la carte, sur la carte (03/12/2026) : la fiche, et le favori, à la place du
+              bouton « sur la carte » (correction d'Alexandre du 04/12). Plus de rangée dessous : la note à visages
+              ouvre déjà les avis. */}
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md }}>
             <Pressable
               testID={`home-card-open-${place.id}`}
@@ -271,21 +268,12 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: 15, lineHeight: 18, color: colors.text.inverse }}>{t("home.card_open")}</Text>
               <Ico name="arrow-right" size={17} color={colors.text.inverse} />
             </Pressable>
-            <Pressable
-              testID={`home-card-map-${place.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={t("home.card_map_aria", { name })}
-              hitSlop={4}
-              onPress={() => router.push({ pathname: "/(tabs)/carte", params: { lieu: place.id } } as never)}
-              style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center",
-                borderWidth: 2, borderColor: colors.brand.deep, backgroundColor: colors.surface.raised, opacity: pressed ? 0.7 : 1 })}
-            >
-              <Ico name="map" size={20} color={colors.brand.deep} />
-            </Pressable>
+            <OutingActions placeId={place.id} name={name} onHomeCard homeCardSize={48} />
           </View>
         </Pressable>
 
-        {/* L'axe du bord bas de la photo : le macaron à gauche (coup de cœur sur son bord), la note à droite. */}
+        {/* L'axe du bord bas de la photo : le macaron à gauche ; à droite, le coup de cœur puis la note à visages
+            (le cœur se pose à gauche de la note, correction d'Alexandre du 04/12). */}
         <View
           pointerEvents="box-none"
           style={{
@@ -295,12 +283,9 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
         >
           <View style={{ width: macaron, height: macaron }}>
             <PlaceMacaron place={place} size={macaron} />
-            {narrow ? null : (
-              <View style={{ position: "absolute", left: macaron - 12, top: macaron / 2 - 18 }}>
-                <MacaronHeart placeId={place.id} name={name} />
-              </View>
-            )}
           </View>
+          <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <MacaronHeart placeId={place.id} name={name} />
           {rated || shown.length > 0 ? (
             <Pressable
               testID={`home-card-faces-${place.id}`}
@@ -357,6 +342,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", fontSize: 13, lineHeight: 16, color: colors.brand.deep }}>{t("home.card_first_review_pill")}</Text>
             </Pressable>
           )}
+          </View>
         </View>
       </View>
 
