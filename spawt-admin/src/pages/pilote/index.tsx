@@ -3,9 +3,12 @@ import { useGetIdentity } from "@refinedev/core";
 import { supabaseClient } from "../../utility/supabaseClient";
 import "./pilote.css";
 
-type Origin = { origin: string; arrivals: number; download_clicks: number; download_receipts?: number; onboarded?: number; first_opens: number; acquired_installs: number; reopens: number; viewers: number; savers: number; active_people: number; spawters: number };
-type Report = { download_receipts?: number; onboarding_campaigns?: {origin:string;campaign:string;n:number}[]; checked_at: string; onboarded: number; active: number; viewers: number; savers: number; origins: Origin[]; recent: { at_utc: string; origin: string; place: string; person_ref: string }[] };
-const labels: Record<string, string> = {facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp", other: "Autre", unknown: "Inconnu"};
+type Origin = { origin: string; arrivals: number; download_clicks: number; download_receipts?: number; native_unmeasurable?: number; interrupted?: number; cancelled?: number; onboarded?: number; first_opens: number; acquired_installs: number; reopens: number; viewers: number; savers: number; active_people: number; spawters: number };
+type Tag = { origin: string; medium: string | null; campaign: string | null; creative: string | null; arrivals: number; download_clicks: number };
+type Distribution = {channel:string; first_opens:number; favorite_adds:number};
+const channelLabel = (channel?: string) => channel === "site_direct" ? "Site direct" : "Non établi";
+type Report = { distribution_channels?: Distribution[]; attribution_tags?: Tag[]; activation_rule?: string; download_receipts?: number; onboarding_campaigns?: {origin:string;campaign:string;n:number}[]; checked_at: string; onboarded: number; active: number; viewers: number; savers: number; origins: Origin[]; recent: { distribution_channel?: string; at_utc: string; origin: string; place: string; person_ref: string }[] };
+const labels: Record<string, string> = {meta: "Meta (placement inconnu)", tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp", other: "Autre", unknown: "Inconnu"};
 const originLabel = (key: string) => labels[key] ?? "Inconnu";
 const format = new Intl.NumberFormat("fr-FR");
 const dateTime = new Intl.DateTimeFormat("fr-FR", {dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Abidjan"});
@@ -59,18 +62,30 @@ export function PilotPage() {
       <dl className="pilot-kpis">
         {([["Arrivées sur le site",total("arrivals")],["Clics Télécharger",total("download_clicks")],["APK reçus dans le navigateur",data.download_receipts ?? null],["Premières ouvertures",total("first_opens")],["Installations attribuées",total("acquired_installs")],["Onboardings reçus",data.onboarded],["Personnes ayant ouvert une fiche",data.viewers],["Personnes ayant ajouté un favori",data.savers],["Personnes activées",data.active]] as const).map(([label,value])=><div className="panel" key={label}><dt>{label}</dt><dd>{value === null ? "Non mesuré" : format.format(value)}</dd></div>)}
       </dl>
-      <p>Un APK reçu = transfert complet observé par la page, avant enregistrement du fichier. Les téléchargements directs et navigateurs non instrumentés ne sont pas mesurés. Onboarding reçu = fin signalée par l’app, avec un Palais présent en base. Actif = fiche ouverte puis même lieu ajouté en favori pendant la période, une fois par personne.</p>
+      <p>Un APK reçu = transfert complet observé par la page, avant enregistrement du fichier. Le transfert natif, l’interruption et l’annulation sont signalés séparément. Chaque colonne compte les parcours distincts ayant signalé cet état. Un parcours peut réessayer et apparaître dans plusieurs colonnes. Les téléchargements directs et les parcours antérieurs à l’instrumentation restent non mesurables. Onboarding reçu = fin signalée par l’app, avec un Palais présent en base. {data.activation_rule === "confirmed_place_favorite_v2" ? "Une personne est activée dès son premier ajout de lieu en favori confirmé par le serveur pendant la période. Une consultation de fiche est comptée séparément." : "Règle historique de ce rapport : fiche ouverte puis même lieu ajouté en favori pendant la période, une fois par personne."}</p>
       <section><h2>Par origine</h2><p>« Inconnu » couvre les parcours sans raccord à une campagne, y compris les anciens onboardings sans preuve d’installation.</p>
-        <div className="pilot-table"><table><thead><tr>{["Origine","Arrivées","Clics APK","APK reçus","1res ouvertures","Installations attribuées","Réouvertures","Onboardings","Personnes ayant vu une fiche","Personnes ayant ajouté un favori","Actifs","Spawters"].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>
-        {data.origins.map(r=><tr key={r.origin}><th scope="row">{originLabel(r.origin)}</th>{[r.arrivals,r.download_clicks,r.download_receipts,r.first_opens,r.acquired_installs,r.reopens,r.onboarded,r.viewers,r.savers,r.active_people,r.spawters].map((n,i)=><td key={i}>{n === undefined ? "Non mesuré" : format.format(n)}</td>)}</tr>)}
+        <div className="pilot-table"><table><thead><tr>{["Origine","Arrivées","Clics APK","APK reçus","Téléchargements natifs non mesurables","Transferts interrompus","Transferts annulés","1res ouvertures","Installations attribuées","Réouvertures","Onboardings","Personnes ayant vu une fiche","Personnes ayant ajouté un favori","Actifs","Spawters"].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>
+        {data.origins.map(r=><tr key={r.origin}><th scope="row">{originLabel(r.origin)}</th>{[r.arrivals,r.download_clicks,r.download_receipts,r.native_unmeasurable,r.interrupted,r.cancelled,r.first_opens,r.acquired_installs,r.reopens,r.onboarded,r.viewers,r.savers,r.active_people,r.spawters].map((n,i)=><td key={i}>{n === undefined ? "Non mesuré" : format.format(n)}</td>)}</tr>)}
         </tbody></table></div>
+      </section>
+      {data.attribution_tags && <section><h2>Paramètres des arrivées et des clics</h2>
+        <div className="pilot-table"><table><thead><tr>{["Origine","Support","Campagne","Création","Arrivées","Clics Télécharger"].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
+          <tbody>{data.attribution_tags.map(tag=><tr key={JSON.stringify([tag.origin,tag.medium,tag.campaign,tag.creative])}>
+            <th scope="row">{originLabel(tag.origin)}</th><td>{tag.medium ?? "Non renseigné"}</td><td>{tag.campaign ?? "Non renseignée"}</td><td>{tag.creative ?? "Non renseignée"}</td>
+            <td>{format.format(tag.arrivals)}</td><td>{format.format(tag.download_clicks)}</td></tr>)}</tbody></table></div>
+      </section>}
+      <section><h2>Canal de téléchargement</h2>
+        <p>Site direct indique une installation reliée au clic Télécharger du site. La campagne d’origine est indiquée séparément. Le reçu de transfert des octets est mesuré par le navigateur.</p>
+        {data.distribution_channels ? <table><thead><tr><th>Canal</th><th>Premières ouvertures</th><th>Ajouts favoris confirmés</th></tr></thead><tbody>
+          {data.distribution_channels.map(c=><tr key={c.channel}><th scope="row">{channelLabel(c.channel)}</th><td>{format.format(c.first_opens)}</td><td>{format.format(c.favorite_adds)}</td></tr>)}
+        </tbody></table> : <p>Ventilation indisponible.</p>}
       </section>
       <section><h2>Onboardings par campagne</h2>
         {data.onboarding_campaigns?.length ? <ul>{data.onboarding_campaigns.map(c=><li key={c.campaign+c.origin}>{c.campaign} · {originLabel(c.origin)} : {format.format(c.n)}</li>)}</ul> : <p>{data.onboarding_campaigns ? "Aucun onboarding relié à une campagne sur cette période." : "Ventilation non disponible."}</p>}
       </section>
       <section><h2>Derniers ajouts confirmés</h2><p>50 maximum. La référence est pseudonyme ; ni nom, ni numéro, ni e-mail.</p>
-        {data.recent.length === 0 ? <p>Aucun ajout reçu sur cette période.</p> : <div className="pilot-table"><table><thead><tr>{["Heure à Abidjan","Lieu","Origine","Référence"].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>
-          {data.recent.map((r,i)=><tr key={r.person_ref+r.at_utc+i}><td>{dateTime.format(new Date(r.at_utc))}</td><td>{r.place}</td><td>{originLabel(r.origin)}</td><td>{r.person_ref}</td></tr>)}
+        {data.recent.length === 0 ? <p>Aucun ajout reçu sur cette période.</p> : <div className="pilot-table"><table><thead><tr>{["Heure à Abidjan","Lieu","Origine","Canal de téléchargement","Référence"].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>
+          {data.recent.map((r,i)=><tr key={r.person_ref+r.at_utc+i}><td>{dateTime.format(new Date(r.at_utc))}</td><td>{r.place}</td><td>{originLabel(r.origin)}</td><td>{r.distribution_channel === undefined ? "Non mesuré" : channelLabel(r.distribution_channel)}</td><td>{r.person_ref}</td></tr>)}
         </tbody></table></div>}
       </section>
     </>}
