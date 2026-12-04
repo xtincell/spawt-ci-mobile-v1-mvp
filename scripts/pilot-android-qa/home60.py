@@ -10,6 +10,17 @@ import uuid
 
 import native
 
+def dismiss_notification(surface):
+    """Decline only the Android notification permission; do not save a screenshot."""
+    controls=[n for n in surface.iter("node") if n.get("package","").endswith(".permissioncontroller")]
+    is_notification=any("notification" in n.get("text","").casefold() for n in controls)
+    deny=next((n for n in controls if n.get("resource-id","").endswith("/permission_deny_button")),None)
+    if is_notification and deny is not None:
+        native.touch(deny)
+        time.sleep(1)
+        return True
+    return False
+
 account = native.FIXTURES[0]
 person = str(uuid.UUID(account["id"]))
 db = os.environ["PILOT_DB_CONTAINER"]
@@ -29,7 +40,7 @@ for poll in range(100):
     for node in nodes:
         resource=node.get("resource-id","").split("/")[-1]
         if resource.startswith("qa-bootstrap-failed"): raise RuntimeError(resource)
-    if native.dismiss_notification_prompt(tree): continue
+    if dismiss_notification(tree): continue
     skip=next((n for n in nodes if native.match("app-opening-skip",n)),None)
     if skip is not None: native.touch(skip)
     if any(native.match("Accueil",n) or n.get("resource-id","").split("/")[-1].startswith("save-intent-") for n in nodes): break
@@ -50,7 +61,7 @@ for attempt in range(72):
     except (native.ET.ParseError,subprocess.SubprocessError):
         continue
     nodes=list(surface.iter("node"))
-    if native.dismiss_notification_prompt(surface): continue
+    if dismiss_notification(surface): continue
     skip=next((n for n in nodes if native.match("app-opening-skip",n)),None)
     if skip is not None:
         native.touch(skip)
