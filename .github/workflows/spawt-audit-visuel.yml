@@ -25,7 +25,18 @@ jobs:
         run: |
           set -eu
           sudo chmod 666 /dev/kvm
-          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          S="$ANDROID_HOME/cmdline-tools/latest/bin"
+          if [ ! -x "$S/sdkmanager" ]; then
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o cmdline.zip
+            echo '5fdcc763663eefb86a5b8879697aa6088b041e70 cmdline.zip' | sha1sum -c -
+            unzip -q cmdline.zip -d "$RUNNER_TEMP/android-cli"
+            S="$RUNNER_TEMP/android-cli/cmdline-tools/bin"
+          fi
+          export PATH="$S:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          printf '%s\n' "$S" "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          (yes | "$S/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null) || true
+          "$S/sdkmanager" --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd -n spawt_audit -k 'system-images;android-35;google_apis;x86_64' --device pixel_5 --force
           adb start-server
           nohup emulator -avd spawt_audit -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -memory 3072 -cores 2 >emulator.log 2>&1 &
