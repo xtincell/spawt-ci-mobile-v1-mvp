@@ -1,0 +1,95 @@
+name: SPAWT audit visuel Android
+on:
+  push:
+    branches: ['qa/spawt-captures-60-20261205']
+    paths: ['.github/workflows/spawt-audit-visuel.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  captures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Télécharger le bundle de référence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 47510365597 -R "$GITHUB_REPOSITORY" -n spawt-play-open-60 -D source
+          test "$(cat source/source-commit.txt)" = 2196e44da129fd2503702075e6150e099689cd86
+          echo "ac868d85f41fef044304b94da407140b68738278bacd947b74623f2e929dd57f  source/spawt-1.1.8-build60.aab" | sha256sum -c -
+          curl -fsSL 'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar' -o bundletool.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool.jar" | sha256sum -c -
+      - name: Démarrer Android avec accélération matérielle
+        run: |
+          set -eu
+          sudo chmod 666 /dev/kvm
+          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          echo no | avdmanager create avd -n spawt_audit -k 'system-images;android-35;google_apis;x86_64' --device pixel_5 --force
+          adb start-server
+          nohup emulator -avd spawt_audit -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -memory 3072 -cores 2 >emulator.log 2>&1 &
+          timeout 240 adb wait-for-device
+          for i in {1..90}; do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 2; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Installer le bundle exact, sans écrire sur le service SPAWT
+        run: |
+          set -eu
+          mkdir captures
+          keytool -genkeypair -keystore audit.jks -storepass test-only -keypass test-only -alias audit -dname CN=SPAWT-audit -keyalg RSA -validity 2
+          java -jar bundletool.jar build-apks --bundle=source/spawt-1.1.8-build60.aab --output=audit.apks --connected-device --ks=audit.jks --ks-pass=pass:test-only --ks-key-alias=audit --key-pass=pass:test-only
+          java -jar bundletool.jar install-apks --apks=audit.apks
+          adb shell dumpsys package com.upgraders.spawt | grep -E 'versionName|versionCode|primaryCpuAbi' >captures/version.txt
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell am start -W -n com.upgraders.spawt/.MainActivity
+          sleep 8
+          adb exec-out screencap -p >captures/lancement.png
+          for deeplink in reprendre consent support actualites; do
+            adb shell am start -W -a android.intent.action.VIEW -d "spawt://$deeplink" -p com.upgraders.spawt
+            sleep 4
+            adb exec-out screencap -p >"captures/$deeplink.png"
+            adb shell uiautomator dump /sdcard/spawt.xml
+            adb exec-out cat /sdcard/spawt.xml >"captures/$deeplink.xml"
+          done
+      - name: Chiffrer les captures avant transfert
+        if: always()
+        run: |
+          set -eu
+          test -d captures
+          cat > recipient.pem <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEFTCCAn2gAwIBAgIUW9M6Q26zCtN/3qJghD4MxKeoZmswDQYJKoZIhvcNAQEL
+          BQAwGjEYMBYGA1UEAwwPU1BBV1QgVmlzdWFsIFFBMB4XDTI2MTIwNTEzNDEyNFoX
+          DTI2MTIxOTEzNDEyNFowGjEYMBYGA1UEAwwPU1BBV1QgVmlzdWFsIFFBMIIBojAN
+          BgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEArYa9tqbOmUDiNHkMO7mIVoDJTfbz
+          KGihf7IpYTZ5up9J98jKxoUaoXzFWNXI/RYpZYWiOLWmvjk1HfHkfv6wac+ePR+M
+          NX9neGqWqBct9QBdYlauGg3bMNF47/D4mAHfmN8DUlqzbKSyAXTigzBR6uoq6Z3E
+          g2dMa6eAWX+CS9f8XicoYLa0xWTHpC0OGevfiWRQQ+F50VFfmabg5+U4R8RrU5kT
+          gH049OM6Y9w2CzgUz10SWQGVcuCkZ2DnXYqP3B2kyskxj8UD2u8a9UvfoWSf3fEw
+          Et7QqKa9a6mToo6hDrnRJi/yWtwajD+/uhac9O1WiU9pqy/7hICHlgvlHlWXu/L7
+          h/H9vhQYAPV7E7+dPUcLl6heOVp3MN8ZbbWzGOQ1rLJ/e/fq2Ra5GRby66OcEx1P
+          6NW7Q7UHW9sfWiLV4OCFi9h2WoKoOLPaWRQSrYOr31PdCeO0xCBX1cG0PDa/vTGZ
+          v//s4tGPxeEBpsoa2SgV9hd6/Em5EfLDi++dAgMBAAGjUzBRMB0GA1UdDgQWBBTS
+          fVYyRKHte1GuQQKGk3QfamowezAfBgNVHSMEGDAWgBTSfVYyRKHte1GuQQKGk3Qf
+          amowezAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQCq9iyFfvih
+          nlzbN1tiWO/AxGxUFPYlcQCp/kWONYd2gbs7bY53BMwNPO4MTwgFpsuYpqMiaBnq
+          ZjewkRj0ENUfHpM3gDEiWHUQfxmCShCUVPfRsiJxkbc201rP8VRJKVwa42WtDOSK
+          ftX0zoDCNJpi5hDIPaELoJwxMxzj9yZRI+c9GB593/HIO4gmmqyf4IGQNjwpxbtb
+          4LUAv8HoWdgizqsNoYj94A8itvu3EZUBSi0taZI+tp2Tc/aD17Fd/n6A+vrWzQ1i
+          +nnKzvN+yUvM/EfftROj6ld8jVMTTRdqbTaPMM4wejp+QtieHmqSwpWD2mSp7/H9
+          p/hU/waZa3AKpPKgXBkJplmuUvCvMk/uxJEkWNZpYxgYZ4LvKtZouFZXs5VKeq9Y
+          lRwD4YnkQYBoxbtKKrbpUgHF1QfxAXMe/ykVgewi/r/foLXHpB8Uw3QGXgSPC7wB
+          17dpksIN1LAf/rv2sSRbiQGN4AtUZMhTcjfg+mAnfLXhhvuw8c5BJ0o=
+          -----END CERTIFICATE-----
+          PEM
+          tar -czf captures-private.tar.gz captures
+          openssl cms -encrypt -binary -aes256 -outform DER -in captures-private.tar.gz -out captures-private.enc recipient.pem
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-android-60-5-decembre-chiffrees
+          path: captures-private.enc
+          if-no-files-found: error
+          retention-days: 3
