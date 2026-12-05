@@ -230,18 +230,53 @@ jobs:
               r,_,n=wait(ident("otp-cell-0"),35)
               snap("03-otp",r) # Enregistrer le formulaire avant de saisir les chiffres.
               for i,d in enumerate(digits):
-                  tap("otp-cell-"+str(i),12)
-                  adb("shell","input","text",d)
+                  node=wait(ident("otp-cell-"+str(i)),12)[2]
+                  if node.get("focused")!="true":
+                      click(node)
+                      wait(lambda n: ident("otp-cell-"+str(i))(n) and n.get("focused")=="true",8)
+                  try:
+                      adb("shell","input","keyevent","KEYCODE_"+d)
+                  except Exception:
+                      raise RuntimeError("Saisie recette non vérifiée") from None
+                  if i<len(digits)-1:
+                      wait(lambda n: ident("otp-cell-"+str(i))(n) and n.get("text")==d,8)
+              allowed={"accueil","carte","palais"}
+              signed=lambda n: any(n.get(k,"").casefold() in allowed and n.get("clickable")=="true" for k in ("text","content-desc")) or ident("tabbar-spawt")(n)
               try:
-                  r,ns,_=wait(lambda n:n.get("class")=="android.widget.Button" and (n.get("content-desc")=="Carte" or n.get("text")=="Carte") or ident("tabbar-spawt")(n),48)
+                  _,_,terminal=wait(lambda n:signed(n) or ident("otp-recover")(n) or ident("otp-detail")(n),62)
+                  if ident("otp-recover")(terminal) or ident("otp-detail")(terminal):
+                      raw,nodes=inspect()
+                      if any(ident("otp-recover")(n) for n in nodes):
+                          tap("otp-recover",6)
+                          wait(signed,32)
+                      else: raise RuntimeError("Échec OTP signalé")
               except Exception:
+                  try:
+                      raw,nodes=inspect()
+                      P.joinpath("auth-diagnostic.xml").write_bytes(raw)
+                      snap("auth-diagnostic",raw)
+                  except Exception: pass
                   # Ne pas créer de profil, ne pas redemander de code, ne pas modifier le compte.
                   print("SESSION_NON_CONFIRME",flush=True)
                   return False
               print("SESSION_RECETTE_CONFIRMEE",flush=True)
               return True
           
-          if not login(): raise SystemExit(3)
+          # Guest catalogue screens only perform ordinary app reads.
+          try:
+              adb("shell","svc","wifi","enable")
+              adb("shell","svc","data","enable")
+              time.sleep(7)
+              capture("24-actualites-guest",lambda:uri("actualites"),["Le fil du Chat"])
+          except Exception: pass
+          try:
+              if not login():raise SystemExit(3)
+          except Exception:
+              try:
+                  raw,nodes=inspect()
+                  snap("auth-diagnostic",raw)
+              except Exception:pass
+              raise RuntimeError("État de connexion non confirmé") from None
           def do_tab(*names):return lambda:taptext(names)
           def go(path):return lambda:uri(path)
           capture("10-home",lambda:None,["Voir la fiche","Autour de toi","Pour toi","Localisation","Rechercher"])
