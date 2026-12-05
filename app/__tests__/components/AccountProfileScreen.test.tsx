@@ -22,11 +22,21 @@ jest.mock("../../src/components/ChatBubble", () => ({ ChatBubble: () => null }))
 jest.mock("../../src/components/profile/ArchetypeCard", () => ({ ArchetypeCard: () => null }));
 jest.mock("../../src/components/profile/CollectionTitlesSection", () => ({ CollectionTitlesSection: () => null }));
 jest.mock("../../src/components/OfflineQueueInspector", () => ({ OfflineQueueInspector: () => null }));
-jest.mock("../../src/components/SpawterCard", () => ({
-  SpawterCard: (props: object) => jest.requireActual("react").createElement("ProfileCard", props),
-}));
+// Le Palais refait (03/12/2026) : la carte verte d'identité porte les chiffres ; les autres sections sont muettes ici.
+jest.mock("../../src/components/profile/PalaisSections", () => {
+  const React = jest.requireActual("react");
+  const stub = () => null;
+  return {
+    PalaisHero: (props: object) => React.createElement("PalaisHero", props),
+    PalaisStade: stub, PalaisArchetype: stub, PalaisEnvies: stub, PalaisCoeur: stub, PalaisTitres: stub,
+  };
+});
+jest.mock("../../src/lib/use-places", () => ({ usePlaces: () => ({ places: [] }) }));
+jest.mock("../../src/components/Masthead", () => ({ Masthead: () => null }));
 
 let mockSpawts: SpawtCheckin[] = [];
+const counts = (r: RendererLike) => Object.fromEntries((r.root.findByType("PalaisHero").props as { counts: { key: string; value: number | null }[] }).counts
+  .map(c => [c.key, c.value]));
 let mockSaved = new Set<string>();
 const mockProfile = {
   id: "spawter-1", display_name: "Moka", stade: "touriste", neighborhood: "Cocody",
@@ -82,12 +92,12 @@ describe("le profil distingue établissements visités et favoris", () => {
     await TestRenderer.act(async () => {
       rendered = TestRenderer.create(<AccountProfileScreen />) as unknown as RendererLike;
     });
-    expect(rendered.root.findByType("ProfileCard").props).toMatchObject({ spawtsCount: 2, savedCount: 3 });
+    expect(counts(rendered)).toMatchObject({ spawts: 2, envies: 3 });
     expect(rendered.root.findAllByProps({ testID: "profile-gold-indicator" })).toHaveLength(0);
 
     mockSpawts = mockSpawts.map(row => row.place_id === "lieu-b" ? { ...row, is_cancelled: true } : row);
     await TestRenderer.act(async () => { rendered.update(<AccountProfileScreen />); });
-    expect(rendered.root.findByType("ProfileCard").props).toMatchObject({ spawtsCount: 1, savedCount: 3 });
+    expect(counts(rendered)).toMatchObject({ spawts: 1, envies: 3 });
     TestRenderer.act(() => rendered.unmount());
   });
 });

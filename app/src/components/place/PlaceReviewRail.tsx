@@ -11,7 +11,9 @@ import { STADE_DESCRIPTORS } from "../../types/stade";
 import type { PlaceReview } from "../../lib/data-source";
 import editorial from "../../data/le-cha-review.json";
 
-export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll}:{placeId:string;reviews:PlaceReview[];
+export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll,bare=false}:{placeId:string;reviews:PlaceReview[];
+  /** Dans la carte verte de l'Aperçu : le titre et le bouton sont posés par la carte. */
+  bare?:boolean;
   /** Les avis de la base sont lus : l'avis embarqué de Le Chā ne s'ajoute que si la base n'en a aucun. */
   loaded?:boolean;onSeeAll?:(()=>void)|undefined}) {
   const {t}=useTranslation();
@@ -37,7 +39,7 @@ export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll}:{placeId:
   });
   const cardWidth=Math.max(184,Math.min(344,width-84));
   return <View style={{gap:spacing.sm}}>
-    <Text accessibilityRole="header" style={{...preset.h3,color:colors.text.primary}}>{t("place.paroles")}</Text>
+    {bare ? null : <Text accessibilityRole="header" style={{...preset.h3,color:colors.text.primary}}>{t("place.paroles")}</Text>}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardWidth+spacing.sm} decelerationRate="fast" contentContainerStyle={{gap:spacing.sm}}>
       {cards.slice(0,3).map(card=><Pressable key={card.id} accessibilityRole="button" accessibilityLabel={t("place.open_review")+" · "+card.name} onPress={card.detail}
         style={{width:cardWidth,padding:spacing.base,gap:spacing.sm,minHeight:164,justifyContent:"space-between",backgroundColor:colors.surface.subtle,borderRadius:radius.lg}}>
@@ -54,7 +56,7 @@ export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll}:{placeId:
         </View>
       </Pressable>)}
     </ScrollView>
-    {onSeeAll ? <Pressable accessibilityRole="button" onPress={onSeeAll} style={{minHeight:44,justifyContent:"center"}}><Text style={{...preset.small,color:colors.brand.accent}}>{t("place.more_opinions")} →</Text></Pressable> : null}
+    {onSeeAll && !bare ? <Pressable accessibilityRole="button" onPress={onSeeAll} style={{minHeight:44,justifyContent:"center"}}><Text style={{...preset.small,color:colors.brand.accent}}>{t("place.more_opinions")} →</Text></Pressable> : null}
     {opened ? <Modal transparent animationType="slide" onRequestClose={()=>setOpened(null)}>
       <View style={{flex:1,justifyContent:"flex-end",backgroundColor:colors.overlay.modal}}>
         <View accessibilityViewIsModal style={{backgroundColor:colors.surface.base,padding:spacing.lg,maxHeight:"85%",borderTopLeftRadius:radius.lg,borderTopRightRadius:radius.lg}}>

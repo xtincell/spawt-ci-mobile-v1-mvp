@@ -6,7 +6,8 @@ import TestRenderer, { act, type ReactTestRenderer } from "react-test-renderer";
 import { StyleSheet, Text } from "react-native";
 
 jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }), useLocalSearchParams: () => ({}) }));
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => ({}) }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) =>
@@ -67,7 +68,7 @@ describe("le budget en billets", () => {
   const t = ((key: string) => key.split(".").reduce((node: any, part) => node?.[part], fr)) as never;
 
   it("nomme les trois niveaux de la base, et réserve la liasse à un quatrième", () => {
-    expect([1, 2, 3, 4].map((level) => budgetLevelName(level as 1, t))).toEqual(["Petit budget", "Budget moyen", "Gros budget", "Très gros budget"]);
+    expect([1, 2, 3, 4].map((level) => budgetLevelName(level as 1, t))).toEqual(["Petit budget", "Budget moyen", "Gros budget", "Budget de suspendu"]);
     // Les filtres et les listes disent le niveau, plus aucun montant.
     expect(getBudgetTierLabel(2, t)).toBe("Budget moyen");
     expect(getBudgetTierLabel(2, t)).not.toMatch(/\d/);
@@ -195,7 +196,8 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(name.props.numberOfLines).toBeUndefined();
     expect(text()).toContain("Rue Paul Langevin, Zone 4");
     expect(text()).toContain("cuisine.cafe");
-    expect(tree.root.findByType(OutingActions).props).toMatchObject({ placeId: leCha.placeId, name: "Le Chā", onHomeCard: true });
+    // Le favori est sur la carte, à la place du bouton carte (04/12/2026).
+    expect(tree.root.findByType(OutingActions).props).toMatchObject({ placeId: leCha.placeId, name: "Le Chā", onHomeCard: true, homeCardSize: 48 });
   });
 
   it("charge les trois derniers avis du lieu, à la demande, et montre leurs visages avec la note", async () => {
@@ -278,22 +280,20 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(text()).not.toContain("home.card_faces_read");
   });
 
-  it("deux actions sous la carte, de 44 px au moins : « Tous les avis » et « Voir la fiche »", async () => {
+  it("deux boutons sur la carte : « Voir la fiche » et le favori, plus rien dessous ni bouton carte", async () => {
     mockReviews.mockResolvedValue(reviews);
     const onPress = jest.fn();
     const onOpenReviews = jest.fn();
     await render(card(rated, { onPress, onOpenReviews }));
-    for (const id of [`home-card-reviews-open-${leCha.placeId}`, `home-card-open-${leCha.placeId}`]) {
-      const button = pressable(id)!;
-      expect(button.props.style({ pressed: false }).minHeight).toBeGreaterThanOrEqual(44);
-    }
-    act(() => pressable(`home-card-reviews-open-${leCha.placeId}`)!.props.onPress());
+    expect(pressable(`home-card-open-${leCha.placeId}`)!.props.style({ pressed: false }).height).toBe(48);
+    expect(tree.root.findByType(OutingActions).props).toMatchObject({ onHomeCard: true, homeCardSize: 48 });
+    expect(pressable(`home-card-map-${leCha.placeId}`)).toBeUndefined();
+    expect(pressable(`home-card-reviews-open-${leCha.placeId}`)).toBeUndefined();
     act(() => pressable(`home-card-open-${leCha.placeId}`)!.props.onPress());
-    expect(onOpenReviews).toHaveBeenCalledTimes(1);
     expect(onPress).toHaveBeenCalledTimes(1);
-    expect(text()).toContain("home.card_all_reviews");
+    expect(mockPush).not.toHaveBeenCalled();
     expect(text()).toContain("home.card_open");
-    expect(text()).not.toContain("home.card_map");
+    expect(text()).not.toContain("home.card_all_reviews");
   });
 
   it("pose le bandeau sur la photo ou sous l'adresse, selon le réglage", async () => {

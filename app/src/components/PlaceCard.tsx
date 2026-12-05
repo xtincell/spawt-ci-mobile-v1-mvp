@@ -161,7 +161,7 @@ export function PlaceCard({ place, matchScore, distanceKm, onPress }: Props) {
             fontStyle: "italic",
           }}
         >
-          ADN en construction
+          {t("place.adn_card_invite")}
         </Text>
       )}
       </View>

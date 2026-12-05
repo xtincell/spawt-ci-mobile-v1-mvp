@@ -50,7 +50,7 @@ describe("formatXofAmount — R21 prix moyen F CFA", () => {
 });
 
 describe("Budget du repas type, hors boissons", () => {
-  it.each([[9999, 1], [10000, 2], [14999, 2], [15000, 3]])(
+  it.each([[9999, 1], [10000, 2], [14999, 2], [15000, 3], [24999, 3], [25000, 4]])(
     "classe un ticket de %i F CFA dans la tranche %i",
     (ticket, tier) => expect(getPlaceBudgetTier({ tier: null, avg_ticket_xof: ticket })).toBe(tier),
   );

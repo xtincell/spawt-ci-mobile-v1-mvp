@@ -216,7 +216,7 @@ it("signale l'échec d'enregistrement du favori sans annoncer un succès", async
   alert.mockRestore();
 });
 
-it("porte la tête de la maquette et une seule barre en bas, celle de « Spawt le ! » (mini-fiche)", async () => {
+it("porte la tête de la maquette et la barre de l'app, sa patte devenue « Spawt le ! » (03/12/2026)", async () => {
   mockPlace = emptyDataPlace();
   let renderer!: ReturnType<typeof TestRenderer.create>;
   await TestRenderer.act(async () => { renderer = TestRenderer.create(<PlaceDetailScreen />); });
@@ -234,14 +234,19 @@ it("porte la tête de la maquette et une seule barre en bas, celle de « Spawt l
   // « Donne ton avis » faisait doublon avec « Spawt le ! » : il a disparu de la tête de fiche.
   expect(rendered).not.toContain("home.card_first_review");
   expect(renderer.root.findAllByProps({ testID: "place-first-review" })).toHaveLength(0);
-  // « Spawt le ! », favori, partage : dans cet ordre, dans la barre d'actions.
+  // La fiche s'inscrit dans la navigation : en bas, la barre de l'app, dont le seul bouton (la patte) est « Spawt le ! ».
   const bar = renderer.root.findAll((n: { type: unknown; props: { testID?: string } }) => typeof n.type === "string" && n.props.testID === "place-action-bar")[0]!;
   const actions = bar.findAll((n: { type: unknown; props: { accessibilityRole?: string } }) => typeof n.type === "string" && n.props.accessibilityRole === "button")
     .map((n: { props: { accessibilityLabel?: string } }) => n.props.accessibilityLabel);
-  expect(actions).toEqual(["place.spawt_cta", "place.heart_hint", "share.button_label"]);
-  expect(bar.findAllByProps({ testID: "place-start-review" }).length).toBeGreaterThan(0);
-  // Plus de barre d'onglets sous la fiche : on revient par le bouton retour.
-  expect(renderer.root.findAllByProps({ testID: "tabbar-spawt" })).toHaveLength(0);
+  expect(actions).toEqual(["place.spawt_cta"]);
+  expect(bar.findAllByProps({ testID: "tabbar-spawt" }).length).toBeGreaterThan(0);
+  expect(bar.findAll((n: { type: unknown; props: { accessibilityRole?: string } }) => typeof n.type === "string" && n.props.accessibilityRole === "tab")).toHaveLength(4);
+  // Le favori et le partage sont sur la photo, en face du retour ; plus de liens nus en bas de l'Aperçu.
+  for (const label of ["place.heart_hint", "share.button_label"]) {
+    expect(renderer.root.findAll((n: { type: unknown; props: { accessibilityLabel?: string } }) => typeof n.type === "string" && n.props.accessibilityLabel === label).length).toBeGreaterThan(0);
+  }
+  expect(rendered).not.toContain("outings.classify");
+  expect(rendered).not.toContain("Aperçu SPAWT");
   TestRenderer.act(() => renderer.unmount());
 });
 

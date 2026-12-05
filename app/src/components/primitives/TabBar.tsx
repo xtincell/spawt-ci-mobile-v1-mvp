@@ -11,13 +11,15 @@ import { Ico, type IconName } from "./Ico";
 import { useTheme } from "../../theme/ThemeProvider";
 import fr from "../../i18n/fr.json";
 
-type TabId = "home" | "map" | "fab" | "tribu" | "profile";
-type ActiveId = Exclude<TabId, "fab">;
+export type TabId = "home" | "map" | "fab" | "tribu" | "profile";
+export type ActiveId = Exclude<TabId, "fab">;
 
 interface Props {
   /** L'onglet affiché ; `null` sur un écran hors onglets (la fiche d'un lieu) : aucun n'est mis en avant. */
   active: ActiveId | null;
   onTabPress: (id: TabId) => void;
+  /** Sur la fiche d'un lieu, la patte dorée est le « Spawt le ! » de ce lieu : son libellé s'écrit dessous. */
+  fabLabel?: string | undefined;
 }
 
 interface TabSpec {
@@ -38,7 +40,7 @@ const TABS: readonly TabSpecWithFallback[] = [
   { id: "profile", labelKey: "palais", icon: "user", fallback: fr.nav.palais },
 ];
 
-export function TabBar({ active, onTabPress }: Props) {
+export function TabBar({ active, onTabPress, fabLabel }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -69,9 +71,9 @@ export function TabBar({ active, onTabPress }: Props) {
               key={tab.id}
               onPress={() => onTabPress("fab")}
               accessibilityRole="button"
-              accessibilityLabel={label}
+              accessibilityLabel={fabLabel ?? label}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={{ flex: 0.8, minHeight: 48, alignItems: "center", justifyContent: "center" }}
+              style={{ flex: fabLabel ? 1.1 : 0.8, minHeight: 48, alignItems: "center", justifyContent: "center" }}
             >
               {/* Pastille dorée à patte de la maquette : le même « Spawt le ! » que sur la fiche,
                   détouré de la couleur de la barre pour se lire au-dessus de son filet. */}
@@ -92,6 +94,11 @@ export function TabBar({ active, onTabPress }: Props) {
               >
                 <Ico name="paw" size={fab === 64 ? 28 : 24} filled color={theme.colors.text.onBrand} />
               </View>
+              {fabLabel ? (
+                <Text numberOfLines={1} style={{ ...theme.typography.preset.overline, letterSpacing: 0, marginTop: 2, color: theme.colors.text.score }}>
+                  {fabLabel}
+                </Text>
+              ) : null}
             </Pressable>
           );
         }

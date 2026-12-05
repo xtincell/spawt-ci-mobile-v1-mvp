@@ -42,9 +42,16 @@ export function PlaceRecognition({ placeId, name, signals }: {placeId: string; n
   const portalTitle = t("place.portal_selection");
   const showEditorial = member && !lists.some(list => t(list.title_key) === portalTitle || list.slug === "les-trouvailles-de-la-bande");
   if (!distinctions.length && !lists.length && !showEditorial && !failed) return null;
-  return <View style={{gap:spacing.sm}}>
-    <PlaceSectionHeader title={t("place.recognitions")} icon="crown" eyebrow={name}/>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:spacing.sm}}>
+  const count = distinctions.length + (showEditorial ? 1 : 0) + (enabled ? lists.length : 0);
+  // « Distinctions » : une carte de l'Aperçu, comme la maquette (03/12/2026) ; le carrousel laisse voir la suivante.
+  return <View testID="place-recognition-card" style={{padding:spacing.base,gap:spacing.md,borderRadius:radius.lg,borderWidth:1,
+    borderColor:colors.border.subtle,backgroundColor:colors.surface.raised,overflow:"hidden"}}>
+    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.sm}}>
+      <Text accessibilityRole="header" accessibilityLabel={t("place.recognitions") + " · " + name}
+        style={{...preset.display,fontSize:24,lineHeight:28,flexShrink:1,color:colors.text.primary}}>{t("place.recognitions")}</Text>
+      {count > 1 ? <Text style={{...preset.small,fontFamily:"Gotham-Bold",color:colors.brand.deep}}>{count}</Text> : null}
+    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginRight:-spacing.base}} contentContainerStyle={{gap:spacing.sm,paddingRight:spacing.base}}>
       {distinctions.map(signal => <View key={signal} style={{width:size, padding:spacing.base, gap:spacing.sm, borderRadius:radius.lg, backgroundColor:colors.surface.recommendation, justifyContent:"space-between"}}>
         <Ico name={emblems[signal]} size={40} color={colors.chat.djidji}/>
         <Text style={{...preset.overline, color:colors.chat.djidji}}>{t("place.spawt_signal")}</Text>

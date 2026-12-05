@@ -96,6 +96,9 @@ export default function HomeD() {
   };
 
   const feedViewedRef = useRef(false);
+  // Bas de la zone visible de l'accueil : la carte du jour s'y ajuste pour tenir entière à l'écran.
+  const suggestionsPanel = useRef<View>(null);
+  const [viewportBottom, setViewportBottom] = useState<number | undefined>(undefined);
   const firstViewRef = useRef(false);
 
   const visited = useMemo(
@@ -278,6 +281,14 @@ export default function HomeD() {
             <View
               key={mode}
               testID={`home-panel-${mode}`}
+              ref={mode === "suggestions" ? suggestionsPanel : undefined}
+              collapsable={false}
+              onLayout={mode === "suggestions" ? (e) => {
+                const height = e.nativeEvent.layout.height;
+                suggestionsPanel.current?.measureInWindow((_x, y) => {
+                  if (Number.isFinite(y) && height > 0) setViewportBottom(Math.round(y + height));
+                });
+              } : undefined}
               accessibilityElementsHidden={selectedMode !== mode}
               importantForAccessibility={
                 selectedMode === mode ? "auto" : "no-hide-descendants"
@@ -360,6 +371,7 @@ export default function HomeD() {
                       hasGps={position.source === "gps"}
                       activity={activity}
                       placement={placement}
+                      viewportBottom={viewportBottom}
                       onImpression={(item, position) =>
                         track({
                           name: "feed_card_impressed",

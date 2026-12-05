@@ -64,15 +64,18 @@ it("keeps every documented IN’ section and attaches actions only to its public
   expect(merged.find(d => d.key === benedict.key)).toMatchObject({ section: "Œufs", family: "Brunch", price: 7500, published });
 });
 
-it("finds drinks from outside the current family and offers direct favorites on published items only", async () => {
+it("shows drinks through their family tab, without a menu search field, and offers direct favorites on published items only", async () => {
   const croissant = placeDishes(inMenuId, []).find(dish => dish.name === "Croissant")!;
   mockRows.push({ ...live, place_id: inMenuId, id: croissant.key, name: croissant.name, menu_section: "" });
   const back = jest.fn();
   await act(async () => { tree = TestRenderer.create(<ThemeProvider><PlaceMenuCatalog placeId={inMenuId} placeName="IN’" onBackToPlace={back} /></ThemeProvider>); });
   expect(tree.root.findAll(node => node.props.testID === "menu-favorite-" + croissant.key).length).toBeGreaterThan(0);
   expect(new Set(tree.root.findAll(node => String(node.props.testID).startsWith("menu-favorite-")).map(node => node.props.testID)).size).toBe(1);
-  const search = tree.root.findAll(node => node.props.accessibilityLabel === "menu_detail.search" && typeof node.props.onChangeText === "function")[0]!;
-  act(() => search.props.onChangeText("eau minerale"));
+  // Une seule recherche, dans le bandeau de la fiche (02/12/2026) : le menu n'a plus son propre champ.
+  expect(tree.root.findAll(node => typeof node.props.onChangeText === "function")).toHaveLength(0);
+  const drinks = tree.root.findAll(node => node.props.accessibilityRole === "tab" && typeof node.props.onPress === "function"
+    && node.findAllByType(Text).some(text => text.props.children === "Boissons"))[0]!;
+  act(() => drinks.props.onPress());
   expect(tree.root.findAllByType(Text).some(node => node.props.children === "Eau minérale naturelle")).toBe(true);
   expect(tree.root.findAll(node => node.props.testID === "menu-favorite-" + croissant.key)).toHaveLength(0);
 });

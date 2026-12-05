@@ -6,7 +6,6 @@ import type { PlacePractical } from "../../lib/place-practical";
 import review from "../../data/le-cha-review.json";
 import { placeDisplayName } from "../../lib/place-name";
 import { MacaronHeart, PlaceMacaron } from "./PlaceMacaron";
-import { PlaceReviewAttribution } from "./PlaceReviewAttribution";
 
 const MACARON = 76;
 /** Le macaron mord de 44 px sur la photo de la fiche (maquette validée). */
@@ -14,17 +13,14 @@ export const MACARON_OVERLAP = 44;
 
 /**
  * Tête de la fiche : le macaron rond de l'enseigne à cheval sur la photo, le coup de cœur
- * sur son bord, la note de la Bande à droite, puis le nom, le type et la présentation.
- * Sans avis, rien à droite : « Spawt le ! », en bas de la fiche, est le seul bouton pour en donner un.
+ * sur son bord, puis le nom, le type et la présentation. La note n'est plus à côté du macaron :
+ * elle a son bloc sous le bloc pratique, comme dans la maquette (03/12/2026).
  */
-export function PlaceIdentity({ place, practical, score, reviewCount, onReviews, revision }: {
-  place:Place; practical:PlacePractical|null; score:number; reviewCount:number; onReviews:()=>void; revision:string;
-}) {
+export function PlaceIdentity({ place, practical }: { place:Place; practical:PlacePractical|null }) {
   const {t} = useTranslation();
   const {spacing, colors, radius, typography:{preset}} = useTheme();
   const name = placeDisplayName(place);
   const compact = useWindowDimensions().width < 375;
-  const known = place.id === review.placeId;
   const description = place.editorial_profile?.identity || practical?.official_description;
   const specialties = place.editorial_profile?.specialties;
   const cuisine = place.cuisine.filter(c => c !== "autre").map(c => t("cuisine." + c, {defaultValue:c})).join(" · ");
@@ -34,9 +30,6 @@ export function PlaceIdentity({ place, practical, score, reviewCount, onReviews,
         <PlaceMacaron place={place} size={MACARON}/>
         <View style={{position:"absolute",right:-20,bottom:-2}}><MacaronHeart placeId={place.id} name={name}/></View>
       </View>
-      {reviewCount > 0 ? <View style={{marginTop:spacing.sm}}>
-        <PlaceReviewAttribution score={score} compact={compact} placeId={place.id} reviewCount={reviewCount} onPress={onReviews} revision={revision}/>
-      </View> : null}
     </View>
     <View style={{gap:6}}>
       <Text accessibilityRole="header" testID="place-identity-name" style={{...preset.display,fontSize:compact ? 30 : 38,lineHeight:compact ? 34 : 42,letterSpacing:-0.8,color:colors.brand.deep}}>{name}</Text>
@@ -44,7 +37,14 @@ export function PlaceIdentity({ place, practical, score, reviewCount, onReviews,
     </View>
     {description ? <Text style={{...preset.body,fontSize:15,lineHeight:23,marginTop:spacing.sm,color:colors.text.primary}}>{description}</Text> : null}
     {specialties ? <Text style={{...preset.body,color:colors.text.secondary}}><Text style={{fontFamily:"Gotham-Bold",color:colors.text.primary}}>{t("editorial.specialties")} · </Text>{specialties}</Text> : null}
-    {known ? <View style={{flexDirection:"row",flexWrap:"wrap",gap:spacing.xs}}>{(["taste","service","decor"] as const).map((key,i) =>
-      <Text key={key} accessibilityLabel={t("place.alexandre_observation", {tag:t("place.lecha_"+key)})} style={{...preset.caption,backgroundColor:i===1?colors.surface.subtle:colors.surface.editorial,color:colors.text.primary,paddingHorizontal:spacing.sm,paddingVertical:spacing.xs,borderRadius:radius.md}}>{t("place.lecha_"+key)}</Text>)}</View> : null}
   </View>;
+}
+
+/** Ce que l'avis d'Alexandre retient de Le Chā, en étiquettes : après le bloc de note, comme dans la maquette. */
+export function PlaceChips({ place }: { place:Place }) {
+  const {t} = useTranslation();
+  const {spacing, colors, radius, typography:{preset}} = useTheme();
+  if (place.id !== review.placeId) return null;
+  return <View style={{flexDirection:"row",flexWrap:"wrap",gap:spacing.xs}}>{(["taste","service","decor"] as const).map((key,i) =>
+    <Text key={key} accessibilityLabel={t("place.alexandre_observation", {tag:t("place.lecha_"+key)})} style={{...preset.caption,backgroundColor:i===1?colors.surface.subtle:colors.surface.editorial,color:colors.text.primary,paddingHorizontal:spacing.sm,paddingVertical:spacing.xs,borderRadius:radius.md}}>{t("place.lecha_"+key)}</Text>)}</View>;
 }

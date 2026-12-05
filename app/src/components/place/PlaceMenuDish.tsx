@@ -91,6 +91,7 @@ interface DishProps {
 }
 export function DishCard({ dish, photo, open, width, reservePhoto }: DishProps) {
   const { colors, spacing, radius, typography: { preset } } = useTheme();
+  const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
   const preview = width !== undefined;
   const title = <Text numberOfLines={preview ? 2 : undefined} style={{ ...preset.h2, color: colors.text.primary,
@@ -98,8 +99,13 @@ export function DishCard({ dish, photo, open, width, reservePhoto }: DishProps) 
   const description = dish.description ? <Text numberOfLines={preview ? 2 : 3} style={{ ...preset.small, color: colors.text.secondary }}>{dish.description}</Text> : null;
   if (preview) return <View style={{ width, borderWidth: 1, borderColor: colors.border.subtle, borderRadius: radius.lg, backgroundColor: colors.surface.raised, overflow: "hidden" }}>
     <Pressable testID={`menu-dish-${dish.key}`} onPress={open} accessibilityRole="button" style={{ flex: 1 }}>
-      {reservePhoto && <View style={{ width: "100%", aspectRatio: 1.63, backgroundColor: colors.surface.subtle, alignItems: "center", justifyContent: "center" }}>
-        {photo ? <DishImage source={photo} large /> : <Ico name="fork" color={colors.brand.accent} size={26} />}
+      {/* Même cadre pour tous les plats ; sans photo, le cadre invite à en prendre une (règle « manque = invitation »). */}
+      {reservePhoto && <View style={{ width: "100%", aspectRatio: 1.63, backgroundColor: photo ? colors.surface.subtle : colors.brand.deep,
+        alignItems: photo ? "center" : "flex-start", justifyContent: photo ? "center" : "flex-end", padding: photo ? 0 : spacing.md, gap: spacing.xs }}>
+        {photo ? <DishImage source={photo} large /> : <>
+          <Ico name="camera" color={colors.surface.recommendation} size={22} />
+          <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.text.inverse }}>{t("menu_detail.photo_invite")}</Text>
+        </>}
       </View>}
       <View style={{ padding: spacing.md, gap: spacing.xs }}>{title}<Prices dish={dish} />{description}</View>
     </Pressable>

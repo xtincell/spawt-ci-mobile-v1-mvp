@@ -15,7 +15,8 @@ export const PlaceLocationSchema = z.object({
 });
 
 export const PriceRangeSchema = z.object({
-  tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable(),
+  // Le niveau 4 (la liasse) existe en base depuis le 03/12/2026 : sans lui, un lieu à 4 serait écarté.
+  tier: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).nullable(),
   avg_ticket_xof: z.number().int().nullable().optional(),
 });
 

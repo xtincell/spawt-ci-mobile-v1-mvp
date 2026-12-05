@@ -68,6 +68,21 @@ export function placeDishes(placeId: string, rows: readonly MenuItem[]): Catalog
   ).map(row => publishedDish(row)));
 }
 
+/**
+ * Les plats des menus relevés sur place (Le Chā, IN') qui ne sont pas encore publiés en base, pour la
+ * recherche générale : depuis le 02/12/2026, la fiche n'a plus de recherche propre au menu (« une seule
+ * recherche, dans le bandeau »). Les plats publiés, eux, sont déjà trouvés parmi les lignes de la base.
+ */
+export function findCatalogDishes(rows: readonly MenuItem[], query: string,
+  eligible: (placeId: string) => boolean = () => true): { placeId: string; dish: CatalogDish }[] {
+  const words = normalizedMenuText(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return [leChaMenuId, inMenuId].filter(eligible).flatMap(placeId => placeDishes(placeId, rows)
+    .filter(dish => !dish.published && words.every(word => normalizedMenuText(
+      [dish.name, dish.family, dish.section, dish.description, ...dish.choices].join(" ")).includes(word)))
+    .map(dish => ({ placeId, dish })));
+}
+
 export function menuPreviews(dishes: readonly CatalogDish[], placeId: string): CatalogDish[] {
   const names = placeId === leChaMenuId ? ["Tteokbokki", "Okonomiyaki Corn Dog", "Bubble Milk Tea"]
     : placeId === inMenuId ? ["Eggs Benedict", "Burger de veau", "Tomates, mozzarella, basilic"] : [];
