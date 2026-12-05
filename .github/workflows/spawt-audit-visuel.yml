@@ -133,6 +133,141 @@ jobs:
               except Exception as e:
                   print(name,type(e).__name__)
           PY
+      - name: Charger la référence de recette du projet
+        uses: actions/checkout@v4
+        with:
+          ref: 2196e44da129fd2503702075e6150e099689cd86
+          path: reference
+          persist-credentials: false
+      - name: Capturer les vues du compte de recette autorisé
+        timeout-minutes: 13
+        run: |
+          python3 - <<'PY'
+          import ast
+          import pathlib
+          import re
+          import subprocess
+          import time
+          import xml.etree.ElementTree as ET
+          
+          P = pathlib.Path("captures")
+          APP = "com.upgraders.spawt"
+          def adb(*args, timeout=22):
+              r = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
+              if r.returncode: raise RuntimeError("Commande de recette Android en échec")
+              return r.stdout
+          def inspect():
+              adb("shell", "uiautomator", "dump", "/sdcard/connected-audit.xml")
+              raw = adb("exec-out", "cat", "/sdcard/connected-audit.xml")
+              return raw, [n for n in ET.fromstring(raw).iter("node") if n.get("package")==APP]
+          def props(n):
+              return " ".join(n.get(k,"") for k in ("text","content-desc","resource-id"))
+          def wait(check, seconds=19):
+              until=time.monotonic()+seconds
+              while time.monotonic()<until:
+                  try:
+                      raw,nodes=inspect()
+                      for n in nodes:
+                          if check(n): return raw,nodes,n
+                  except (RuntimeError,subprocess.TimeoutExpired,ET.ParseError): pass
+                  time.sleep(1)
+              raise RuntimeError("État attendu non vérifié")
+          def ident(s):
+              return lambda n:n.get("resource-id","").split("/")[-1]==s
+          def click(n):
+              x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds","")))
+              adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+          def tap(s,seconds=15):
+              click(wait(ident(s),seconds)[2])
+          def taptext(values, required_role=None):
+              want={v.casefold() for v in values}
+              click(wait(lambda n:(required_role is None or n.get("class")==required_role) and any((n.get(k) or "").casefold() in want for k in ("content-desc","text")),13)[2])
+          def uri(path):
+              url=path if path.startswith("https://") else "spawt://"+path
+              adb("shell","am","start","-W","-a","android.intent.action.VIEW","-d",url,"-p",APP)
+              time.sleep(2)
+          def snap(name, raw):
+              data=adb("exec-out","screencap","-p")
+              if not data.startswith(b"\x89PNG") or len(data)<18000:raise RuntimeError("Image non valide")
+              P.joinpath(name+".png").write_bytes(data)
+              P.joinpath(name+".xml").write_bytes(raw)
+          def match(values):
+              return lambda n:any(v.casefold() in props(n).casefold() for v in values) and n.get("resource-id","").split("/")[-1]!="selected-tab"
+          def capture(name, action, expected, seconds=13):
+              print("Tentative:", name, flush=True)
+              try:
+                  action()
+                  r,n,_=wait(match(expected),seconds)
+                  if any("has stopped" in props(z) or "isn't responding" in props(z) for z in n): raise RuntimeError("Système non disponible")
+                  snap(name,r)
+                  print(name, "capturé", flush=True)
+                  return True
+              except Exception:
+                  print(name, "non vérifié",flush=True)
+                  return False
+          def account():
+              codebase=ast.parse(pathlib.Path("reference/scripts/android-signed-screens.py").read_text())
+              phone=None; digits=None
+              for n in codebase.body:
+                  if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="phone" for t in n.targets) and isinstance(n.value,ast.Constant):phone=n.value.value
+                  if isinstance(n,ast.FunctionDef) and n.name=="login":
+                      for v in ast.walk(n):
+                          if isinstance(v,ast.Call) and isinstance(v.func,ast.Name) and v.func.id=="enumerate" and len(v.args)==1 and isinstance(v.args[0],ast.Constant):digits=v.args[0].value
+              if not isinstance(phone,str) or not re.fullmatch(r"\+2250{5,}\d{2,4}",phone) or not isinstance(digits,str) or not re.fullmatch(r"\d{4,6}",digits): raise RuntimeError("Compte synthétique du projet non confirmé")
+              return phone[4:],digits
+          def login():
+              phone,digits=account()
+              adb("shell","svc","wifi","enable");adb("shell","svc","data","enable")
+              time.sleep(6)
+              # Le parcours hors ligne précédent a déjà validé les consentements sur cet appareil de test.
+              uri("phone")
+              try: tap("phone-input",12)
+              except RuntimeError:
+                  uri("consent");tap("consent-cgv");tap("consent-geoloc");tap("consent-continue");tap("phone-input")
+              adb("shell","input","text",phone)
+              adb("shell","input","keyevent","4")
+              tap("phone-send")
+              r,_,n=wait(ident("otp-cell-0"),35)
+              snap("03-otp",r) # Enregistrer le formulaire avant de saisir les chiffres.
+              for i,d in enumerate(digits):
+                  tap("otp-cell-"+str(i),12)
+                  adb("shell","input","text",d)
+              try:
+                  r,ns,_=wait(lambda n:n.get("class")=="android.widget.Button" and (n.get("content-desc")=="Carte" or n.get("text")=="Carte") or ident("tabbar-spawt")(n),48)
+              except Exception:
+                  # Ne pas créer de profil, ne pas redemander de code, ne pas modifier le compte.
+                  print("SESSION_NON_CONFIRME",flush=True)
+                  return False
+              print("SESSION_RECETTE_CONFIRMEE",flush=True)
+              return True
+          
+          if not login(): raise SystemExit(3)
+          def do_tab(*names):return lambda:taptext(names)
+          def go(path):return lambda:uri(path)
+          capture("10-home",lambda:None,["Voir la fiche","Autour de toi","Pour toi","Localisation","Rechercher"])
+          capture("11-carte",do_tab("Carte","Sur la carte"),["Réinitialiser","Voir la carte","Basculer en mode liste","Recentrer","Marqueur","Géolocalisation"])
+          capture("12-spawter",lambda:tap("tabbar-spawt"),["Activer la localisation","Autour de toi","Sélectionne","Vérifie ta position","Où es-tu","Je suis ici"])
+          capture("13-meute",do_tab("La Bande","Meute","La Meute"),["Les avis","Dans la Bande","La bande recommande","Activité","Communauté","Aucun avis","Réessayer"])
+          capture("14-tabprofile",do_tab("Mon Palais","Palais"),["palais-settings","Mes envies","Mes coups de cœur","Mes spawts","Touriste"])
+          for name,path,ev in [
+           ("20-search","search",["search-input","Une adresse, un plat","Rechercher un lieu","Cherche un lieu","Rechercher un spot"]),
+           ("21-rapide","rapide",["Passer","Mode rapide","Pas maintenant"]),
+           ("22-explore","explore",["explore-results","Collections","Explorer Abidjan"]),
+           ("24-actualites","actualites",["Le fil du Chat"]),
+           ("30-place","place/ef8f3289-a9ca-56f0-899c-f95f93ee9c75",["place-action-bar","place-contribute"]),
+           ("31-reviews","place/ef8f3289-a9ca-56f0-899c-f95f93ee9c75/reviews",["Filtrer les avis","review-sort","Les avis sur","Avis sur ce lieu"]),
+           ("34-contribute","contribute/ef8f3289-a9ca-56f0-899c-f95f93ee9c75",["Suggérer une modification","Quel type de correction","Contribuer à cette"]),
+           ("40-saved","saved",["Mes envies","Nouvelle liste","Créer une liste"]),
+           ("42-spawts","spawts",["Mes spawts","Mes visites"]),
+           ("43-cdc","coups-de-coeur",["Mes coups de cœur","Coup de cœur du mois"]),
+           ("44-resa","reservations",["Mes réservations","Aucune réservation"]),
+           ("45-progress","progression",["Ma progression","Comment progresser","Mon stade"]),
+           ("46-wrapped","wrapped",["Wrapped","Ton année"]),
+           ("51-suggest","suggest-place",["suggérer un lieu","Nom du lieu","Quelle adresse"]),
+           ("52-settings","settings",["palais-settings","Notifications","Préférences","Se déconnecter","settings-screen"])
+          ]:
+              capture(name,go(path),ev)
+          PY
       - name: Chiffrer les captures avant transfert
         if: always()
         run: |
