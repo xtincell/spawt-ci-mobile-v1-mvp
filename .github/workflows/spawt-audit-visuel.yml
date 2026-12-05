@@ -37,13 +37,30 @@ jobs:
           printf '%s\n' "$S" "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
           (yes | "$S/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null) || true
           "$S/sdkmanager" --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd -n spawt_audit -k 'system-images;android-35;google_apis;x86_64' --device pixel_5 --force
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/spawt-audit-avd"
+          mkdir -p "$ANDROID_AVD_HOME" "$HOME/.android"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          if [ ! -s "$HOME/.android/adbkey" ]; then adb keygen "$HOME/.android/adbkey"; fi
+          echo no | avdmanager create avd -n spawt_audit -k 'system-images;android-35;google_apis;x86_64' --device pixel_5 --path "$ANDROID_AVD_HOME/spawt_audit.avd" --force
+          df -h .
+          test -s "$ANDROID_AVD_HOME/spawt_audit.ini"
+          test -f "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/system.img"
+          emulator -accel-check
           adb start-server
-          nohup emulator -avd spawt_audit -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -memory 3072 -cores 2 >emulator.log 2>&1 &
-          timeout 240 adb wait-for-device
-          for i in {1..90}; do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 2; done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          emulator -avd spawt_audit -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -accel on -memory 3072 -cores 2 >emulator.log 2>&1 &
+          ep=$!
+          sleep 7
+          tail -70 emulator.log
+          kill -0 "$ep" || exit 5
+          if ! timeout 145 adb -s emulator-5554 wait-for-device; then cat emulator.log; adb devices -l; exit 6; fi
+          for i in {1..65}; do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 2; done
+          if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then tail -100 emulator.log; exit 7; fi
           adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
       - name: Installer le bundle exact, sans écrire sur le service SPAWT
         run: |
           set -eu
@@ -57,11 +74,11 @@ jobs:
           adb shell am start -W -n com.upgraders.spawt/.MainActivity
           sleep 8
           adb exec-out screencap -p >captures/lancement.png
-          for deeplink in reprendre consent support actualites; do
+          for deeplink in reprendre consent actualites support; do
             adb shell am start -W -a android.intent.action.VIEW -d "spawt://$deeplink" -p com.upgraders.spawt
             sleep 4
             adb exec-out screencap -p >"captures/$deeplink.png"
-            adb shell uiautomator dump /sdcard/spawt.xml
+            timeout 22 adb shell uiautomator dump /sdcard/spawt.xml || continue
             adb exec-out cat /sdcard/spawt.xml >"captures/$deeplink.xml"
           done
       - name: Chiffrer les captures avant transfert
