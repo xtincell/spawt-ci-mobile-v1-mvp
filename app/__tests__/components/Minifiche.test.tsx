@@ -68,7 +68,7 @@ describe("le budget en billets", () => {
   const t = ((key: string) => key.split(".").reduce((node: any, part) => node?.[part], fr)) as never;
 
   it("nomme les trois niveaux de la base, et réserve la liasse à un quatrième", () => {
-    expect([1, 2, 3, 4].map((level) => budgetLevelName(level as 1, t))).toEqual(["Petit budget", "Budget moyen", "Gros budget", "Très gros budget"]);
+    expect([1, 2, 3, 4].map((level) => budgetLevelName(level as 1, t))).toEqual(["Petit budget", "Budget moyen", "Gros budget", "Budget de suspendu"]);
     // Les filtres et les listes disent le niveau, plus aucun montant.
     expect(getBudgetTierLabel(2, t)).toBe("Budget moyen");
     expect(getBudgetTierLabel(2, t)).not.toMatch(/\d/);

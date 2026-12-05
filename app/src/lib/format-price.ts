@@ -8,7 +8,7 @@ export const PLACE_BUDGET_TIERS = [1, 2, 3, 4] as const;
 export type PlaceBudgetTier = typeof PLACE_BUDGET_TIERS[number];
 const MID_BUDGET_START = 10_000;
 const HIGH_BUDGET_START = 15_000;
-/** La liasse, « Très gros budget » : 25 000 F CFA et plus par personne (décision d'Alexandre, 02/12/2026). */
+/** La liasse, « Budget de suspendu » : 25 000 F CFA et plus par personne (décisions d'Alexandre, 02 et 05/12/2026). */
 const LIASSE_BUDGET_START = 25_000;
 
 /** Un repas par personne, hors boissons. Un plat à la carte ne classe jamais le lieu. */
@@ -28,7 +28,7 @@ export function getPlaceBudgetTier(price: PriceRange): PlaceBudgetTier | null {
  */
 export type BudgetLevel = PlaceBudgetTier;
 
-/** « Petit budget », « Budget moyen », « Gros budget » (et « Très gros budget » pour la liasse). */
+/** « Petit budget », « Budget moyen », « Gros budget » (et « Budget de suspendu » pour la liasse). */
 export function budgetLevelName(level: BudgetLevel, t: TFunction): string {
   return t(`place.budget_tier_${level}`);
 }
