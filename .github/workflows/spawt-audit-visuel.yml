@@ -81,6 +81,58 @@ jobs:
             timeout 22 adb shell uiautomator dump /sdcard/spawt.xml || continue
             adb exec-out cat /sdcard/spawt.xml >"captures/$deeplink.xml"
           done
+          python3 - <<'PY'
+          import re, subprocess, time, xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = Path("captures")
+          app = "com.upgraders.spawt"
+          def adb(*a):
+              return subprocess.run(["adb", *a], check=True, timeout=26, capture_output=True).stdout
+          def snap(name):
+              p.joinpath(name + ".png").write_bytes(adb("exec-out", "screencap", "-p"))
+          def inspect():
+              adb("shell", "uiautomator", "dump", "/sdcard/guest.xml")
+              raw = adb("exec-out", "cat", "/sdcard/guest.xml")
+              return raw, list(ET.fromstring(raw).iter("node"))
+          def press(ident):
+              for _ in range(5):
+                  _, nodes = inspect()
+                  opts = [x for x in nodes if x.get("package") == app and x.get("resource-id") == ident]
+                  if opts:
+                      x1,y1,x2,y2 = map(int, re.findall(r"[0-9]+", opts[0].get("bounds", "")))
+                      adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+                      time.sleep(2)
+                      return
+                  time.sleep(1)
+              raise RuntimeError(ident)
+          def link(url):
+              adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", url, "-p", app)
+              time.sleep(4)
+          def save(name, evidence):
+              raw,nodes = inspect()
+              if any(x.get("package")==app and any(k in " ".join(x.get(a,"") for a in ("text","content-desc","resource-id")) for k in evidence) for x in nodes):
+                  p.joinpath(name+".xml").write_bytes(raw)
+                  snap(name)
+          try:
+              link("spawt://consent")
+              press("consent-cgv")
+              press("consent-geoloc")
+              press("consent-continue")
+              save("telephone", ["phone-input", "phone-send"])
+          except Exception as e:
+              print("Parcours téléphone non capturé:", type(e).__name__)
+          for url,name,ev in [
+              ("https://spawt.online/ouvrir/avis/le-cha-alexandre","avis-le-cha",["le-cha-review-title","le-cha-review-comment"]),
+              ("spawt://place/ef8f3289-a9ca-56f0-899c-f95f93ee9c75","fiche-le-cha",["place-action-bar","place-contribute"]),
+              ("spawt://actualites","actualites-stable",["Le fil du Chat"])
+          ]:
+              try:
+                  link(url)
+                  if name=="actualites-stable": time.sleep(12)
+                  save(name,ev)
+              except Exception as e:
+                  print(name,type(e).__name__)
+          PY
       - name: Chiffrer les captures avant transfert
         if: always()
         run: |
