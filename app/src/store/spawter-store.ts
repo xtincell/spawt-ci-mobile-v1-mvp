@@ -76,7 +76,9 @@ import {
   type TitleSource,
 } from "../lib/titres-catalogue";
 import { enqueue, enqueueMany, flush, inspect as inspectOfflineQueue, type QueueEntry } from "../lib/offline-queue";
-import { applyReviewToPalais } from "../lib/palais-signals";
+import { applyReviewToPalais, applySignalsToPalais, verifiedSpawtSignals } from "../lib/palais-signals";
+import { postureAdn } from "../lib/matching";
+import { peekPlace } from "../lib/place-preview";
 import { ageRangeFromDateOfBirth } from "../lib/age-range";
 import { recomputeAndPersistPlaceAdn } from "../lib/place-adn-update";
 import { supabase, getAuthenticatedSpawter } from "../lib/supabase";
@@ -329,6 +331,24 @@ function withPalaisAction<T>(action: () => Promise<T>): Promise<T> {
 async function persistPalaisSnapshot(palais: UserPalais): Promise<void> {
   if (isSupabaseConfigured) await enqueue({ kind: "palais_upsert", row: palais });
   await savePalaisLocal(palais);
+}
+
+/**
+ * PRD §20.5 — le Palais apprend d'un spawt au moment où il devient validé (une seule fois) :
+ * cuisine d'ici ou d'ailleurs, premier passage ou retour, lieu populaire ou caché, maquis ou table.
+ * Sans lecture possible du lieu, seule la confiance est mise à jour, comme avant.
+ */
+async function learnFromVerifiedSpawt(palais: UserPalais, spawt: SpawtCheckin, spawts: readonly SpawtCheckin[], uniqueSpots: number): Promise<UserPalais> {
+  const fallback = { ...palais, confidence_score: computeConfidence(uniqueSpots) };
+  if (!spawt.checked_in_at) return fallback;
+  const place = peekPlace(spawt.place_id) ?? await getPlace(spawt.place_id).catch(() => null);
+  if (!place?.adn) return fallback;
+  const firstVisit = !spawts.some((other) => other.id !== spawt.id && other.place_id === spawt.place_id && other.is_verified
+    && !other.is_seed && !other.is_cancelled && other.check_in_type !== "passive" && other.checked_in_at !== null);
+  const signals = verifiedSpawtSignals(
+    { cuisine: place.cuisine, posture: postureAdn(place.adn), total_spawts: place.total_spawts ?? 0 },
+    firstVisit, new Date(spawt.checked_in_at));
+  return applySignalsToPalais(palais, uniqueSpots, signals);
 }
 
 function resumePalaisSync(): void {
@@ -1096,6 +1116,29 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
         ...(pendingStadeCelebration ? { pendingStadeCelebration } : {}),
       });
 
+      // PRD §20.5 — un spawt validé dès sa création fait aussi apprendre le Palais.
+      if (s.is_verified && !s.is_seed && !s.is_cancelled && s.check_in_type !== "passive" && s.checked_in_at !== null) {
+        const owner = updated.id;
+        const generation = sessionGeneration;
+        const isCurrent = () => generation === sessionGeneration && get().spawter?.id === owner;
+        void withPalaisAction(async () => {
+          const current = get().palais;
+          if (!isCurrent() || current?.spawter_id !== owner) return;
+          const learned = { ...(await learnFromVerifiedSpawt(current, s, list, uniqueSpots)),
+            total_spawts: updated.total_spawts, stade: updated.stade };
+          if (!isCurrent()) return;
+          await withAccountStorage(async () => {
+            if (!isCurrent()) return;
+            if (isSupabaseConfigured) await enqueueMany([{ kind: "palais_upsert" as const, row: learned }]);
+            await savePalaisLocal(learned);
+            if (isCurrent()) set({ palais: learned });
+          });
+          if (isCurrent()) resumePalaisSync();
+        }).catch((err: unknown) => {
+          if (__DEV__) console.warn("[spawter-store] palais learning failed", err);
+        });
+      }
+
       // Progression — spawt vérifié → évaluation serveur des badges.
       // Best-effort fire-and-forget : jamais bloquant pour le flux du spawt,
       // no-op si le flag badges-v2 est off (gate interne).
@@ -1129,9 +1172,11 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
       const updated: Spawter = { ...spawter, unique_spots: uniqueSpots,
         stade: maxStade(spawter.stade, getStade(uniqueSpots)), updated_at: new Date().toISOString() };
       const currentPalais = get().palais;
-      const palais = currentPalais?.spawter_id === owner ? { ...currentPalais,
+      let palais = currentPalais?.spawter_id === owner ? { ...currentPalais,
         confidence_score: computeConfidence(uniqueSpots), total_spawts: updated.total_spawts,
         stade: updated.stade, updated_at: new Date().toISOString() } : null;
+      if (palais && !existing.is_verified) palais = await learnFromVerifiedSpawt(palais, row, spawts, uniqueSpots);
+      if (!isCurrent()) return;
       await withAccountStorage(async () => {
         if (!isCurrent()) return;
         if (isSupabaseConfigured) await enqueueMany([

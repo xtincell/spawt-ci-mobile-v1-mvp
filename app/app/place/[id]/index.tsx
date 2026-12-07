@@ -32,6 +32,7 @@ import {
   haversineKm,
   toPlaceWithSignals,
 } from "../../../src/lib/matching";
+import { useMatchingExtras } from "../../../src/lib/matching-model";
 import { useSpawterStore } from "../../../src/store/spawter-store";
 import { useFlag } from "../../../src/store/feature-flags";
 import { EMPTY_PALAIS } from "../../../src/data/seed/sample-spawter";
@@ -193,6 +194,7 @@ function LivePlaceDetailScreen() {
   const [savedSheet, setSavedSheet] = useState(false);
   const reviewData = usePlaceReviewData(id ?? "");
 
+  const matching = useMatchingExtras();
   const matchScore = useMemo(() => {
     if (!place) return null;
     const raw = computeRawScore(
@@ -203,11 +205,12 @@ function LivePlaceDetailScreen() {
         visited_place_ids: visited,
         saved_place_ids: savedPlaceIds,
         now: new Date(),
+        ...matching,
       },
       toPlaceWithSignals(place),
     );
     return displayedScore(raw);
-  }, [place, palais, position, visited, savedPlaceIds]);
+  }, [place, palais, position, visited, savedPlaceIds, matching]);
 
   const distanceKm = useMemo(() => {
     if (!place) return 0;

@@ -33,6 +33,7 @@ import {
 import { getPlace } from "../lib/data-source";
 import { DEMO_LAT, DEMO_LNG } from "../lib/demo-constants";
 import { toPlaceWithSignals, type PlaceWithSignals } from "../lib/matching";
+import { matchingExtrasNow } from "../lib/matching-model";
 import type {
   CrewJoinResult,
   CrewMember,
@@ -131,6 +132,7 @@ async function buildHostTiebreak(
         visited_place_ids: new Set(s.spawts.map((sp) => sp.place_id)),
         saved_place_ids: s.savedPlaceIds,
         now: new Date(),
+        ...matchingExtrasNow(),
       },
       candidates,
     };

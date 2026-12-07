@@ -94,18 +94,30 @@ describe("applySwipeToPalais — direction", () => {
     const like = applySwipeToPalais({
       current: makePalais(),
       unique_spots: 0,
-      adn: makeAdn({ axe_budget_premium: 1 }),
+      adn: makeAdn({ axe_local_international: 1 }),
       direction: "like",
     });
     const pass = applySwipeToPalais({
       current: makePalais(),
       unique_spots: 0,
-      adn: makeAdn({ axe_budget_premium: 1 }),
+      adn: makeAdn({ axe_local_international: 1 }),
       direction: "pass",
     });
-    expect(Math.abs(pass.palais.axe_exigeant_enthousiaste)).toBeLessThan(
-      Math.abs(like.palais.axe_exigeant_enthousiaste),
+    expect(Math.abs(pass.palais.axe_racines_horizons)).toBeLessThan(
+      Math.abs(like.palais.axe_racines_horizons),
     );
+  });
+
+  it("un swipe ne touche jamais aux axes de tempérament (07/12/2026 : plus d'appariement Établi→Nomade ni Premium→Exigeant)", () => {
+    const like = applySwipeToPalais({
+      current: makePalais(),
+      unique_spots: 0,
+      adn: makeAdn({ axe_informel_etabli: 1, axe_budget_premium: 1 }),
+      direction: "like",
+    });
+    expect(like.palais.axe_taniere_nomade).toBe(0);
+    expect(like.palais.axe_exigeant_enthousiaste).toBe(0);
+    expect(like.palais.axe_maquis_table).toBeGreaterThan(0);
   });
 });
 

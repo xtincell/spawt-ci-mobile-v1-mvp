@@ -51,6 +51,7 @@ import { listPlaceActivity } from "../../src/lib/data-source";
 import { EventsWeekRow } from "../../src/components/EventsWeekRow";
 import type { PlaceActivityMap } from "../../src/lib/place-activity";
 import { rankPlaces, toPlaceWithSignals, type PlaceWithScore } from "../../src/lib/matching";
+import { useMatchingExtras } from "../../src/lib/matching-model";
 import { partitionOpenFirst } from "../../src/lib/opening-hours";
 import { useSpawterStore } from "../../src/store/spawter-store";
 import { EMPTY_PALAIS } from "../../src/data/seed/sample-spawter";
@@ -106,6 +107,7 @@ export default function HomeD() {
   );
 
   const position = useSpawterPosition();
+  const matching = useMatchingExtras();
   const ctx = useMemo(
     () => ({
       spawter_palais: palais,
@@ -114,8 +116,9 @@ export default function HomeD() {
       visited_place_ids: visited,
       saved_place_ids: savedPlaceIds,
       now: new Date(),
+      ...matching,
     }),
-    [palais, position, visited, savedPlaceIds],
+    [palais, position, visited, savedPlaceIds, matching],
   );
 
   const ranked = useMemo(() => {
