@@ -31,6 +31,8 @@ export const Layout = () => {
           <NavLink to="/lieux" className={({ isActive }) => (isActive ? "active" : "")}>
             Lieux
           </NavLink>
+          {/* Phase 4 du modèle v2 : l'ADN éditorial des lieux, en série. */}
+          <NavLink to="/adn-en-serie" className={({ isActive }) => (isActive ? "active" : "")}>ADN en série</NavLink>
           <NavLink to="/recherche" className={({ isActive }) => (isActive ? "active" : "")}>Recherche & rédaction</NavLink>
           <NavLink to="/evenements" className={({ isActive }) => (isActive ? "active" : "")}>
             Événements

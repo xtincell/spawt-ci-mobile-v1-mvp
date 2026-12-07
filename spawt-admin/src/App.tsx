@@ -3,6 +3,7 @@ import { PilotPage } from "./pages/pilote";
 import { GuetPage } from "./pages/guet";
 import { ActualitesList } from "./pages/actualites";
 import { MenusPage } from "./pages/menus";
+import { AdnEnSeriePage } from "./pages/adn";
 import { EnviesPage } from "./pages/envies";
 import { RetoursList } from "./pages/retours";
 import { ContributionsList } from "./pages/contributions";
@@ -159,6 +160,7 @@ export const App = () =>
           <Route path="/" element={<Navigate to="/lieux" replace />} />
           <Route path="/lieux" element={<LieuxList />} />
           <Route path="/menus" element={<MenusPage />} />
+          <Route path="/adn-en-serie" element={<AdnEnSeriePage />} />
           <Route path="/guet" element={<GuetPage />} />
           <Route path="/envies" element={<EnviesPage />} />
           <Route path="/lieux/create" element={<LieuCreate />} />
