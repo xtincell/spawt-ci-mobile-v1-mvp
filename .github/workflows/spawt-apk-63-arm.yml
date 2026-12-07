@@ -1,0 +1,156 @@
+name: SPAWT Android 63 direct APK, ARM only (build, then release on demand)
+# Same app code and signature as the build 63 AAB (1.1.11), without the x86 and x86_64
+# native libraries that only emulators use, native libraries compressed: well under 167 MB.
+# A push builds, verifies AND publishes the pre-release (one build only: Alexandre asked on
+# 07/12/2026 to ship this version everywhere, Google Play first, then this APK on the site).
+# A manual run rebuilds; it publishes only with publish=true.
+on:
+  push:
+    branches: ['claude/apk-direct-63-arm']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Create the public pre-release local-build-android-2026-12-07-63-arm'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
+      GRADLE_USER_HOME: /tmp/spawt-gradle
+      SPAWT_APK_VERSION: '1.1.11'
+      SPAWT_APK_BUILD: '63'
+      SPAWT_APK_DATE: '2026-12-07'
+      SPAWT_APK_TAG: 'local-build-android-2026-12-07-63-arm'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier les sources du candidat Android
+        run: |
+          git merge-base --is-ancestor 8e8fde2a11c107ef0c049ececaf65b1a23040e61 HEAD
+          # Même code applicatif que l'AAB du build 63 : seules les recettes de compilation diffèrent.
+          test -z "$(git diff --name-only 8e8fde2a11c107ef0c049ececaf65b1a23040e61 HEAD -- . ':!.github/workflows/spawt-apk-63-arm.yml')"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Dimensionner la mémoire et limiter les processeurs aux téléphones ARM
+        run: |
+          mkdir -p "$GRADLE_USER_HOME"
+          # Les propriétés du dossier Gradle de l'utilisateur priment sur celles du projet :
+          # React Native ne compile alors que les bibliothèques natives armeabi-v7a et arm64-v8a,
+          # et Expo les range compressées (extraites à l'installation) : téléchargement plus léger,
+          # et SoLoader les trouve dans le dossier natif de l'appli plutôt que dans l'APK.
+          cat > "$GRADLE_USER_HOME/gradle.properties" <<'PROPERTIES'
+          org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=2048m -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8
+          org.gradle.workers.max=2
+          org.gradle.parallel=false
+          kotlin.daemon.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=2048m -XX:+ExitOnOutOfMemoryError
+          kotlin.compiler.execution.strategy=in-process
+          reactNativeArchitectures=armeabi-v7a,arm64-v8a
+          expo.useLegacyPackaging=true
+          PROPERTIES
+      - name: Installer les outils Android requis
+        run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1' >/dev/null
+      - name: Installer, vérifier et épingler le backend
+        run: |
+          npm ci --prefix app --legacy-peer-deps --no-audit --no-fund
+          node scripts/conformity-check.mjs
+          node scripts/check-eas-env.mjs
+          node scripts/pin-backend-in-manifest.mjs preview
+          npm --prefix app run typecheck
+          npm --prefix app test -- --ci --runInBand __tests__/lib/pick-gallery-image.test.ts __tests__/components/AndroidGuetDisclosure.test.tsx src/lib/guet
+          if git grep -n 'requestMediaLibraryPermissionsAsync' -- app/app app/src; then
+            echo "Unexpected full-library permission request in the app." >&2
+            exit 1
+          fi
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 22.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Préparer la configuration Firebase Android
+        run: |
+          node scripts/check-firebase-config.mjs
+      - name: Compiler l'APK avec la signature EAS existante
+        working-directory: app
+        env:
+          EXPO_PUBLIC_BUILD_DATE: ${{ env.SPAWT_APK_DATE }}
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a
+          ORG_GRADLE_PROJECT_expo.useLegacyPackaging: 'true'
+        run: eas build --platform android --profile preview --non-interactive --local --output "$GITHUB_WORKSPACE/spawt-${SPAWT_APK_VERSION}-build${SPAWT_APK_BUILD}.apk"
+      - name: Vérifier l'identité, la signature, les processeurs et l'intégrité de l'APK
+        run: |
+          set -euo pipefail
+          apk="spawt-1.1.11-build63.apk"
+          test -s "$apk"
+          unzip -tq "$apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --print-certs "$apk" | tee apk-cert.txt
+          # Même certificat que les APK déjà servis par le site : mise à jour par-dessus possible.
+          grep -Fqi 'Signer #1 certificate SHA-256 digest: 6c909bf0eddc02b8b50a0bbdc149f5deda87103ad18bc9fecc663d7ef6b52e74' apk-cert.txt
+          "$tools/aapt" dump badging "$apk" > apk-badging-complet.txt
+          grep -m1 '^package:' apk-badging-complet.txt | tee apk-badging.txt
+          grep -Fq "package: name='com.upgraders.spawt' versionCode='63' versionName='1.1.11'" apk-badging.txt
+          grep -m1 '^native-code:' apk-badging-complet.txt | tee apk-abis.txt
+          # Exactement les deux familles ARM des téléphones, rien pour les émulateurs.
+          grep -Fq "'arm64-v8a'" apk-abis.txt
+          grep -Fq "'armeabi-v7a'" apk-abis.txt
+          if grep -q x86 apk-abis.txt; then echo "Bibliothèques x86 encore présentes." >&2; exit 1; fi
+          unzip -Z1 "$apk" | awk -F/ '$1=="lib"{print $2}' | sort -u > apk-lib-dirs.txt
+          printf 'arm64-v8a\narmeabi-v7a\n' | diff - apk-lib-dirs.txt
+          # Bibliothèques natives compressées (méthode Defl), donc extraites à l'installation.
+          if unzip -v "$apk" | awk '$NF ~ /^lib\/.*\.so$/ && $2 == "Stored"' | grep -q .; then
+            echo "Bibliothèques natives non compressées : expo.useLegacyPackaging n'a pas été appliqué." >&2
+            exit 1
+          fi
+          "$tools/aapt" dump permissions "$apk" > apk-permissions.txt
+          if grep -E 'ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE' apk-permissions.txt; then
+            echo "Permission inattendue dans l'APK." >&2
+            exit 1
+          fi
+          bytes=$(stat -c %s "$apk")
+          # L'APK complet faisait 166 686 807 octets ; sans x86 et compressé, il doit passer sous 90 Mo.
+          test "$bytes" -lt 90000000
+          sha256sum "$apk" > "$apk.sha256"
+          echo "$bytes" > apk-bytes.txt
+          git rev-parse HEAD > source-commit.txt
+          cat "$apk.sha256" apk-bytes.txt source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spawt-apk-direct-63-arm
+          if-no-files-found: error
+          path: |
+            spawt-1.1.11-build63.apk
+            spawt-1.1.11-build63.apk.sha256
+            apk-bytes.txt
+            apk-cert.txt
+            apk-badging.txt
+            apk-abis.txt
+            source-commit.txt
+          retention-days: 14
+      - name: Publier l'APK ARM en téléchargement direct
+        if: ${{ github.event_name == 'push' || inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$SPAWT_APK_TAG" "spawt-1.1.11-build63.apk" "spawt-1.1.11-build63.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "SPAWT Android 1.1.11 — build 63 (téléphones ARM)" \
+            --notes "Même code applicatif et même signature que l'AAB du build 63 (commit 8e8fde2a11c107ef0c049ececaf65b1a23040e61), sans les bibliothèques x86 réservées aux émulateurs. Pour les téléphones Android 32 et 64 bits."
