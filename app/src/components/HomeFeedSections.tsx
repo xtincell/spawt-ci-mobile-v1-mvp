@@ -4,7 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import type { PlaceWithScore } from "../lib/matching";
 import { placeInitial } from "./place/PlaceMacaron";
-import { PlaceRatingBadge } from "./place/PlaceRatingBadge";
+import { PlaceRatingBadge, formatRating } from "./place/PlaceRatingBadge";
+import { placeDisplayName } from "../lib/place-name";
+
+/** Les blocs de note de la liste ont tous la même largeur, chiffre ou « À spawter » (demande d'Alexandre du 07/12/2026). */
+const RATING_COLUMN = 92;
 import { Ico, type IconName } from "./primitives/Ico";
 
 /** Combien de lieux la section « Les mieux notés » montre. */
@@ -126,7 +130,7 @@ export function BestRated({ ranked, onPlacePress, onDecide }: {
               key={place.id}
               testID={`home-best-rated-${place.id}`}
               accessibilityRole="button"
-              accessibilityLabel={[place.name, line, rating !== null ? rating.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + "/5" : t("home.card_to_spawt")].filter(Boolean).join(", ")}
+              accessibilityLabel={[placeDisplayName(place), line, rating !== null ? formatRating(rating) + "/5" : t("home.card_to_spawt")].filter(Boolean).join(", ")}
               onPress={() => onPlacePress(item)}
               style={({ pressed }) => ({
                 flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72, paddingVertical: spacing.sm,
@@ -135,12 +139,12 @@ export function BestRated({ ranked, onPlacePress, onDecide }: {
             >
               <RowThumb uri={place.cover_photo_url} name={place.name} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ ...preset.h2, fontSize: 16, lineHeight: 20, color: colors.brand.deep }}>{place.name}</Text>
+                <Text numberOfLines={1} style={{ ...preset.h2, fontSize: 16, lineHeight: 20, color: colors.brand.deep }}>{placeDisplayName(place)}</Text>
                 {line ? <Text numberOfLines={2} style={{ ...preset.small, fontSize: 13, lineHeight: 18, color: colors.text.secondary }}>{line}</Text> : null}
               </View>
-              {rating !== null ? <View><PlaceRatingBadge score={rating} compact /></View> : (
-                <View style={{ paddingVertical: 4, paddingHorizontal: 9, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border.hairline }}>
-                  <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", lineHeight: 16, color: colors.text.secondary }}>{t("home.card_to_spawt")}</Text>
+              {rating !== null ? <View testID="home-best-rated-score" style={{ width: RATING_COLUMN }}><PlaceRatingBadge score={rating} compact fill /></View> : (
+                <View testID="home-best-rated-score" style={{ width: RATING_COLUMN, alignItems: "center", paddingVertical: 4, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border.hairline }}>
+                  <Text numberOfLines={1} style={{ ...preset.small, fontFamily: "Gotham-Medium", lineHeight: 16, color: colors.text.secondary }}>{t("home.card_to_spawt")}</Text>
                 </View>
               )}
               <Ico name="chevron-right" size={16} color={colors.text.tertiary} />

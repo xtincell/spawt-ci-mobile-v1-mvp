@@ -58,8 +58,8 @@ import { track } from "../../src/lib/analytics";
 import { useSpawterPosition } from "../../src/lib/use-spawter-position";
 import { useFlag } from "../../src/store/feature-flags";
 // SPAWT Wrapped — bannière saisonnière (flag `wrapped` + fenêtre déc-janv).
-import { WrappedBanner } from "../../src/components/share/WrappedBanner";
-import { isWrappedSeason, wrappedYearFor } from "../../src/lib/wrapped";
+import { WrappedBanner, useWrappedHidden } from "../../src/components/share/WrappedBanner";
+import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
 
 const FIRST_FEED_KEY = "spawt:hasSeenFirstFeed";
 /** Les suggestions du jour occupent le haut de la page : la liste du bas commence après elles. */
@@ -82,8 +82,7 @@ export default function HomeD() {
   const savedPlaceIds = useSpawterStore((s) => s.savedPlaceIds);
   const outings = useOutings();
 
-  const { places, loading, failed, reload } = usePlaces();
-  const refreshing = loading && places.length > 0;
+  const { places, loading, refreshing, failed, reload } = usePlaces();
   const [selectedMode, setSelectedMode] = useState<ModeKey>("suggestions");
 
   const [visitedModes, setVisitedModes] = useState<Set<ModeKey>>(
@@ -177,7 +176,11 @@ export default function HomeD() {
   }, [loading, failed, spawter, ranked]);
 
   const wrappedEnabled = useFlag("wrapped");
-  const wrappedSeason = wrappedEnabled && isWrappedSeason();
+  const wrappedYear = wrappedYearFor();
+  const [wrappedHidden, hideWrapped] = useWrappedHidden(wrappedYear);
+  const wrappedYearSpawts = useMemo(() => wrappedTeaser(spawts, wrappedYear), [spawts, wrappedYear]);
+  // Sur l'accueil, le Wrapped n'apparaît que s'il a quelque chose à raconter, et tant qu'on ne l'a pas fermé.
+  const wrappedOnHome = wrappedEnabled && isWrappedSeason() && wrappedHidden === false && wrappedYearSpawts.tables > 0;
 
   // Événements & promos (0049/0050) — pastilles de cartes chargées par LOT :
   // UN aller-retour pour tout le feed (jamais un fetch par carte). Flag OFF →
@@ -352,15 +355,6 @@ export default function HomeD() {
                       onRetry={() => void reload()}
                     />
                     {loading && ranked.length === 0 ? <FeedSkeleton /> : null}
-                    {/* SPAWT Wrapped — bannière saisonnière vers /wrapped. */}
-                    {wrappedSeason ? (
-                      <View style={{ marginTop: theme.spacing.lg }}>
-                        <WrappedBanner
-                          year={wrappedYearFor()}
-                          onPress={() => router.push("/wrapped" as never)}
-                        />
-                      </View>
-                    ) : null}
 
                     {ranked.length > 0 && <HomeEditorial
                       mode="suggestions"
@@ -383,6 +377,18 @@ export default function HomeD() {
                         })
                       }
                     />}
+                    {/* SPAWT Wrapped — après les suggestions, pour que la carte du jour garde sa place. */}
+                    {wrappedOnHome ? (
+                      <View style={{ marginTop: theme.spacing.lg }}>
+                        <WrappedBanner
+                          year={wrappedYear}
+                          tables={wrappedYearSpawts.tables}
+                          places={wrappedYearSpawts.places}
+                          onPress={() => router.push("/wrapped" as never)}
+                          onClose={hideWrapped}
+                        />
+                      </View>
+                    ) : null}
                     {/* Le fil, sous les suggestions : d'abord ce que la Bande note le mieux. */}
                     <BestRated ranked={ranked} onPlacePress={onUnePress} onDecide={() => selectMode("rapide")} />
                     <HomeMapBanner city={getActiveCity().name} onPress={() => selectMode("spots")} />
