@@ -19,7 +19,8 @@ describe("verifiedSpawtSignals — table PRD §20.5", () => {
   it("cuisine d'ici → Racines +2 ; d'ailleurs → Horizons +2 ; mélange ou neutre → rien", () => {
     expect(verifiedSpawtSignals(place({ cuisine: ["ivoirienne"] }), true, noon)).toContainEqual(signal("racines_horizons", -1, 0.04));
     expect(verifiedSpawtSignals(place({ cuisine: ["italienne"] }), true, noon)).toContainEqual(signal("racines_horizons", 1, 0.04));
-    for (const cuisine of [["ivoirienne", "francaise"], ["fusion"], []]) {
+    expect(verifiedSpawtSignals(place({ cuisine: ["maquis"] }), true, noon)).toContainEqual(signal("racines_horizons", -1, 0.04));
+    for (const cuisine of [["ivoirienne", "francaise"], ["fusion"], ["fruits_de_mer"], ["vegetarienne"], []]) {
       expect(verifiedSpawtSignals(place({ cuisine }), true, noon).some((s) => s.axis === "racines_horizons")).toBe(false);
     }
   });

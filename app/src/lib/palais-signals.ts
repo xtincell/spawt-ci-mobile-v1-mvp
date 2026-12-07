@@ -168,9 +168,9 @@ export function applyReviewToPalais(
 // échelle que les signaux d'avis).
 
 /** « Lieu de cuisine locale (ivoirienne, africaine) ». */
-const LOCAL_CUISINES = new Set(["ivoirienne", "ouest_africaine", "africaine", "grillades"]);
+const LOCAL_CUISINES = new Set(["ivoirienne", "ouest_africaine", "africaine", "grillades", "maquis"]);
 /** Ni d'ici ni d'ailleurs : pas de signal. */
-const NEUTRAL_CUISINES = new Set(["fusion", "cafe", "patisserie", "autre"]);
+const NEUTRAL_CUISINES = new Set(["fusion", "cafe", "patisserie", "autre", "vegetarienne", "fruits_de_mer"]);
 
 export interface VerifiedSpawtPlace {
   cuisine: readonly string[];

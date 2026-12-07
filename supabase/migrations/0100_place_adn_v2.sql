@@ -5,8 +5,9 @@
 --      comme proxy de qualité : un lieu bien noté paraissait chic. La qualité reste dans la note
 --      pondérée par stade (PRD §8.2) ; l'ADN décrit une posture.
 --   2. Quand l'équipe n'a rien saisi pour un axe (base_axe_* = 0), une base est dérivée des faits connus :
---        - Local/International : la cuisine (ivoirienne, ouest-africaine, africaine, grillades = ici ;
---          fusion, café, pâtisserie, autre = neutre ; le reste = ailleurs ; mélange = neutre) ;
+--        - Local/International : la cuisine (ivoirienne, ouest-africaine, africaine, grillades, maquis = ici ;
+--          fusion, café, pâtisserie, végétarienne, fruits de mer, autre = neutre ; le reste = ailleurs ;
+--          mélange = neutre) ;
 --        - Budget/Premium : le panier moyen (price_tier, sinon ticket moyen aux seuils de l'app :
 --          10 000 / 15 000 / 25 000 F) ;
 --        - Populaire/Privé : le trafic (plus de 50 spawts = populaire, seuil PRD §20.5) ;
@@ -58,8 +59,8 @@ BEGIN
   SELECT * INTO v_place FROM public.places WHERE id = p_place_id;
 
   -- Faits connus du lieu
-  SELECT bool_or(c IN ('ivoirienne', 'ouest_africaine', 'africaine', 'grillades')),
-         bool_or(c NOT IN ('ivoirienne', 'ouest_africaine', 'africaine', 'grillades', 'fusion', 'cafe', 'patisserie', 'autre'))
+  SELECT bool_or(c IN ('ivoirienne', 'ouest_africaine', 'africaine', 'grillades', 'maquis')),
+         bool_or(c NOT IN ('ivoirienne', 'ouest_africaine', 'africaine', 'grillades', 'maquis', 'fusion', 'cafe', 'patisserie', 'autre', 'vegetarienne', 'fruits_de_mer'))
     INTO v_has_local, v_has_world
     FROM unnest(COALESCE(v_place.cuisine, ARRAY[]::text[])) AS c;
   v_tier := COALESCE(v_place.price_tier::integer, CASE
