@@ -90,3 +90,28 @@ export function parseWrappedResponse(raw: unknown): WrappedResult | null {
     },
   };
 }
+
+/** Ce que le bandeau du Wrapped annonce : les spawts vérifiés de l'année et leurs adresses. */
+export function wrappedTeaser(
+  spawts: readonly {
+    place_id: string;
+    checked_in_at: string | null;
+    is_seed: boolean;
+    is_cancelled: boolean;
+    check_in_type: string;
+  }[],
+  year: number,
+): { tables: number; places: number } {
+  const places = new Set<string>();
+  let tables = 0;
+  for (const s of spawts) {
+    if (s.is_seed || s.is_cancelled || s.check_in_type === "passive" || !s.checked_in_at) continue;
+    if (new Date(s.checked_in_at).getUTCFullYear() !== year) continue;
+    tables += 1;
+    places.add(s.place_id);
+  }
+  return { tables, places: places.size };
+}
+
+/** Clé du choix « masquer le Wrapped de l'accueil », une par année : il revient l'an prochain. */
+export const wrappedHiddenKey = (year: number) => `spawt:wrapped-hidden-home:${year}`;

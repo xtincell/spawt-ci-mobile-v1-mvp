@@ -36,6 +36,9 @@ import { getActiveCity } from "../../src/lib/city";
 import { Masthead } from "../../src/components/Masthead";
 import { Ico } from "../../src/components/primitives/Ico";
 import { PalaisArchetype, PalaisCoeur, PalaisEnvies, PalaisHero, PalaisStade, PalaisTitres } from "../../src/components/profile/PalaisSections";
+// SPAWT Wrapped — dans le Palais toute la saison, même fermé sur l'accueil (relevé d'Alexandre du 07/12/2026).
+import { WrappedBanner } from "../../src/components/share/WrappedBanner";
+import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -73,6 +76,8 @@ export default function ProfileScreen() {
   const collectiblesEnabled = useFlag("collectibles");
   const pawsEnabled = useFlag("paws");
   const defisEnabled = useFlag("defis-collectifs");
+  const wrappedEnabled = useFlag("wrapped");
+  const wrappedYear = useMemo(() => wrappedTeaser(spawts, wrappedYearFor()), [spawts]);
   const progressionEnabled =
     badgesV2Enabled || collectiblesEnabled || pawsEnabled || defisEnabled;
   const progressionBadges = useProgressionStore((s) => s.badges);
@@ -298,6 +303,17 @@ export default function ProfileScreen() {
             { key: "coeurs", value: mesCoupsDeCoeur ? mesCoupsDeCoeur.length : null, onPress: () => router.push("/coups-de-coeur" as never) },
           ]}
         />
+
+        {wrappedEnabled && isWrappedSeason() ? (
+          <WrappedBanner
+            testID="palais-wrapped"
+            flush
+            year={wrappedYearFor()}
+            tables={wrappedYear.tables}
+            places={wrappedYear.places}
+            onPress={() => router.push("/wrapped" as never)}
+          />
+        ) : null}
 
         <PalaisStade stade={spawter.stade} uniqueSpots={spawtedPlacesCount} />
 

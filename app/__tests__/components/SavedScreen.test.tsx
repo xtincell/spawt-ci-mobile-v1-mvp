@@ -17,7 +17,8 @@ jest.mock("../../src/lib/data-source", () => ({ listPlaces: jest.fn(async () => 
 const mockState = { savedPlaceIds: new Set(), savedUnavailable: false, refreshSaved: jest.fn(async () => undefined), toggleSaved: jest.fn() };
 jest.mock("../../src/store/spawter-store", () => ({ useSpawterStore: (select: (s: typeof mockState) => unknown) => select(mockState) }));
 import SavedScreen from "../../app/saved";
-beforeEach(() => { jest.clearAllMocks(); mockOutings.snapshot.dishes = []; mockOutings.pending = 0; mockOutings.loading = false; mockState.savedUnavailable = false; });
+import { resetPlacesInventory } from "../../src/lib/use-places";
+beforeEach(() => { jest.clearAllMocks(); resetPlacesInventory(); mockOutings.snapshot.dishes = []; mockOutings.pending = 0; mockOutings.loading = false; mockState.savedUnavailable = false; });
 
 it("ouvre le plat enregistré dans le menu du lieu, y compris quand sa synchronisation est en attente", async () => {
   mockOutings.pending = 1;
@@ -64,7 +65,8 @@ it("une liste vraiment vide conserve son accueil habituel", async () => {
 it("un inventaire inaccessible ne prétend pas que les favoris sont vides et peut être relancé", async () => {
   const { listPlaces } = jest.requireMock("../../src/lib/data-source") as { listPlaces: jest.Mock };
   mockState.savedUnavailable = false;
-  listPlaces.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([]);
+  // Deux échecs : l'inventaire retente une fois avant d'annoncer l'erreur.
+  listPlaces.mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([]);
   let rendered!: ReturnType<typeof TestRenderer.create>;
   await TestRenderer.act(async () => { rendered = TestRenderer.create(<SavedScreen />); });
   expect(JSON.stringify(rendered.toJSON())).toContain("common.data_read_error");

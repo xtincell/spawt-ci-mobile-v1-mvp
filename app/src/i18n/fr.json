@@ -1599,9 +1599,16 @@
     "card_pionnier": "Pionnier n°{{n}}",
     "share_cta": "Partager mon année",
     "share_dialog_title": "Partage ton année SPAWT",
-    "banner_title": "Ton Wrapped {{year}} est prêt",
-    "banner_body": "Le Chat a compté tes tables. Viens voir ce que ton année raconte.",
-    "banner_aria": "Ouvrir ton SPAWT Wrapped {{year}}"
+    "banner_kicker": "SPAWT Wrapped {{year}}",
+    "banner_tables_one": "table cette année",
+    "banner_tables_other": "tables cette année",
+    "banner_places_one": "dans {{count}} adresse",
+    "banner_places_other": "dans {{count}} adresses",
+    "banner_title": "Ton année à table est prête",
+    "banner_empty_title": "Ton année s'écrit à table",
+    "banner_empty_body": "Chaque spawt vérifié compte dans ton Wrapped {{year}}.",
+    "banner_cta": "Voir mon année",
+    "banner_close": "Masquer de l'accueil. Tu le retrouves dans ton Palais."
   },
   "resa": {
     "button": "Réserver",

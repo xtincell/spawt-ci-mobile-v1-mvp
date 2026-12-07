@@ -4,6 +4,7 @@
 import {
   isWrappedSeason,
   parseWrappedResponse,
+  wrappedTeaser,
   wrappedYearFor,
 } from "../wrapped";
 import { getWrappedStats } from "../data-source";
@@ -96,5 +97,21 @@ describe("fixture démo — une année cohérente", () => {
     );
     expect(SEED_WRAPPED.stats.top_month?.month).toBeGreaterThanOrEqual(1);
     expect(SEED_WRAPPED.stats.top_month?.month).toBeLessThanOrEqual(12);
+  });
+});
+
+describe("wrappedTeaser — ce que le bandeau annonce", () => {
+  const base = { is_seed: false, is_cancelled: false, check_in_type: "manual" };
+  it("compte les spawts vérifiés de l'année et leurs adresses distinctes", () => {
+    expect(wrappedTeaser([
+      { ...base, place_id: "a", checked_in_at: "2026-03-01T12:00:00Z" },
+      { ...base, place_id: "a", checked_in_at: "2026-06-01T12:00:00Z" },
+      { ...base, place_id: "b", checked_in_at: "2026-12-01T12:00:00Z" },
+      { ...base, place_id: "c", checked_in_at: "2025-12-31T12:00:00Z" },
+      { ...base, place_id: "d", checked_in_at: null },
+      { ...base, place_id: "e", checked_in_at: "2026-02-01T12:00:00Z", is_seed: true },
+      { ...base, place_id: "f", checked_in_at: "2026-02-01T12:00:00Z", is_cancelled: true },
+      { ...base, place_id: "g", checked_in_at: "2026-02-01T12:00:00Z", check_in_type: "passive" },
+    ], 2026)).toEqual({ tables: 3, places: 2 });
   });
 });
