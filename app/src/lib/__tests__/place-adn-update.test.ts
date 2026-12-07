@@ -34,9 +34,10 @@ describe("place-adn-signals — snapshots", () => {
     // Exact V1 — 5 tags × 1-2 signaux.
     expect(TOTAL_ADN_SIGNAL_MAPPINGS).toBeGreaterThan(0);
   });
-  it("noteToAdnSignals — note 3 = no-op, 5 = positif", () => {
+  it("noteToAdnSignals — la note ne déplace plus aucun axe d'ADN (07/12/2026)", () => {
     expect(noteToAdnSignals(3)).toEqual([]);
-    expect(noteToAdnSignals(5)[0]?.direction).toBe(1);
+    expect(noteToAdnSignals(5)).toEqual([]);
+    expect(noteToAdnSignals(1)).toEqual([]);
   });
 });
 

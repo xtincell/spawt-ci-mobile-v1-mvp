@@ -27,6 +27,7 @@
 // Pure, sans I/O — le caller (spawter-store.applySwipeSignal) persiste.
 
 import { dominantAxes, updateAxis } from "./palais-engine";
+import { PALAIS_AXIS_KEYS, relationPull } from "./matching";
 import type { UserPalais } from "../types/palais";
 import type { PlaceAdn } from "../types/place";
 
@@ -40,13 +41,11 @@ export const SWIPE_PASS_WEIGHT = 0.005;
 export const SWIPE_ADN_THRESHOLD = 0.3;
 
 /** Appariement figé ADN lieu → Palais (ordre canonique matching.ts). */
-const ADN_TO_PALAIS = [
-  { adn: "axe_local_international", palais: "axe_racines_horizons" },
-  { adn: "axe_informel_etabli", palais: "axe_taniere_nomade" },
-  { adn: "axe_budget_premium", palais: "axe_exigeant_enthousiaste" },
-  { adn: "axe_populaire_prive", palais: "axe_foule_secret" },
-  { adn: "axe_decontracte_habille", palais: "axe_maquis_table" },
-] as const;
+// Les relations Palais × ADN sont celles du score (matrice `PALAIS_ADN_RELATIONS` et postures du lieu,
+// `matching.ts`) : un swipe pousse chaque axe du Palais selon l'attraction que l'ADN du lieu exerce
+// sur lui. Les axes de tempérament (Tanière/Nomade, Exigeant/Enthousiaste) ne se comparent à aucun
+// axe de lieu : un swipe ne les touche pas (corrigé le 07/12/2026, ils étaient appariés à
+// Informel/Établi et Budget/Premium).
 
 export interface ApplySwipeToPalaisInput {
   current: UserPalais;
@@ -80,15 +79,16 @@ export function applySwipeToPalais(
   };
 
   let touched = false;
-  for (const pair of ADN_TO_PALAIS) {
-    const adnValue = input.adn[pair.adn];
-    if (!Number.isFinite(adnValue) || Math.abs(adnValue) < SWIPE_ADN_THRESHOLD) {
+  const pull = relationPull(input.adn);
+  for (const key of PALAIS_AXIS_KEYS) {
+    const value = pull[key];
+    if (!Number.isFinite(value) || Math.abs(value) < SWIPE_ADN_THRESHOLD) {
       continue;
     }
     touched = true;
-    axes[pair.palais] = updateAxis(
-      axes[pair.palais],
-      Math.sign(adnValue) * orientation * weight,
+    axes[key] = updateAxis(
+      axes[key],
+      Math.sign(value) * orientation * weight,
       input.unique_spots,
     );
   }

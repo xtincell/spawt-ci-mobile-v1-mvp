@@ -36,6 +36,7 @@ import {
   type ExploreItem,
 } from "../../src/lib/data-source";
 import { rankPlaces, toPlaceWithSignals } from "../../src/lib/matching";
+import { useMatchingExtras } from "../../src/lib/matching-model";
 import { track } from "../../src/lib/analytics";
 import { useSpawterPosition } from "../../src/lib/use-spawter-position";
 import { useSpawterStore } from "../../src/store/spawter-store";
@@ -98,6 +99,7 @@ export default function ExploreCollectionScreen() {
   // Scores de matching du moteur canonique, indexés par place_id — l'ordre
   // affiché reste celui du carnet (sort_order), seuls les chiffres viennent
   // de rankPlaces.
+  const matching = useMatchingExtras();
   const scoresByPlaceId = useMemo(() => {
     const map = new Map<string, { match_score: number; distance_km: number }>();
     if (!detail) return map;
@@ -111,6 +113,7 @@ export default function ExploreCollectionScreen() {
         ),
         saved_place_ids: savedPlaceIds,
         now: new Date(),
+        ...matching,
       },
       detail.items.map((i) => toPlaceWithSignals(i.place)),
     );
@@ -121,7 +124,7 @@ export default function ExploreCollectionScreen() {
       });
     }
     return map;
-  }, [detail, palais, position, spawts, savedPlaceIds]);
+  }, [detail, palais, position, spawts, savedPlaceIds, matching]);
 
   if (!flagsReady) return <FeatureLoading />;
   if (!enabled) {

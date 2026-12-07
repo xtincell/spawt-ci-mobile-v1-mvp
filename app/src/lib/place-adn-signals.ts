@@ -41,14 +41,16 @@ export const TAG_TO_ADN_SIGNALS: Record<ReviewTag, readonly AdnSignal[]> = {
   ],
 };
 
-/** Mapping note → 1 signal sur `axe_decontracte_habille` (proxy de qualité ressentie). */
+/**
+ * La note ne déplace aucun axe d'ADN (07/12/2026). Elle poussait `axe_decontracte_habille` comme
+ * « proxy de qualité ressentie » : un lieu bien noté paraissait chic. La qualité vit dans la note
+ * pondérée par stade (PRD §8.2) ; l'ADN décrit une posture, pas une qualité. Même règle côté serveur
+ * (migration 0100). Gardée pour la compatibilité des appels.
+ */
 export function noteToAdnSignals(
-  note: 1 | 2 | 3 | 4 | 5,
+  _note: 1 | 2 | 3 | 4 | 5,
 ): readonly AdnSignal[] {
-  if (note === 3) return [];
-  const direction: 1 | -1 = note >= 4 ? 1 : -1;
-  const weight = note === 5 || note === 1 ? 0.03 : 0.02;
-  return [{ axis: "axe_decontracte_habille", direction, weight }];
+  return [];
 }
 
 export const TOTAL_ADN_SIGNAL_MAPPINGS =

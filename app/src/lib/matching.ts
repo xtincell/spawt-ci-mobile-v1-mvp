@@ -21,6 +21,14 @@ export const WEIGHTS = {
 /** Bonus favori — Story 3.6 FR-004. Capped sur [0, 1] dans computeRawScore. */
 export const FAVORITE_BONUS = 0.05;
 
+/**
+ * « prd » : la formule §20.6, à la lettre (par défaut).
+ * « v2 » : le modèle validé par Alexandre le 07/12/2026, derrière le drapeau `matching-v2` :
+ * toutes les relations entre axes sont fonctionnelles, avec un effet composé. Même structure,
+ * mêmes poids, même affichage que le PRD ; un Palais neutre redonne exactement le PRD.
+ */
+export type MatchingModel = "prd" | "v2";
+
 export interface MatchingContext {
   spawter_palais: UserPalais;
   spawter_lat: number;
@@ -30,6 +38,12 @@ export interface MatchingContext {
   /** Set des place_id sauvegardés en favori (Story 3.6 FR-004) */
   saved_place_ids: Set<string>;
   now: Date;
+  /** Modèle de score ; absent = « prd ». */
+  model?: MatchingModel;
+  /** v2 — lieux déjà faits ET aimés (note ≥ 4, « À refaire ») : la Tanière y revient volontiers. */
+  loved_place_ids?: Set<string>;
+  /** v2 — note moyenne de la ville, vers laquelle l'Exigeant ramène les notes peu votées. */
+  mean_rating?: number;
 }
 
 export interface PlaceWithSignals {
@@ -68,6 +82,7 @@ export function computeRawScore(
   ctx: MatchingContext,
   candidate: PlaceWithSignals,
 ): number {
+  if (ctx.model === "v2") return computeRawScoreV2(ctx, candidate);
   const cos = cosineComponent(ctx.spawter_palais, candidate.adn);
   const dist = distanceComponent(
     ctx.spawter_lat,
@@ -103,9 +118,13 @@ export function displayedScore(rawScore: number): number {
  * - Pas de mutation sur `candidates`.
  */
 export function rankPlaces(
-  ctx: MatchingContext,
+  rawCtx: MatchingContext,
   candidates: readonly PlaceWithSignals[],
 ): PlaceWithScore[] {
+  // v2 : la moyenne de la ville se lit sur l'inventaire classé, une fois pour toutes.
+  const ctx: MatchingContext = rawCtx.model === "v2" && rawCtx.mean_rating === undefined
+    ? { ...rawCtx, mean_rating: meanRating(candidates) }
+    : rawCtx;
   const scored: PlaceWithScore[] = candidates.map((c) => {
     const raw_score = computeRawScore(ctx, c);
     return {
@@ -125,6 +144,179 @@ export function rankPlaces(
     if (b.match_score !== a.match_score) return b.match_score - a.match_score;
     return a.place.id.localeCompare(b.place.id);
   });
+}
+
+// ── Modèle v2 : relations fonctionnelles composées (drapeau `matching-v2`) ──
+//
+// Les 5 dimensions et leurs poids restent ceux du PRD §8.2. Ce qui change, c'est la façon dont
+// le Palais agit sur chacune :
+//   - D1 (Palais × ADN) : chaque axe du Palais peut peser sur plusieurs axes du lieu (matrice
+//     `PALAIS_ADN_RELATIONS`), plus quelques interactions bornées ; σ(0) = 0,5 comme le cosinus
+//     du PRD quand le Palais ou l'ADN est vide. Le cosinus du PRD est le cas « matrice identité ».
+//   - D2 à D5 : les axes de tempérament (Tanière/Nomade, Exigeant/Enthousiaste) déplacent les
+//     courbes du PRD au lieu de se comparer à un axe de lieu. À tempérament neutre, D2 à D5
+//     sont exactement ceux du PRD.
+
+type PalaisAxisKey = "axe_racines_horizons" | "axe_taniere_nomade" | "axe_exigeant_enthousiaste" | "axe_foule_secret" | "axe_maquis_table";
+type AdnAxisKey = "axe_local_international" | "axe_informel_etabli" | "axe_budget_premium" | "axe_populaire_prive" | "axe_decontracte_habille";
+
+export const PALAIS_AXIS_KEYS: readonly PalaisAxisKey[] = [
+  "axe_racines_horizons", "axe_taniere_nomade", "axe_exigeant_enthousiaste", "axe_foule_secret", "axe_maquis_table",
+];
+export const ADN_AXIS_KEYS: readonly AdnAxisKey[] = [
+  "axe_local_international", "axe_informel_etabli", "axe_budget_premium", "axe_populaire_prive", "axe_decontracte_habille",
+];
+
+/**
+ * Relations Palais (lignes) → ADN du lieu (colonnes), dans l'ordre des clés ci-dessus.
+ * Lignes de tempérament à 0 : elles agissent sur D2–D5, pas sur la comparaison de goûts.
+ * Point de départ du plan validé ; réglé sur la simulation des profils.
+ */
+export const PALAIS_ADN_RELATIONS: readonly (readonly number[])[] = [
+  //  local  informel budget populaire décontracté
+  [1.0, 0, 0, 0, 0], // Racines ↔ Horizons
+  [0, 0, 0, 0, 0], // Tanière ↔ Nomade (tempérament)
+  [0, 0, 0, 0, 0], // Exigeant ↔ Enthousiaste (tempérament)
+  [0, 0, 0, 0.8, 0], // Foule ↔ Secret
+  [0, 0.4, 0.2, 0, 0.4], // Maquis ↔ Table
+];
+
+/** En dessous, un axe de lieu est inconnu : il ne compte pas (une miette ne décide pas d'une direction). */
+const ADN_KNOWN = 0.1;
+/** Pente de la sigmoïde de D1. */
+const D1_SLOPE = 2;
+/** Poids de chaque interaction composée (bornée à [0, 1] avant pondération). */
+const INTERACTION = 0.6;
+
+const knownAdn = (adn: PlaceAdn, key: AdnAxisKey): number => {
+  const value = adn[key];
+  return Number.isFinite(value) && Math.abs(value) >= ADN_KNOWN ? value : 0;
+};
+const palaisValue = (palais: UserPalais, key: PalaisAxisKey): number => {
+  const value = palais[key];
+  return Number.isFinite(value) ? clamp(value, -1, 1) : 0;
+};
+const pos = (v: number) => Math.max(0, v);
+const neg = (v: number) => Math.max(0, -v);
+
+/**
+ * Les axes de l'ADN d'un lieu sont des postures qui se tiennent (précisions d'Alexandre, 07/12/2026) :
+ *   - Informel ↔ Établi : l'informel sert le tout-venant, sans regarder qui vient, et ne peut se
+ *     prévaloir ni d'un gros trafic ni d'ancienneté ; l'établi peut se vanter d'un gros trafic ou
+ *     d'une forte ancienneté. L'informel s'établit avec le temps et une réputation qui s'améliore.
+ *   - Budget ↔ Premium : un panier moyen bas assumé (accessibilité), ou un positionnement élitiste
+ *     avec budget élevé, décorum, parfois un code vestimentaire.
+ * Un axe inconnu se déduit donc en partie des axes connus qui lui sont liés (une seule passe, borné) :
+ * un lieu premium tend vers l'établi et l'habillé ; un lieu informel vers le petit budget et le relax.
+ * Colonne = axe déduit, clés = axes connus qui l'informent.
+ */
+export const ADN_POSTURE_COUPLING: Readonly<Record<AdnAxisKey, Partial<Record<AdnAxisKey, number>>>> = {
+  axe_local_international: {},
+  axe_informel_etabli: { axe_budget_premium: 0.5, axe_decontracte_habille: 0.3 },
+  axe_budget_premium: { axe_informel_etabli: 0.3, axe_decontracte_habille: 0.4 },
+  // Le positionnement élitiste tend vers l'adresse choisie ; l'informel, lui, ne dit rien de sa notoriété.
+  axe_populaire_prive: { axe_budget_premium: 0.2 },
+  axe_decontracte_habille: { axe_budget_premium: 0.5, axe_informel_etabli: 0.3 },
+};
+/** Une posture déduite reste plus faible qu'une posture constatée. */
+const INFERRED_MAX = 0.6;
+
+/** L'ADN complété : axes connus tels quels, axes inconnus déduits des postures liées. */
+export function postureAdn(adn: PlaceAdn): Record<AdnAxisKey, number> {
+  const known = {} as Record<AdnAxisKey, number>;
+  for (const key of ADN_AXIS_KEYS) known[key] = knownAdn(adn, key);
+  const out = { ...known };
+  for (const key of ADN_AXIS_KEYS) {
+    if (known[key] !== 0) continue;
+    const inferred = Object.entries(ADN_POSTURE_COUPLING[key]).reduce(
+      (sum, [from, weight]) => sum + (weight ?? 0) * known[from as AdnAxisKey], 0);
+    out[key] = Math.abs(inferred) >= ADN_KNOWN ? clamp(inferred, -INFERRED_MAX, INFERRED_MAX) : 0;
+  }
+  return out;
+}
+
+/** Pour chaque axe du Palais, l'attraction qu'exerce l'ADN complété du lieu (W·a). Sert aussi au mode Rapide. */
+export function relationPull(adn: PlaceAdn): Record<PalaisAxisKey, number> {
+  const posture = postureAdn(adn);
+  const a = ADN_AXIS_KEYS.map((key) => posture[key]);
+  const out = {} as Record<PalaisAxisKey, number>;
+  PALAIS_AXIS_KEYS.forEach((key, i) => {
+    out[key] = (PALAIS_ADN_RELATIONS[i] ?? []).reduce((sum, w, j) => sum + w * (a[j] ?? 0), 0);
+  });
+  return out;
+}
+
+function tasteComponentV2(palais: UserPalais, adn: PlaceAdn, km: number, recent: number): number {
+  const pull = relationPull(adn);
+  let z = PALAIS_AXIS_KEYS.reduce((sum, key) => sum + palaisValue(palais, key) * pull[key], 0);
+  const n = palaisValue(palais, "axe_taniere_nomade");
+  const e = palaisValue(palais, "axe_exigeant_enthousiaste");
+  const s = palaisValue(palais, "axe_foule_secret");
+  const m = palaisValue(palais, "axe_maquis_table");
+  const posture = postureAdn(adn);
+  const prive = pos(posture.axe_populaire_prive);
+  const etabli = posture.axe_informel_etabli;
+  const premium = pos(posture.axe_budget_premium);
+  const lointain = Number.isFinite(km) ? clamp((km - 1) / 4, 0, 1) : 0;
+  // Effets composés : ils n'existent que si chaque facteur est présent.
+  z += INTERACTION * pos(s) * pos(n) * prive * lointain; // l'adresse secrète qui vaut le trajet
+  z += INTERACTION * pos(m) * neg(e) * premium * pos(etabli); // la grande table pour l'exigeant
+  z += INTERACTION * neg(m) * pos(e) * neg(etabli) * recent; // le maquis qui buzze pour l'enthousiaste
+  return 1 / (1 + Math.exp(-D1_SLOPE * z));
+}
+
+function distanceComponentV2(km: number, nomade: number): number {
+  // Le Nomade voit les distances plus courtes, la Tanière plus longues ; la courbe reste celle du PRD.
+  const reach = clamp(1 + 0.5 * nomade, 0.6, 1.6);
+  return distanceFromKm(km / reach);
+}
+
+function noteComponentV2(adn: PlaceAdn, exigeant: number, secret: number, mean: number): number {
+  const note = Number.isFinite(adn.weighted_rating) ? adn.weighted_rating : 0;
+  const votes = Number.isFinite(adn.sample_size) ? Math.max(0, adn.sample_size) : 0;
+  // L'Exigeant ne croit pas une note sur deux votes ; l'amateur de secret la croit un peu plus.
+  const prior = 3 * neg(exigeant) * (1 - 0.5 * pos(secret));
+  if (votes === 0 || prior === 0) return clamp(note / 5, 0, 1);
+  return clamp((prior * mean + votes * note) / (prior + votes) / 5, 0, 1);
+}
+
+function recencyComponentV2(lastSpawtAt: Date | null, now: Date, enthousiaste: number): number {
+  if (!lastSpawtAt) return 0;
+  const horizon = 90 * (1 - 0.5 * pos(enthousiaste));
+  const days = (now.getTime() - lastSpawtAt.getTime()) / 86_400_000;
+  return clamp(1 - days / horizon, 0, 1);
+}
+
+function noveltyComponentV2(placeId: string, ctx: MatchingContext, nomade: number): number {
+  if (!ctx.visited_place_ids.has(placeId)) return 1;
+  if (nomade < 0 && ctx.loved_place_ids?.has(placeId)) return 0.2 + 0.5 * neg(nomade);
+  return 0.2 * (1 - 0.5 * pos(nomade));
+}
+
+function computeRawScoreV2(ctx: MatchingContext, candidate: PlaceWithSignals): number {
+  const palais = ctx.spawter_palais;
+  const n = palaisValue(palais, "axe_taniere_nomade");
+  const e = palaisValue(palais, "axe_exigeant_enthousiaste");
+  const s = palaisValue(palais, "axe_foule_secret");
+  const km = haversineKm(ctx.spawter_lat, ctx.spawter_lng, candidate.place.location.lat, candidate.place.location.lng);
+  const rec = recencyComponentV2(candidate.last_spawt_at, ctx.now, e);
+  const base =
+    WEIGHTS.cosine * tasteComponentV2(palais, candidate.adn, km, rec) +
+    WEIGHTS.distance * distanceComponentV2(km, n) +
+    WEIGHTS.note * noteComponentV2(candidate.adn, e, s, ctx.mean_rating ?? DEFAULT_MEAN_RATING) +
+    WEIGHTS.recency * rec +
+    WEIGHTS.novelty * noveltyComponentV2(candidate.place.id, ctx, n);
+  const bonus = ctx.saved_place_ids.has(candidate.place.id) ? FAVORITE_BONUS : 0;
+  return clamp(base + bonus, 0, 1);
+}
+
+/** Note moyenne par défaut (fiche ouverte seule, sans inventaire pour la calculer). */
+const DEFAULT_MEAN_RATING = 3.5;
+
+/** Moyenne des notes publiées de l'inventaire ; défaut si aucune. */
+export function meanRating(candidates: readonly PlaceWithSignals[]): number {
+  const rated = candidates.map((c) => c.adn.weighted_rating).filter((r) => Number.isFinite(r) && r > 0);
+  return rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : DEFAULT_MEAN_RATING;
 }
 
 // ── Composantes individuelles ────────────────────────
@@ -155,7 +347,11 @@ function distanceComponent(
   lat2: number | null,
   lng2: number | null,
 ): number {
-  const km = haversineKm(lat1, lng1, lat2, lng2);
+  return distanceFromKm(haversineKm(lat1, lng1, lat2, lng2));
+}
+
+/** Courbe de distance du PRD §20.6. */
+function distanceFromKm(km: number): number {
   if (km <= 1) return 1;
   if (km <= 3) return 1 - (km - 1) * 0.15;
   if (km <= 5) return 0.7 - (km - 3) * 0.2;

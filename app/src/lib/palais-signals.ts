@@ -161,3 +161,65 @@ export function applyReviewToPalais(
 
   return { palais: updated, didUpdate: true };
 }
+
+// ── Signaux de spawt validé : PRD §20.5, à la lettre ──────────────────────
+// Jusqu'au 07/12/2026, un spawt validé ne mettait à jour que la confiance du Palais : Racines/Horizons
+// et Tanière/Nomade restaient figés après l'inscription. Échelle PRD : +1 → 0,02, +2 → 0,04 (même
+// échelle que les signaux d'avis).
+
+/** « Lieu de cuisine locale (ivoirienne, africaine) ». */
+const LOCAL_CUISINES = new Set(["ivoirienne", "ouest_africaine", "africaine", "grillades"]);
+/** Ni d'ici ni d'ailleurs : pas de signal. */
+const NEUTRAL_CUISINES = new Set(["fusion", "cafe", "patisserie", "autre"]);
+
+export interface VerifiedSpawtPlace {
+  cuisine: readonly string[];
+  /** ADN complété par les postures (`postureAdn`), pour reconnaître maquis et tables. */
+  posture: { axe_informel_etabli: number; axe_decontracte_habille: number };
+  /** Spawts du lieu, toutes personnes confondues (PRD : > 50 populaire, < 10 caché). */
+  total_spawts: number;
+}
+
+export function verifiedSpawtSignals(place: VerifiedSpawtPlace, firstVisit: boolean, checkedInAt: Date): PalaisSignal[] {
+  const out: PalaisSignal[] = [];
+  const known = place.cuisine.filter((c) => !NEUTRAL_CUISINES.has(c));
+  const local = known.some((c) => LOCAL_CUISINES.has(c));
+  const world = known.some((c) => !LOCAL_CUISINES.has(c));
+  if (local && !world) out.push({ axis: "racines_horizons", direction: -1, weight: 0.04 });
+  if (world && !local) out.push({ axis: "racines_horizons", direction: 1, weight: 0.04 });
+  out.push(firstVisit
+    ? { axis: "taniere_nomade", direction: 1, weight: 0.04 }
+    : { axis: "taniere_nomade", direction: -1, weight: 0.02 });
+  const popular = place.total_spawts > 50;
+  if (popular) out.push({ axis: "foule_secret", direction: -1, weight: 0.02 });
+  else if (place.total_spawts < 10) out.push({ axis: "foule_secret", direction: 1, weight: 0.04 });
+  if (place.posture.axe_informel_etabli <= -0.3) out.push({ axis: "maquis_table", direction: -1, weight: 0.04 });
+  else if (place.posture.axe_informel_etabli >= 0.3 || place.posture.axe_decontracte_habille >= 0.3) {
+    out.push({ axis: "maquis_table", direction: 1, weight: 0.04 });
+  }
+  // Abidjan est à l'heure UTC : 21 h locales = 21 h UTC.
+  if (popular && checkedInAt.getUTCHours() >= 21) out.push({ axis: "foule_secret", direction: -1, weight: 0.02 });
+  return out;
+}
+
+/** Applique des signaux au Palais (facteur d'apprentissage, bornes, axes dominants, confiance). */
+export function applySignalsToPalais(current: UserPalais, uniqueSpots: number, signals: readonly PalaisSignal[]): UserPalais {
+  const axes = {
+    axe_racines_horizons: current.axe_racines_horizons,
+    axe_taniere_nomade: current.axe_taniere_nomade,
+    axe_exigeant_enthousiaste: current.axe_exigeant_enthousiaste,
+    axe_foule_secret: current.axe_foule_secret,
+    axe_maquis_table: current.axe_maquis_table,
+  };
+  for (const s of signals) {
+    const key = `axe_${s.axis}` as keyof typeof axes;
+    axes[key] = updateAxis(axes[key], s.direction * s.weight, uniqueSpots);
+  }
+  return {
+    ...current,
+    ...axes,
+    confidence_score: computeConfidence(uniqueSpots),
+    dominant_axes: dominantAxes(axes),
+    updated_at: new Date().toISOString(),
+  };
+}

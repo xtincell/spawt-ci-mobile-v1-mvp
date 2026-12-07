@@ -29,6 +29,7 @@ import { Ico } from "./primitives/Ico";
 import { listPlaces } from "../lib/data-source";
 import { buildRapideDeck } from "../lib/rapide-deck";
 import type { PlaceWithScore } from "../lib/matching";
+import { matchingExtrasNow } from "../lib/matching-model";
 import { track } from "../lib/analytics";
 import { useSpawterPosition } from "../lib/use-spawter-position";
 import { useSpawterStore } from "../store/spawter-store";
@@ -87,6 +88,7 @@ export function RapideContent({
           ),
           saved_place_ids: st.savedPlaceIds,
           now: new Date(),
+          ...matchingExtrasNow(),
         },
       );
       setDeck(built);
