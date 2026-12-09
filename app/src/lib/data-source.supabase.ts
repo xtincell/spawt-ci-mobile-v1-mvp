@@ -19,6 +19,8 @@ import { PlaceWithAdnSchema } from "../types/place.schema";
 import { DataReadError, withReadTimeout } from "./data-read-error";
 import { resolveReviewPhotoUrls } from "./storage-photos";
 import { readReviewRatings, globalReviewRating } from "./review-ratings";
+import { hasStructuredKeys, isMissingColumnError, pickStructured, withoutStructured, type StructuredReviewFields } from "./review-structured";
+import { forgetPendingStructured, keepPendingStructured, loadPendingStructured } from "./review-drafts";
 
 /**
  * Liste les lieux publiés via le SDK Supabase + Zod parse fail-safe.
@@ -333,18 +335,89 @@ export async function savePalaisToSupabase(palais: UserPalais): Promise<void> {
  */
 export async function upsertSpawtToSupabase(row: SpawtCheckin): Promise<boolean> {
   try {
-    const { error } = await supabase
+    // Avis structuré de la bêta (0101) : si le serveur ne connaît pas encore ces colonnes,
+    // l'avis part sans elles et elles attendent sur le téléphone. Une ligne de la 63 n'en
+    // porte aucune : rien ne change pour elle.
+    const structured = hasStructuredKeys(row);
+    let stripped = structured && structuredColumnsMissing;
+    let { error } = await supabase
       .from("spawt_checkin")
-      .upsert(row, { onConflict: "id" });
+      .upsert(stripped ? withoutStructured(row) : row, { onConflict: "id" });
+    if (error && structured && !stripped && isMissingColumnError(error)) {
+      structuredColumnsMissing = true;
+      stripped = true;
+      ({ error } = await supabase.from("spawt_checkin").upsert(withoutStructured(row), { onConflict: "id" }));
+    }
     if (error) {
       if (__DEV__) console.warn("[spawt_checkin] upsert failed", error);
       return false;
     }
+    if (structured) await settleStructured(row.spawter_id, row.id, pickStructured(row), stripped);
     return true;
   } catch (err) {
     if (__DEV__) console.warn("[spawt_checkin] upsert threw", err);
     return false;
   }
+}
+
+// ── Avis structurés : colonnes 0101 absentes du serveur ─────────────────────
+// Mémorisé pour la session : un seul aller-retour refusé, puis l'avis part directement
+// sans les colonnes. Remis à zéro au lancement suivant (nouveau module).
+let structuredColumnsMissing = false;
+
+/** Test seulement. */
+export function _resetStructuredColumnsForTest(): void {
+  structuredColumnsMissing = false;
+  resendFlights.clear();
+}
+
+async function settleStructured(owner: string, spawtId: string, fields: StructuredReviewFields, stripped: boolean): Promise<void> {
+  // L'avis est reçu : un échec de rangement local ne le transforme jamais en échec.
+  try {
+    if (stripped) {
+      // Champs vidés par le Spawter : l'ancienne attente de ce spawt est retirée, jamais renvoyée.
+      await keepPendingStructured(owner, spawtId, fields);
+      return;
+    }
+    // Le serveur accepte les colonnes : cette attente est servie, les autres peuvent partir.
+    await forgetPendingStructured(owner, spawtId);
+    void resendPendingStructured(owner);
+  } catch (err) {
+    if (__DEV__) console.warn("[spawt_checkin] structured fields not kept", err);
+  }
+}
+
+const resendFlights = new Map<string, Promise<number>>();
+
+/**
+ * Renvoie les champs structurés restés sur le téléphone, une fois 0101 appliquée.
+ * Appelée au démarrage et après un avis accepté avec ses colonnes. Rend le nombre
+ * d'avis complétés ; s'arrête sans bruit si les colonnes manquent encore.
+ */
+export function resendPendingStructured(owner: string): Promise<number> {
+  const flight = resendFlights.get(owner);
+  if (flight) return flight;
+  const work = (async () => {
+    const pending = await loadPendingStructured(owner);
+    let sent = 0;
+    for (const [spawtId, entry] of Object.entries(pending)) {
+      const { data, error } = await supabase.from("spawt_checkin").update(entry.fields)
+        .eq("id", spawtId).eq("spawter_id", owner).select("id").maybeSingle();
+      if (error) {
+        if (isMissingColumnError(error)) { structuredColumnsMissing = true; break; }
+        continue;
+      }
+      structuredColumnsMissing = false;
+      // Aucune ligne : l'avis attend encore dans la file hors ligne. On garde.
+      if (data?.id) { await forgetPendingStructured(owner, spawtId, entry.saved_at); sent += 1; }
+    }
+    return sent;
+  })().catch(err => {
+    if (__DEV__) console.warn("[spawt_checkin] structured resend failed", err);
+    return 0;
+  }).finally(() => resendFlights.delete(owner));
+  resendFlights.set(owner, work);
+  return work;
 }
 
 /**
@@ -356,15 +429,26 @@ export async function updateSpawtInSupabase(
   patch: Partial<SpawtCheckin>,
 ): Promise<boolean> {
   try {
-    const { data, error } = await supabase
+    const structured = hasStructuredKeys(patch);
+    let stripped = structured && structuredColumnsMissing;
+    const send = (body: Partial<SpawtCheckin>) => supabase
       .from("spawt_checkin")
-      .update(patch)
+      .update(body)
       .eq("id", row_id)
       .select("id")
       .maybeSingle();
+    let { data, error } = await send(stripped ? withoutStructured(patch) : patch);
+    if (error && structured && !stripped && isMissingColumnError(error)) {
+      structuredColumnsMissing = true;
+      stripped = true;
+      ({ data, error } = await send(withoutStructured(patch)));
+    }
     if (error) {
       if (__DEV__) console.warn("[spawt_checkin] update failed", error);
       return false;
+    }
+    if (data?.id && structured && typeof patch.spawter_id === "string") {
+      await settleStructured(patch.spawter_id, row_id, pickStructured(patch), stripped);
     }
     return Boolean(data?.id);
   } catch (err) {

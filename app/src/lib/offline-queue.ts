@@ -29,6 +29,9 @@ const BACKOFF_TABLE_MS: readonly number[] = [0, 5_000, 15_000, 30_000, 60_000];
 export type QueueEntry = (
   | {
       kind: "spawt_insert";
+      // La ligne entière voyage, champs de l'avis structuré compris (bêta, 0101 :
+      // dish_id, dish_name, price_paid_xof, ambiances). Si le serveur ne les connaît pas
+      // encore, le backend envoie l'avis sans eux et les garde (data-source.supabase.ts).
       row: SpawtCheckin;
       enqueued_at: string;
       attempts: number;

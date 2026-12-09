@@ -108,6 +108,7 @@ import { track } from "../lib/analytics";
 import { persistReviewSpawt, type ReviewPersistence } from "../lib/manual-review";
 import { readReviewRatings } from "../lib/review-ratings";
 import { loadReviewDraft, saveReviewPlaceSignals } from "../lib/review-drafts";
+import type { StructuredReviewFields } from "../lib/review-structured";
 
 let __idCounter = 0;
 function makeId(): string {
@@ -274,6 +275,8 @@ interface SpawterStore {
       texte_avis: string | null;
       tags: ReviewTag[];
       photos: string[];
+      /** Bêta (0101) : plat, prix payé, ambiances. Absent = ligne de la 63, inchangée. */
+      structured?: StructuredReviewFields;
     },
   ) => Promise<ReviewPersistence>;
   reset: () => void;
@@ -1214,6 +1217,7 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
         note_cadre: ratings?.note_cadre ?? null,
         note_service: ratings?.note_service ?? null,
         texte_avis: patch.texte_avis, tags: patch.tags, photos: patch.photos,
+        ...(patch.structured ?? {}),
         updated_at: new Date().toISOString(),
       };
       const palaisState = get().palais;

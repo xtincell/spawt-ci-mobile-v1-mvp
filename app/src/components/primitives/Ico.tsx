@@ -45,7 +45,14 @@ export type IconName =
   | "doc"
   | "car"
   | "ribbon"
-  | "spark";
+  | "spark"
+  // Bêta 1, avis structuré : dessins de la maquette validée (A_AJOUTER de beta1.js).
+  | "bowl"
+  | "bill"
+  | "pencil"
+  | "trash"
+  | "lamp"
+  | "cloche";
 
 interface Props {
   name: IconName;
@@ -296,6 +303,29 @@ export function Ico({ name, size = 20, color, filled = false }: Props) {
     case "spark":
       // Fil de l'accueil — ce qui est choisi pour toi.
       return svg(<Path {...common} fill={fill} d="M11 3.5 L12.9 8.6 L18 10.5 L12.9 12.4 L11 17.5 L9.1 12.4 L4 10.5 L9.1 8.6 Z M18.5 15 L19.3 17.2 L21.5 18 L19.3 18.8 L18.5 21 L17.7 18.8 L15.5 18 L17.7 17.2 Z" />);
+    case "bowl":
+      // Avis — « Ton plat ».
+      return svg(<Path {...common} d="M4 12 H20 A8 6 0 0 1 4 12 Z M9 8.5 C9 6.5 15 6.5 15 8.5" />);
+    case "bill":
+      // Avis — « Prix payé ».
+      return svg(
+        <>
+          <Rect x={3} y={7} width={18} height={10} rx={2} {...common} />
+          <Circle cx={12} cy={12} r={2.2} {...common} />
+        </>,
+      );
+    case "pencil":
+      // Avis — « Une phrase ».
+      return svg(<Path {...common} d="M4.5 19.5 L5.5 15.5 L16 5 L19 8 L8.5 18.5 Z M14 7 L17 10" />);
+    case "trash":
+      // Retirer un élément choisi (le plat de l'avis).
+      return svg(<Path {...common} d="M5 7 H19 M10 7 V4.5 H14 V7 M7 7 L8 20 H16 L17 7 M10.5 11 V16 M13.5 11 V16" />);
+    case "lamp":
+      // Critère « Cadre ».
+      return svg(<Path {...common} d="M8 3 H16 L19 10 H5 Z M12 10 V18 M8 21 H16" />);
+    case "cloche":
+      // Critère « Service ».
+      return svg(<Path {...common} d="M4 17 H20 M6 17 A6 6 0 0 1 18 17 M12 11 V8.5 M10 8.5 H14" />);
     default:
       // Le default du kit JSX rend un cercle simple. Garde-fou si on étend
       // IconName mais oublie une case (TS attrape la plupart des oublis).
