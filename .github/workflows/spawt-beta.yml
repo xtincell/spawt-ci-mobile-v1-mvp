@@ -1,0 +1,126 @@
+name: SPAWT Bêta (APK hors Play Store, téléphones ARM)
+# L'app « SPAWT Bêta » : paquet com.upgraders.spawt.beta, à côté de l'app du Play Store.
+# Variante tirée d'app.json par app.config.js (APP_VARIANT=beta, profil EAS « beta ») ;
+# drapeaux au public « beta » (EXPO_PUBLIC_FLAG_SCOPE=beta) : les fonctions de la bêta
+# s'allument d'office, rien ne change pour l'app du Play Store.
+# Lancement manuel seulement. L'APK reste un artefact du run : rien n'est publié.
+# Prérequis unique : une clé de signature EAS pour com.upgraders.spawt.beta (à créer une fois,
+# avec l'accord d'Alexandre) ; sans elle, l'étape de compilation s'arrête.
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Numéro de l APK bêta (versionCode et 1.2.0-beta.N)'
+        required: true
+        default: '1'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
+      GRADLE_USER_HOME: /tmp/spawt-gradle
+      SPAWT_BETA_BUILD: ${{ inputs.build }}
+      APP_VARIANT: beta
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier le numéro de l'APK bêta
+        run: test "$SPAWT_BETA_BUILD" -ge 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Dimensionner la mémoire et limiter les processeurs aux téléphones ARM
+        run: |
+          mkdir -p "$GRADLE_USER_HOME"
+          # Les propriétés du dossier Gradle de l'utilisateur priment sur celles du projet :
+          # React Native ne compile alors que les bibliothèques natives armeabi-v7a et arm64-v8a,
+          # et Expo les range compressées (extraites à l'installation) : téléchargement plus léger,
+          # et SoLoader les trouve dans le dossier natif de l'appli plutôt que dans l'APK.
+          cat > "$GRADLE_USER_HOME/gradle.properties" <<'PROPERTIES'
+          org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=2048m -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8
+          org.gradle.workers.max=2
+          org.gradle.parallel=false
+          kotlin.daemon.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=2048m -XX:+ExitOnOutOfMemoryError
+          kotlin.compiler.execution.strategy=in-process
+          reactNativeArchitectures=armeabi-v7a,arm64-v8a
+          expo.useLegacyPackaging=true
+          PROPERTIES
+      - name: Installer les outils Android requis
+        run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1' >/dev/null
+      - name: Installer, vérifier et épingler le backend
+        run: |
+          npm ci --prefix app --legacy-peer-deps --no-audit --no-fund
+          node scripts/conformity-check.mjs
+          node scripts/check-eas-env.mjs
+          node scripts/pin-backend-in-manifest.mjs beta
+          npm --prefix app run typecheck
+          npm --prefix app test -- --ci --runInBand __tests__/lib/pick-gallery-image.test.ts __tests__/components/AndroidGuetDisclosure.test.tsx src/lib/guet
+          if git grep -n 'requestMediaLibraryPermissionsAsync' -- app/app app/src; then
+            echo "Unexpected full-library permission request in the app." >&2
+            exit 1
+          fi
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 22.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Compiler l'APK bêta
+        working-directory: app
+        env:
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a
+          ORG_GRADLE_PROJECT_expo.useLegacyPackaging: 'true'
+        run: eas build --platform android --profile beta --non-interactive --local --output "$GITHUB_WORKSPACE/spawt-beta-${SPAWT_BETA_BUILD}.apk"
+      - name: Vérifier l'identité, les processeurs et les permissions de l'APK bêta
+        run: |
+          set -euo pipefail
+          apk="spawt-beta-${SPAWT_BETA_BUILD}.apk"
+          test -s "$apk"
+          unzip -tq "$apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --print-certs "$apk" | tee apk-cert.txt
+          "$tools/aapt" dump badging "$apk" > apk-badging-complet.txt
+          grep -m1 '^package:' apk-badging-complet.txt | tee apk-badging.txt
+          grep -Fq "package: name='com.upgraders.spawt.beta' versionCode='${SPAWT_BETA_BUILD}' versionName='1.2.0-beta.${SPAWT_BETA_BUILD}'" apk-badging.txt
+          grep -Fq "application-label:'SPAWT Bêta'" apk-badging-complet.txt
+          grep -m1 '^native-code:' apk-badging-complet.txt | tee apk-abis.txt
+          grep -Fq "'arm64-v8a'" apk-abis.txt
+          if grep -q x86 apk-abis.txt; then echo "Bibliothèques x86 encore présentes." >&2; exit 1; fi
+          "$tools/aapt" dump permissions "$apk" > apk-permissions.txt
+          if grep -E 'ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE' apk-permissions.txt; then
+            echo "Permission inattendue dans l'APK." >&2
+            exit 1
+          fi
+          # Aucun lien spawt.online : ils restent à l'app du Play Store.
+          if grep -q 'spawt.online' apk-badging-complet.txt; then echo "Lien spawt.online dans la bêta." >&2; exit 1; fi
+          sha256sum "$apk" > "$apk.sha256"
+          stat -c %s "$apk" > apk-bytes.txt
+          git rev-parse HEAD > source-commit.txt
+          cat "$apk.sha256" apk-bytes.txt source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spawt-beta-${{ inputs.build }}
+          if-no-files-found: error
+          path: |
+            spawt-beta-*.apk
+            spawt-beta-*.apk.sha256
+            apk-bytes.txt
+            apk-cert.txt
+            apk-badging.txt
+            apk-abis.txt
+            source-commit.txt
+          retention-days: 14

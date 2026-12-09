@@ -49,6 +49,19 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://api.spawt.online",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc4MzI4NzAwMCwiZXhwIjo0OTM4OTYwNjAwLCJyb2xlIjoiYW5vbiJ9.4il9S43L-oBixQiKabl6a5sl4B9CbLWqH-pK32dWtu0"
       }
+    },
+    "beta": {
+      "channel": "beta",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://api.spawt.online",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc4MzI4NzAwMCwiZXhwIjo0OTM4OTYwNjAwLCJyb2xlIjoiYW5vbiJ9.4il9S43L-oBixQiKabl6a5sl4B9CbLWqH-pK32dWtu0",
+        "APP_VARIANT": "beta",
+        "EXPO_PUBLIC_FLAG_SCOPE": "beta"
+      }
     }
   },
   "submit": {

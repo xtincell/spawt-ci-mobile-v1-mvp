@@ -23,7 +23,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const EAS_JSON = join(HERE, "..", "app", "eas.json");
 
 /** `development` est exclu : il tourne sur un poste de dev, jamais distribué. */
-const PROFILS_DISTRIBUABLES = ["preview", "production", "preview-ios-device"];
+const PROFILS_DISTRIBUABLES = ["preview", "production", "preview-ios-device", "beta"];
 
 /** Empreinte lisible — la clé anonyme est publique, on ne la recopie pas pour autant. */
 function empreinte(k) {

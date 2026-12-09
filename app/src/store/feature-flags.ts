@@ -8,6 +8,12 @@
 //   2. Sinon, flag global (spawter_id IS NULL) pour le scope courant.
 //   3. Sinon, false.
 //
+// Public « beta » (APK SPAWT Bêta, hors Play Store) : il hérite des drapeaux de prod, puis les
+// fonctions de la bêta (BETA_FEATURES) s'allument d'office, sauf ligne contraire en base pour
+// le scope beta. Aucune écriture en base n'est donc nécessaire pour allumer la bêta, et rien
+// ne change pour l'app du Play Store (scope prod). Le scope de départ vient de
+// EXPO_PUBLIC_FLAG_SCOPE (profil EAS « beta ») ; sans lui, c'est « prod ».
+//
 // V1 : pas de polling automatique au Root layout. Les consumers appellent
 // `hydrate()` quand ils ont besoin (ex : Splash, Settings dev menu). Câblage
 // auto = follow-up quand un premier consumer apparaît + listener
@@ -17,6 +23,21 @@ import { create } from "zustand";
 
 import { listFeatureFlags } from "../lib/data-source";
 import type { FeatureFlag, FeatureFlagScope } from "../types/feature-flag";
+
+const SCOPES: readonly FeatureFlagScope[] = ["internal", "alpha", "beta", "prod"];
+const envScope = process.env.EXPO_PUBLIC_FLAG_SCOPE as FeatureFlagScope | undefined;
+/** Scope de départ : celui de la variante compilée (beta pour SPAWT Bêta), sinon prod. */
+export const DEFAULT_SCOPE: FeatureFlagScope = envScope && SCOPES.includes(envScope) ? envScope : "prod";
+
+/** Fonctions de la bêta hors Play Store, allumées d'office pour le scope beta, éteintes en prod. */
+export const BETA_FEATURES = [
+  "beta-gout", // Palais, ADN du lieu et score visibles, avec la phrase « pourquoi »
+  "beta-ambiances", // ambiances, occasions et « Ouvert maintenant » sur l'accueil
+  "beta-fiche-fraiche", // horaires datés, signalement en un geste, Itinéraire unique, Appeler, WhatsApp
+  "beta-avis-structure", // plat à prendre, prix payé, une phrase
+  "beta-jauge", // jauge de netteté du Palais
+  "matching-v2", // le modèle v2 Palais × ADN range les suggestions
+] as const;
 
 interface FeatureFlagsState {
   /** Flag code → enabled. Résolu (override spawter > global). Inclut les overrides locaux (préservés à travers hydrate). */
@@ -37,13 +58,20 @@ interface FeatureFlagsState {
   reset: () => void;
 }
 
-function resolveFlags(
+export function resolveFlags(
   rows: readonly FeatureFlag[],
   spawter_id: string | null,
   scope: FeatureFlagScope,
   localOverrides: Record<string, boolean>,
 ): Record<string, boolean> {
   const result: Record<string, boolean> = {};
+  // Pass 0 (scope beta) : les drapeaux de prod, puis les fonctions de la bêta allumées d'office.
+  if (scope === "beta") {
+    for (const row of rows) {
+      if (row.spawter_id === null && row.scope === "prod") result[row.flag_code] = row.enabled;
+    }
+    for (const code of BETA_FEATURES) result[code] = true;
+  }
   // 1er pass : globaux (NULL spawter_id) pour le scope.
   for (const row of rows) {
     if (row.spawter_id === null && row.scope === scope) {
@@ -75,7 +103,7 @@ let generation = 0;
 export const useFeatureFlagsStore = create<FeatureFlagsState>((set, get) => ({
   flags: {},
   localOverrides: {},
-  scope: "prod",
+  scope: DEFAULT_SCOPE,
   spawterId: null,
   lastSyncAt: null,
   loading: false,
@@ -135,7 +163,7 @@ export const useFeatureFlagsStore = create<FeatureFlagsState>((set, get) => ({
     generation += 1;
     inflight = null;
     lastRows = [];
-    set({ flags: {}, localOverrides: {}, scope: "prod", spawterId: null, lastSyncAt: null, loading: false });
+    set({ flags: {}, localOverrides: {}, scope: DEFAULT_SCOPE, spawterId: null, lastSyncAt: null, loading: false });
   },
 }));
 
