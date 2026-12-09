@@ -36,6 +36,8 @@ import { getActiveCity } from "../../src/lib/city";
 import { Masthead } from "../../src/components/Masthead";
 import { Ico } from "../../src/components/primitives/Ico";
 import { PalaisArchetype, PalaisCoeur, PalaisEnvies, PalaisHero, PalaisStade, PalaisTitres } from "../../src/components/profile/PalaisSections";
+// Bêta (`beta-gout`, `beta-jauge`) : ton Palais en clair et sa jauge de netteté. Drapeaux éteints : Palais de la 63.
+import { PalaisGoutSection, PalaisJauge } from "../../src/components/profile/PalaisGout";
 // SPAWT Wrapped — dans le Palais toute la saison, même fermé sur l'accueil (relevé d'Alexandre du 07/12/2026).
 import { WrappedBanner } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
@@ -77,6 +79,8 @@ export default function ProfileScreen() {
   const pawsEnabled = useFlag("paws");
   const defisEnabled = useFlag("defis-collectifs");
   const wrappedEnabled = useFlag("wrapped");
+  const betaGout = useFlag("beta-gout");
+  const betaJauge = useFlag("beta-jauge");
   const wrappedYear = useMemo(() => wrappedTeaser(spawts, wrappedYearFor()), [spawts]);
   const progressionEnabled =
     badgesV2Enabled || collectiblesEnabled || pawsEnabled || defisEnabled;
@@ -303,6 +307,9 @@ export default function ProfileScreen() {
             { key: "coeurs", value: mesCoupsDeCoeur ? mesCoupsDeCoeur.length : null, onPress: () => router.push("/coups-de-coeur" as never) },
           ]}
         />
+
+        {betaGout ? <PalaisGoutSection palais={palais} spawterId={spawter.id} nettete={betaJauge ? palais.confidence_score : null} /> : null}
+        {betaJauge ? <PalaisJauge confidence={palais.confidence_score} uniqueSpots={spawter.unique_spots ?? 0} stade={spawter.stade} /> : null}
 
         {wrappedEnabled && isWrappedSeason() ? (
           <WrappedBanner

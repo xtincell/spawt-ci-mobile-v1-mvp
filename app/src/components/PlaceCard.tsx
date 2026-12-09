@@ -13,6 +13,7 @@ import { MatchScore } from "./primitives/MatchScore";
 import { Stars } from "./primitives/Stars";
 import { useTheme } from "../theme/ThemeProvider";
 import type { PlaceWithAdn } from "../lib/data-source";
+import { useBandeNote } from "../lib/bande-note";
 
 interface Props {
   place: PlaceWithAdn;
@@ -35,13 +36,16 @@ export function PlaceCard({ place, matchScore, distanceKm, onPress }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [coverFailed, setCoverFailed] = useState(false);
+  // Bêta (`beta-gout`) : la note des seuls avis réels, et pas de % dans une liste (grammaire bêta 1).
+  const bande = useBandeNote(place.adn);
   // Defensive gate : un place non publié ne doit pas être rendu, même si
   // l'adapter serveur a un bug ou un deep-link bypasse le filtre RLS
   // (project-context : « ne pas se fier seul à la RLS serveur »).
   if (!place.is_published) return null;
 
   const adnReady = place.adn.confidence_score >= 0.3;
-  const hasRating = Number.isFinite(place.rating_display) && place.rating_display > 0;
+  const ratingValue = bande ? bande.rating ?? 0 : place.rating_display;
+  const hasRating = Number.isFinite(ratingValue) && ratingValue > 0;
   const cuisineLabel = place.cuisine.length > 0 ? ` · ${place.cuisine.slice(0, 2).join(" · ")}` : "";
   const safeDistance =
     Number.isFinite(distanceKm) && distanceKm >= 0 ? `${distanceKm.toFixed(1)} km` : "—";
@@ -120,9 +124,9 @@ export function PlaceCard({ place, matchScore, distanceKm, onPress }: Props) {
               alignItems: "center",
             }}
           >
-            <MatchScore value={matchScore} />
+            {bande ? null : <MatchScore value={matchScore} />}
             {hasRating ? (
-              <Stars value={place.rating_display} />
+              <Stars value={ratingValue} />
             ) : (
               <Chip label={t("place.notRatedYet")} variant="default" />
             )}

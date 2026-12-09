@@ -15,6 +15,9 @@ import { PracticalBand, type BandPlacement } from "./PracticalBand";
 import { ReviewFace, mokaPose } from "./ReviewFace";
 import { MacaronHeart, PlaceMacaron } from "./place/PlaceMacaron";
 import { Ico } from "./primitives/Ico";
+// Bêta (`beta-gout`) : la note des seuls avis réels, et la raison du Chat quand le Palais est net.
+import { useBandeNote } from "../lib/bande-note";
+import { HomeCardReason } from "./GoutReason";
 
 /** Le blanc du tirage autour de la photo : avec le retrait de la légende, tout s'aligne à 16 px du bord. */
 export const CARD_FRAME = 8;
@@ -85,14 +88,18 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   const quarter = [place.location.neighborhood?.trim(), place.location.city?.trim()].filter(Boolean).join(", ");
   const address = place.location.descriptive_address?.trim() || quarter;
 
-  const count = adn.total_reviews;
+  // Bêta : `bande` porte la note et le nombre des seuls avis réels ; `null` drapeau éteint (63 inchangée).
+  const bande = useBandeNote(adn);
+  const count = bande ? bande.count : adn.total_reviews;
+  const rating = bande ? bande.rating ?? 0 : adn.weighted_rating;
   const rated = Number.isInteger(count) && count > 0 &&
-    Number.isFinite(adn.weighted_rating) && adn.weighted_rating >= 1 && adn.weighted_rating <= 5;
+    Number.isFinite(rating) && rating >= 1 && rating <= 5;
   // Les avis sont lus pour toutes les cartes : la base peut publier des avis (avis fondateurs
   // compris) avant que son compteur public ne les compte. Sans note publique, la carte montre
   // alors les visages sans chiffre, plutôt que d'inviter à donner un « premier » avis.
+  // Bêta : seuls les avis réels montrent leur visage ; sans avis réel, la carte invite au 1er.
   const faces = usePlaceFaces(place.id);
-  const shown = (faces ?? []).slice(0, 3);
+  const shown = (faces ?? []).filter((review) => !bande || !review.is_seed).slice(0, 3);
   const [open, setOpen] = useState(false);
   // Autant d'avis montés que la photo peut en porter sans en couper un (les plus récents d'abord).
   const [fit, setFit] = useState(3);
@@ -123,7 +130,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
     ]))).start();
   }, [active, shown.length, wave]);
 
-  const score = rated ? formatScore(adn.weighted_rating) : null;
+  const score = rated ? formatScore(rating) : null;
   const label = [
     name, cuisines, address, getPlaceBudgetLabel(place.price, t),
     score ? t("home.card_score_aria", { score, count }) : null,
@@ -253,6 +260,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               <PracticalBand place={place} distanceKm={distanceKm} placement="adresse" />
             </View>
           ) : null}
+          {bande ? <HomeCardReason item={item} hasGps={hasGps} /> : null}
           {/* Les deux boutons de la carte, sur la carte (03/12/2026) : la fiche, et le favori, à la place du
               bouton « sur la carte » (correction d'Alexandre du 04/12). Plus de rangée dessous : la note à visages
               ouvre déjà les avis. */}

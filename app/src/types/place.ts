@@ -155,4 +155,10 @@ export interface PlaceAdn {
   /** Note communautaire pondérée par stade (PRD §3.1 Feature 6) */
   weighted_rating: number;
   updated_at: string;
+  /** Saisie de l'équipe (ADN éditorial) ; 0 = rien saisi. Absente des anciennes lectures. */
+  base_axe_local_international?: number | undefined;
+  base_axe_informel_etabli?: number | undefined;
+  base_axe_budget_premium?: number | undefined;
+  base_axe_populaire_prive?: number | undefined;
+  base_axe_decontracte_habille?: number | undefined;
 }

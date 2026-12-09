@@ -92,6 +92,14 @@ export const PlaceAdnSchema = z.object({
   adn_revealed: z.boolean().default(false),
   weighted_rating: z.number().min(0).max(5),
   updated_at: z.string(),
+  // Saisie de l'équipe (ADN éditorial, 0 = rien saisi), déjà renvoyée par `place_adn(*)`.
+  // Bêta (`beta-gout`) : elle dit la source d'un axe (« vu par l'équipe »). Jamais bloquante :
+  // une valeur absente ou hors bornes devient « inconnue », le lieu n'est jamais écarté.
+  base_axe_local_international: z.number().optional().catch(undefined),
+  base_axe_informel_etabli: z.number().optional().catch(undefined),
+  base_axe_budget_premium: z.number().optional().catch(undefined),
+  base_axe_populaire_prive: z.number().optional().catch(undefined),
+  base_axe_decontracte_habille: z.number().optional().catch(undefined),
 });
 
 export const PlaceWithAdnSchema = PlaceSchema.extend({

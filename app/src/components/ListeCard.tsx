@@ -11,6 +11,7 @@ import { Chip } from "./primitives/Chip";
 import { PlaceActivityPill } from "./PlaceActivityPill";
 import type { PlaceWithAdn } from "../lib/data-source";
 import type { PlaceActivityFlags } from "../lib/place-activity";
+import { useBandeNote } from "../lib/bande-note";
 
 interface Props {
   place: PlaceWithAdn;
@@ -25,8 +26,11 @@ interface Props {
 export function ListeCard({ place, onPress, onUnsave, activity }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
+  // Bêta (`beta-gout`) : la note des seuls avis réels ; drapeau éteint, celle de la 63.
+  const bande = useBandeNote(place.adn);
+  const ratingValue = bande ? bande.rating ?? 0 : place.rating_display;
   const hasRating =
-    Number.isFinite(place.rating_display) && place.rating_display > 0;
+    Number.isFinite(ratingValue) && ratingValue > 0;
   const cuisine = place.cuisine[0];
   const cuisineLabel = cuisine && cuisine !== "autre"
     ? t(`cuisine.${cuisine}`, { defaultValue: cuisine.replace(/_/g, " ") }) : "";
@@ -77,7 +81,7 @@ export function ListeCard({ place, onPress, onUnsave, activity }: Props) {
           }}
         >
           {hasRating ? (
-            <Stars value={place.rating_display} />
+            <Stars value={ratingValue} />
           ) : (
             <Chip label={t("home.card_to_spawt")} variant="default" />
           )}

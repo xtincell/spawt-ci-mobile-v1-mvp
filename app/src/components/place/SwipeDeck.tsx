@@ -42,6 +42,7 @@ import { MatchScore } from "../primitives/MatchScore";
 import { Stars } from "../primitives/Stars";
 import type { PlaceWithScore } from "../../lib/matching";
 import type { SwipeDirection } from "../../lib/rapide-signals";
+import { useBandeNote } from "../../lib/bande-note";
 
 /** Fraction de la largeur d'écran au-delà de laquelle le swipe est commis. */
 const COMMIT_RATIO = 0.32;
@@ -321,8 +322,11 @@ function SwipeCard({ item }: { item: PlaceWithScore }) {
   const coverUrl = item.place.cover_photo_url ?? "";
   const hasCover = coverUrl.length > 0 && !coverFailed;
   const cuisine0 = item.place.cuisine[0] ?? "";
+  // Bêta (`beta-gout`) : la note des seuls avis réels, en tête ; pas de % sur une carte.
+  const bande = useBandeNote(item.adn);
+  const ratingValue = bande ? bande.rating ?? 0 : item.adn.weighted_rating;
   const hasRating =
-    Number.isFinite(item.adn.weighted_rating) && item.adn.weighted_rating > 0;
+    Number.isFinite(ratingValue) && ratingValue > 0;
   const safeDistance =
     Number.isFinite(item.distance_km) && item.distance_km >= 0
       ? `${item.distance_km.toFixed(1)} km`
@@ -395,15 +399,15 @@ function SwipeCard({ item }: { item: PlaceWithScore }) {
             gap: theme.spacing.sm,
           }}
         >
-          <View
+          {bande ? null : <View
             style={{
               backgroundColor: theme.colors.surface.base,
               borderRadius: theme.radius.full,
             }}
           >
             <MatchScore value={item.match_score} />
-          </View>
-          {hasRating ? <Stars value={item.adn.weighted_rating} /> : null}
+          </View>}
+          {hasRating ? <Stars value={ratingValue} /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <Ico
               name="walk"
