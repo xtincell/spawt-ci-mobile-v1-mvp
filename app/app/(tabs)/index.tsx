@@ -58,6 +58,8 @@ import { EMPTY_PALAIS } from "../../src/data/seed/sample-spawter";
 import { track } from "../../src/lib/analytics";
 import { useSpawterPosition } from "../../src/lib/use-spawter-position";
 import { useFlag } from "../../src/store/feature-flags";
+import { useBandeNotes } from "../../src/lib/bande-note";
+import { withBandeRating } from "../../src/components/place/PlaceGout";
 // SPAWT Wrapped — bannière saisonnière (flag `wrapped` + fenêtre déc-janv).
 import { WrappedBanner, useWrappedHidden } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
@@ -125,15 +127,19 @@ export default function HomeD() {
     [palais, position, visited, savedPlaceIds, matching],
   );
 
+  // Bêta 1 (beta-gout) : l'ordre suit la note des seuls avis réels, comme les cartes qui l'affichent.
+  // Drapeau éteint : `noteOf` est nul et l'ordre est celui de la 63.
+  const noteOf = useBandeNotes(places.map((p) => p.adn));
   const ranked = useMemo(() => {
+    const source = noteOf ? places.map((p) => withBandeRating(p, noteOf(p.adn))) : places;
     const scored = rankPlaces(
       ctx,
-      places.filter(p => !outings.snapshot.dismissed.includes(p.id)).map(toPlaceWithSignals),
+      source.filter(p => !outings.snapshot.dismissed.includes(p.id)).map(toPlaceWithSignals),
     );
     // R20 — les lieux OUVERTS maintenant remontent en tête (l'ordre match est
     // préservé dans chaque groupe — tri stable, cf. opening-hours.ts).
     return partitionOpenFirst(scored, (item) => item.place.hours, ctx.now);
-  }, [places, ctx, outings.snapshot.dismissed]);
+  }, [places, ctx, outings.snapshot.dismissed, noteOf]);
 
   // Bêta 1 — les puces recalculent les suggestions du jour et les dix adresses : on filtre la
   // liste ordonnée ci-dessus, sans refaire l'ordre. Plusieurs puces se cumulent, comme sur la Carte.
