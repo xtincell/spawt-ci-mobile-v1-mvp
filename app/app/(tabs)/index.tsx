@@ -10,7 +10,7 @@ import { getActiveCity } from "../../src/lib/city";
 // Consomme rankPlaces (Story 3.3b) + listPlaces durci Zod (Story 3.3a) + saved_place_ids (Story 3.6).
 // Events analytics : feed_viewed, feed_card_impressed, feed_card_clicked, feed_refreshed, feed_first_view.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Text,
@@ -61,6 +61,10 @@ import { useFlag } from "../../src/store/feature-flags";
 // SPAWT Wrapped — bannière saisonnière (flag `wrapped` + fenêtre déc-janv).
 import { WrappedBanner, useWrappedHidden } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
+// Bêta 1 — ambiances et « Ouvert maintenant » (drapeau `beta-ambiances`). Drapeau éteint : rien ne change.
+import { AmbianceChipRow, AmbianceZeroState, RecalcFade } from "../../src/components/HomeAmbiances";
+import { analyseZero, filterByChips, visibleChips, type HomeChip } from "../../src/lib/ambiance-filters";
+import { usePlaceAmbiances } from "../../src/lib/place-ambiances";
 
 const FIRST_FEED_KEY = "spawt:hasSeenFirstFeed";
 /** Les suggestions du jour occupent le haut de la page : la liste du bas commence après elles. */
@@ -130,6 +134,35 @@ export default function HomeD() {
     // préservé dans chaque groupe — tri stable, cf. opening-hours.ts).
     return partitionOpenFirst(scored, (item) => item.place.hours, ctx.now);
   }, [places, ctx, outings.snapshot.dismissed]);
+
+  // Bêta 1 — les puces recalculent les suggestions du jour et les dix adresses : on filtre la
+  // liste ordonnée ci-dessus, sans refaire l'ordre. Plusieurs puces se cumulent, comme sur la Carte.
+  const ambiancesOn = useFlag("beta-ambiances");
+  const placeAmbiances = usePlaceAmbiances(ambiancesOn);
+  const [activeChips, setActiveChips] = useState<readonly HomeChip[]>([]);
+  // L'heure des puces horaires, relue à chaque toucher et à chaque actualisation.
+  const [chipNow, setChipNow] = useState(() => new Date());
+  const toggleChip = (chip: HomeChip) => {
+    setChipNow(new Date());
+    setActiveChips((current) => (current.includes(chip) ? current.filter((c) => c !== chip) : [...current, chip]));
+  };
+  const chipsActive = ambiancesOn && activeChips.length > 0;
+  const shown = useMemo(
+    () => (chipsActive ? filterByChips(ranked, activeChips, placeAmbiances, chipNow) : ranked),
+    [chipsActive, ranked, activeChips, placeAmbiances, chipNow],
+  );
+  const chips = useMemo(
+    () => (ambiancesOn ? visibleChips(ranked, activeChips, placeAmbiances, chipNow) : []),
+    [ambiancesOn, ranked, activeChips, placeAmbiances, chipNow],
+  );
+  const zero = chipsActive && ranked.length > 0 && shown.length === 0
+    ? analyseZero(ranked, activeChips, placeAmbiances, chipNow)
+    : null;
+  // Sous un filtre, les dix adresses suivent les suggestions sans les répéter.
+  const feedPlaces = chipsActive ? (shown.length > HOME_SUGGESTIONS ? shown : []) : ranked;
+  const chipRowShown = ambiancesOn && ranked.length > 0 && chips.length > 0;
+  const recalc = (node: ReactNode) =>
+    ambiancesOn ? <RecalcFade token={activeChips.join("|")}>{node}</RecalcFade> : node;
 
   const [editorialRefresh, setEditorialRefresh] = useState(0);
 
@@ -235,6 +268,7 @@ export default function HomeD() {
     });
     void reload();
     setEditorialRefresh((n) => n + 1);
+    if (ambiancesOn) setChipNow(new Date());
   };
 
   return (
@@ -359,9 +393,27 @@ export default function HomeD() {
                     />
                     {loading && ranked.length === 0 ? <FeedSkeleton /> : null}
 
-                    {ranked.length > 0 && <HomeEditorial
+                    {/* Bêta 1 — les puces, au-dessus des suggestions ; une combinaison vide laisse parler le Chat. */}
+                    {chipRowShown ? (
+                      <AmbianceChipRow chips={chips} active={activeChips} onToggle={toggleChip} />
+                    ) : null}
+                    {zero ? recalc(
+                      <AmbianceZeroState
+                        analysis={zero}
+                        activeCount={activeChips.length}
+                        onRemove={toggleChip}
+                        onClear={() => {
+                          setChipNow(new Date());
+                          setActiveChips([]);
+                        }}
+                      />,
+                    ) : null}
+
+                    {!zero && ranked.length > 0 && recalc(<HomeEditorial
+                      // La rangée qui apparaît décale le carrousel : il se remesure pour tenir à l'écran.
+                      key={ambiancesOn ? (chipRowShown ? "avec-puces" : "sans-puces") : undefined}
                       mode="suggestions"
-                      ranked={ranked}
+                      ranked={shown}
                       onPlacePress={onUnePress}
                       refreshKey={editorialRefresh}
                       inventoryPending={loading || failed}
@@ -379,7 +431,7 @@ export default function HomeD() {
                           },
                         })
                       }
-                    />}
+                    />)}
                     {/* SPAWT Wrapped — après les suggestions, pour que la carte du jour garde sa place. */}
                     {wrappedOnHome ? (
                       <View style={{ marginTop: theme.spacing.lg }}>
@@ -412,7 +464,7 @@ export default function HomeD() {
                       }
                     />
 
-                    {ranked.length > 0 ? (
+                    {feedPlaces.length > 0 ? (
                       <View
                         testID="home-personalized-feed"
                         style={{ marginTop: theme.spacing.lg }}
@@ -424,13 +476,13 @@ export default function HomeD() {
                           />
                         </View>
                         {/* Liste finie : dix adresses après les suggestions du jour, puis la page s'arrête. */}
-                        <FeuilletonRow
-                          places={ranked}
+                        {recalc(<FeuilletonRow
+                          places={feedPlaces}
                           startIndex={1}
                           offset={HOME_SUGGESTIONS}
                           onPlacePress={onUnePress}
                           activity={activity}
-                        />
+                        />)}
                       </View>
                     ) : null}
                     {/* Fin de l'accueil : pour aller plus loin, la recherche et la carte. */}

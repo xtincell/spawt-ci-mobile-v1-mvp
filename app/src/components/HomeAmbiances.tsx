@@ -1,0 +1,271 @@
+// Bêta 1 (drapeau `beta-ambiances`) : la rangée de puces de l'accueil et son état zéro.
+//
+// Maquette validée : captures accueil-393 et accueil-ouvert-393 ; état zéro dans l'esprit de
+// carte-zero-393 (le Chat dit pourquoi, des sorties en tuiles, aucun rouge).
+// - Puce au repos : contour, texte noir ; « Ouvert maintenant » porte son point vert.
+// - Puce allumée : fond noir, liseré or, coche (la seule forme de sélection, grammaire §3).
+// - Mouvement (grammaire §3 bis) : la puce s'allume en fondu (geste, 160 ms) et la coche entre en
+//   glissant de 4 px ; la liste se recalcule en fondu (transition, 220 ms), sans glisser.
+//   Mouvement réduit : fondus courts (120 ms), rien ne glisse ni ne rétrécit.
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "../theme/ThemeProvider";
+import { CatMark } from "./brand/CatMark";
+import { Ico } from "./primitives/Ico";
+import {
+  OPEN_NOW,
+  joinList,
+  zeroTiles,
+  type HomeChip,
+  type ZeroAnalysis,
+} from "../lib/ambiance-filters";
+
+/** Les durées de la grammaire (§3 bis). Elles n'existent pas encore dans tokens.ts. */
+const MOTION = { appui: 120, geste: 160, transition: 220 } as const;
+const EASE = Easing.bezier(0.4, 0.2, 0.2, 1);
+
+function useReduceMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
+    void AccessibilityInfo.isReduceMotionEnabled().then(
+      (value) => { if (alive) setReduce(value); },
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+      subscription.remove();
+    };
+  }, []);
+  return reduce;
+}
+
+/** Libellé d'une puce : « Ouvert maintenant », ou le libellé commun de l'ambiance. */
+export function useChipLabel(): (chip: HomeChip, short?: boolean) => string {
+  const { t } = useTranslation();
+  return (chip, short = false) =>
+    chip === OPEN_NOW ? t(short ? "betaAmbiances.open_short" : "betaAmbiances.open_now") : t(`ambiances.${chip}`);
+}
+
+function AmbianceChip({ chip, label, selected, onPress }: {
+  chip: HomeChip;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { colors, spacing, radius, typography: { preset } } = useTheme();
+  const { t } = useTranslation();
+  const reduce = useReduceMotion();
+  const on = useRef(new Animated.Value(selected ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(on, {
+      toValue: selected ? 1 : 0,
+      duration: reduce ? MOTION.appui : MOTION.geste,
+      easing: EASE,
+      useNativeDriver: true,
+    }).start();
+  }, [selected, reduce, on]);
+  const rest = on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+  const shift = reduce ? 0 : on.interpolate({ inputRange: [0, 1], outputRange: [-4, 0] });
+  const layer = { ...StyleSheet.absoluteFillObject, borderRadius: radius.full };
+  return (
+    <Pressable
+      testID={`home-chip-${chip}`}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={t("betaAmbiances.chip_hint")}
+      accessibilityState={{ selected }}
+      style={({ pressed }) => ({ transform: [{ scale: pressed && !reduce ? 0.98 : 1 }] })}
+    >
+      <View
+        style={{
+          minHeight: 44,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.sm,
+          paddingHorizontal: spacing.base,
+          borderRadius: radius.full,
+        }}
+      >
+        {/* Au repos : un simple contour. Allumée : fond noir et liseré or, en fondu. */}
+        <Animated.View pointerEvents="none" style={[layer, { borderWidth: 1, borderColor: colors.border.strong, opacity: rest }]} />
+        <Animated.View
+          pointerEvents="none"
+          testID={selected ? `home-chip-${chip}-selected` : undefined}
+          style={[layer, { borderWidth: 2, borderColor: colors.brand.primary, backgroundColor: colors.surface.inverse, opacity: on }]}
+        />
+        {selected ? (
+          <Animated.View testID={`home-chip-${chip}-check`} style={{ opacity: on, transform: [{ translateX: shift }] }}>
+            <Ico name="check" size={16} color={colors.text.inverse} />
+          </Animated.View>
+        ) : chip === OPEN_NOW ? (
+          <View
+            testID="home-chip-open-dot"
+            style={{ width: 8, height: 8, borderRadius: radius.full, backgroundColor: colors.state.openDot }}
+          />
+        ) : null}
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.3}
+          style={{ ...preset.body, fontFamily: "Gotham-Medium", color: selected ? colors.text.inverse : colors.text.primary }}
+        >
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** La rangée de puces, au-dessus des suggestions du jour. Elle défile ; la suivante dépasse. */
+export function AmbianceChipRow({ chips, active, onToggle }: {
+  chips: readonly HomeChip[];
+  active: readonly HomeChip[];
+  onToggle: (chip: HomeChip) => void;
+}) {
+  const { colors, spacing } = useTheme();
+  const { t } = useTranslation();
+  const label = useChipLabel();
+  return (
+    <ScrollView
+      testID="home-ambiance-chips"
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityLabel={t("betaAmbiances.row_label")}
+      style={{ flexGrow: 0, backgroundColor: colors.surface.subtle }}
+      contentContainerStyle={{
+        gap: spacing.sm,
+        paddingHorizontal: spacing.base,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.md,
+      }}
+    >
+      {chips.map((chip) => (
+        <AmbianceChip
+          key={chip}
+          chip={chip}
+          label={label(chip)}
+          selected={active.includes(chip)}
+          onPress={() => onToggle(chip)}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+
+/** Quand une combinaison ne donne rien : le Chat dit pourquoi, puis des sorties en tuiles. Aucun rouge. */
+export function AmbianceZeroState({ analysis, activeCount, onRemove, onClear }: {
+  analysis: ZeroAnalysis;
+  activeCount: number;
+  onRemove: (chip: HomeChip) => void;
+  onClear: () => void;
+}) {
+  const { colors, spacing, radius, typography: { preset } } = useTheme();
+  const { t } = useTranslation();
+  const label = useChipLabel();
+  const list = joinList(
+    analysis.wishes.map((chip) => t("betaAmbiances.quoted", { label: label(chip) })),
+    t("betaAmbiances.and"),
+  );
+  const said = t(`betaAmbiances.zero_${analysis.reason}`, { list });
+  const tiles = zeroTiles(analysis, activeCount);
+  return (
+    <View
+      testID="home-ambiance-zero"
+      style={{
+        marginHorizontal: spacing.base,
+        marginBottom: spacing.lg,
+        padding: spacing.base,
+        gap: spacing.md,
+        borderRadius: radius.lg,
+        backgroundColor: colors.surface.raised,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: radius.full,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: colors.surface.subtle,
+          }}
+        >
+          <CatMark pose="cherche" size={36} testID="home-ambiance-zero-moka" />
+        </View>
+        <Text
+          testID="home-ambiance-zero-said"
+          accessibilityLiveRegion="polite"
+          style={{ ...preset.body, flex: 1, minWidth: 0, fontStyle: "italic", color: colors.brand.accent }}
+        >
+          {said}
+        </Text>
+      </View>
+      <View style={{ flexDirection: "row", gap: spacing.sm }}>
+        {tiles.map((tile) => {
+          const all = tile === "all";
+          const text = all ? t("betaAmbiances.remove_all") : t("betaAmbiances.remove", { label: label(tile, true) });
+          const a11y = all ? t("betaAmbiances.remove_all_a11y") : t("betaAmbiances.remove_a11y", { label: label(tile) });
+          return (
+            <Pressable
+              key={tile}
+              testID={`home-ambiance-exit-${tile}`}
+              accessibilityRole="button"
+              accessibilityLabel={a11y}
+              onPress={() => (all ? onClear() : onRemove(tile))}
+              style={({ pressed }) => ({
+                flex: 1,
+                minWidth: 0,
+                minHeight: 52,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: spacing.xs,
+                paddingVertical: spacing.xs,
+                paddingHorizontal: spacing.sm,
+                borderRadius: radius.md,
+                borderWidth: 1,
+                borderColor: colors.border.hairline,
+                backgroundColor: colors.surface.raised,
+                transform: [{ scale: pressed ? 0.98 : 1 }],
+              })}
+            >
+              <Ico name="close" size={24} color={colors.brand.deep} />
+              <Text
+                maxFontSizeMultiplier={1.3}
+                style={{ ...preset.small, fontFamily: "Gotham-Bold", textAlign: "center", color: colors.brand.deep }}
+              >
+                {text}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Le contenu qui suit les puces se recalcule en fondu, sans glisser, à chaque changement de `token`. */
+export function RecalcFade({ token, children }: { token: string; children: ReactNode }) {
+  const reduce = useReduceMotion();
+  const opacity = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    opacity.setValue(0);
+    Animated.timing(opacity, {
+      toValue: 1,
+      duration: reduce ? MOTION.appui : MOTION.transition,
+      easing: EASE,
+      useNativeDriver: true,
+    }).start();
+    // `reduce` ne relance pas le fondu : seul un changement de puces le fait.
+  }, [token]);
+  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
+}

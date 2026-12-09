@@ -1876,5 +1876,21 @@
     "calme": "Calme pour causer",
     "gros-appetit": "Gros appétit",
     "ferme-tard": "Ça ferme tard"
+  },
+  "betaAmbiances": {
+    "row_label": "Tes envies du moment",
+    "chip_hint": "Recalcule tes suggestions et tes dix adresses",
+    "open_now": "Ouvert maintenant",
+    "open_short": "Ouvert",
+    "remove": "Retirer « {{label}} »",
+    "remove_a11y": "Retirer le filtre {{label}}",
+    "remove_all": "Tout retirer",
+    "remove_all_a11y": "Retirer tous les filtres",
+    "and": "et",
+    "quoted": "“{{label}}”",
+    "zero_nothing_open": "« Aucune adresse n'est ouverte à cette heure. »",
+    "zero_closed": "« Ce qui répond à {{list}} est fermé à cette heure. »",
+    "zero_single": "« Plus aucune adresse ne porte {{list}} pour l'instant. »",
+    "zero_together": "« Aucune adresse ne réunit encore {{list}}. Les ambiances viennent de la Bande et de l'équipe : tu en connais une ? Dis-le dans ton prochain avis. »"
   }
 }
