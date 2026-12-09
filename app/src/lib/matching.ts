@@ -246,9 +246,14 @@ export function relationPull(adn: PlaceAdn): Record<PalaisAxisKey, number> {
   return out;
 }
 
-function tasteComponentV2(palais: UserPalais, adn: PlaceAdn, km: number, recent: number): number {
+/** Un terme de D1 : la part d'un axe du Palais (ou d'un effet composé) dans la comparaison de goûts. */
+export type TasteTermKey = PalaisAxisKey | "secret_nomade" | "table_exigeant" | "maquis_enthousiaste";
+export interface TasteTerm { key: TasteTermKey; value: number }
+
+/** Les termes de D1 en v2, dans l'ordre exact de leur somme (avant sigmoïde). */
+export function tasteTermsV2(palais: UserPalais, adn: PlaceAdn, km: number, recent: number): TasteTerm[] {
   const pull = relationPull(adn);
-  let z = PALAIS_AXIS_KEYS.reduce((sum, key) => sum + palaisValue(palais, key) * pull[key], 0);
+  const terms: TasteTerm[] = PALAIS_AXIS_KEYS.map((key) => ({ key, value: palaisValue(palais, key) * pull[key] }));
   const n = palaisValue(palais, "axe_taniere_nomade");
   const e = palaisValue(palais, "axe_exigeant_enthousiaste");
   const s = palaisValue(palais, "axe_foule_secret");
@@ -259,9 +264,16 @@ function tasteComponentV2(palais: UserPalais, adn: PlaceAdn, km: number, recent:
   const premium = pos(posture.axe_budget_premium);
   const lointain = Number.isFinite(km) ? clamp((km - 1) / 4, 0, 1) : 0;
   // Effets composés : ils n'existent que si chaque facteur est présent.
-  z += INTERACTION * pos(s) * pos(n) * prive * lointain; // l'adresse secrète qui vaut le trajet
-  z += INTERACTION * pos(m) * neg(e) * premium * pos(etabli); // la grande table pour l'exigeant
-  z += INTERACTION * neg(m) * pos(e) * neg(etabli) * recent; // le maquis qui buzze pour l'enthousiaste
+  terms.push({ key: "secret_nomade", value: INTERACTION * pos(s) * pos(n) * prive * lointain }); // l'adresse secrète qui vaut le trajet
+  terms.push({ key: "table_exigeant", value: INTERACTION * pos(m) * neg(e) * premium * pos(etabli) }); // la grande table pour l'exigeant
+  terms.push({ key: "maquis_enthousiaste", value: INTERACTION * neg(m) * pos(e) * neg(etabli) * recent }); // le maquis qui buzze pour l'enthousiaste
+  return terms;
+}
+
+function tasteComponentV2(palais: UserPalais, adn: PlaceAdn, km: number, recent: number): number {
+  // Même ordre d'addition que la somme d'origine : le score ne bouge pas d'un bit.
+  let z = 0;
+  for (const term of tasteTermsV2(palais, adn, km, recent)) z += term.value;
   return 1 / (1 + Math.exp(-D1_SLOPE * z));
 }
 
@@ -308,6 +320,86 @@ function computeRawScoreV2(ctx: MatchingContext, candidate: PlaceWithSignals): n
     WEIGHTS.novelty * noveltyComponentV2(candidate.place.id, ctx, n);
   const bonus = ctx.saved_place_ids.has(candidate.place.id) ? FAVORITE_BONUS : 0;
   return clamp(base + bonus, 0, 1);
+}
+
+// ── Détail du score (bêta, drapeau `beta-gout`) : « Pourquoi ce % pour toi ? » ──
+// Les mêmes composantes que computeRawScore, exposées une à une. Ne change aucun score.
+
+export interface ScoreComponents { taste: number; distance: number; note: number; recency: number; novelty: number }
+
+export interface ScoreBreakdown {
+  model: MatchingModel;
+  km: number;
+  /** Composantes réelles [0, 1] ; leur somme pondérée (+ bonus, bornée) est le score brut. */
+  components: ScoreComponents;
+  /** Les mêmes composantes pour un Palais neutre (0 partout) : ce que ton goût y change. */
+  neutral: ScoreComponents;
+  bonus: number;
+  /** Ce qui a porté D1 : en v2, chaque terme avant sigmoïde ; en PRD, les produits appariés du cosinus. */
+  tasteTerms: TasteTerm[];
+  raw: number;
+}
+
+const NEUTRAL_AXES = {
+  axe_racines_horizons: 0, axe_taniere_nomade: 0, axe_exigeant_enthousiaste: 0, axe_foule_secret: 0, axe_maquis_table: 0,
+} as const;
+
+/**
+ * Le score décomposé, pour l'expliquer. `km` peut être fourni quand l'appelant l'a déjà
+ * (carte d'accueil : `PlaceWithScore.distance_km`) ; sinon il est calculé comme dans le score.
+ */
+export function scoreBreakdown(ctx: MatchingContext, candidate: PlaceWithSignals, kmOverride?: number): ScoreBreakdown {
+  const model: MatchingModel = ctx.model === "v2" ? "v2" : "prd";
+  const km = kmOverride ?? haversineKm(ctx.spawter_lat, ctx.spawter_lng, candidate.place.location.lat, candidate.place.location.lng);
+  const bonus = ctx.saved_place_ids.has(candidate.place.id) ? FAVORITE_BONUS : 0;
+  let components: ScoreComponents;
+  let neutral: ScoreComponents;
+  let tasteTerms: TasteTerm[];
+  if (model === "v2") {
+    const palais = ctx.spawter_palais;
+    const n = palaisValue(palais, "axe_taniere_nomade");
+    const e = palaisValue(palais, "axe_exigeant_enthousiaste");
+    const s = palaisValue(palais, "axe_foule_secret");
+    const mean = ctx.mean_rating ?? DEFAULT_MEAN_RATING;
+    const rec = recencyComponentV2(candidate.last_spawt_at, ctx.now, e);
+    tasteTerms = tasteTermsV2(palais, candidate.adn, km, rec);
+    components = {
+      taste: tasteComponentV2(palais, candidate.adn, km, rec),
+      distance: distanceComponentV2(km, n),
+      note: noteComponentV2(candidate.adn, e, s, mean),
+      recency: rec,
+      novelty: noveltyComponentV2(candidate.place.id, ctx, n),
+    };
+    neutral = {
+      taste: 0.5,
+      distance: distanceComponentV2(km, 0),
+      note: noteComponentV2(candidate.adn, 0, 0, mean),
+      recency: recencyComponentV2(candidate.last_spawt_at, ctx.now, 0),
+      novelty: noveltyComponentV2(candidate.place.id, ctx, 0),
+    };
+  } else {
+    const p = ctx.spawter_palais;
+    const a = candidate.adn;
+    const u = [p.axe_racines_horizons, p.axe_taniere_nomade, p.axe_exigeant_enthousiaste, p.axe_foule_secret, p.axe_maquis_table];
+    const v = [a.axe_local_international, a.axe_informel_etabli, a.axe_budget_premium, a.axe_populaire_prive, a.axe_decontracte_habille];
+    tasteTerms = PALAIS_AXIS_KEYS.map((key, i) => ({ key, value: (u[i] ?? 0) * (v[i] ?? 0) }));
+    components = {
+      taste: cosineComponent(p, a),
+      distance: distanceFromKm(km),
+      note: noteComponent(a.weighted_rating),
+      recency: recencyComponent(candidate.last_spawt_at, ctx.now),
+      novelty: noveltyComponent(candidate.place.id, ctx.visited_place_ids),
+    };
+    // En PRD, le Palais ne touche que D1 : un Palais neutre donne le cosinus nul, soit 0,5.
+    neutral = { ...components, taste: cosineComponent({ ...p, ...NEUTRAL_AXES }, a) };
+  }
+  const base =
+    WEIGHTS.cosine * components.taste +
+    WEIGHTS.distance * components.distance +
+    WEIGHTS.note * components.note +
+    WEIGHTS.recency * components.recency +
+    WEIGHTS.novelty * components.novelty;
+  return { model, km, components, neutral, bonus, tasteTerms, raw: clamp(base + bonus, 0, 1) };
 }
 
 /** Note moyenne par défaut (fiche ouverte seule, sans inventaire pour la calculer). */

@@ -6,6 +6,7 @@ import type { PlaceWithScore } from "../lib/matching";
 import { placeInitial } from "./place/PlaceMacaron";
 import { PlaceRatingBadge, formatRating } from "./place/PlaceRatingBadge";
 import { placeDisplayName } from "../lib/place-name";
+import { useBandeNotes, type BandeNote } from "../lib/bande-note";
 
 /** Les blocs de note de la liste ont tous la même largeur, chiffre ou « À spawter » (demande d'Alexandre du 07/12/2026). */
 const RATING_COLUMN = 92;
@@ -83,7 +84,11 @@ function RowThumb({ uri, name }: { uri: string | null | undefined; name: string 
   );
 }
 
-function publicRating(item: PlaceWithScore): number | null {
+/** Bêta (`beta-gout`) : la note des seuls avis réels ; `null` = lecture de la 63. */
+type NoteOf = ((adn: PlaceWithScore["adn"]) => BandeNote) | null;
+
+function publicRating(item: PlaceWithScore, noteOf: NoteOf = null): number | null {
+  if (noteOf) return noteOf(item.adn).rating;
   const { total_reviews: count, weighted_rating: rating } = item.adn;
   return Number.isInteger(count) && count > 0 && Number.isFinite(rating) && rating >= 1 && rating <= 5 ? rating : null;
 }
@@ -92,11 +97,11 @@ function publicRating(item: PlaceWithScore): number | null {
  * Les lieux les mieux notés par la Bande, puis ceux qui attendent leur premier avis.
  * Seules les notes issues d'avis publics comptent ; sans aucun lieu noté, la section n'a pas lieu d'être.
  */
-export function selectBestRated(ranked: readonly PlaceWithScore[]): PlaceWithScore[] {
-  const rated = ranked.filter((item) => publicRating(item) !== null)
-    .sort((a, b) => publicRating(b)! - publicRating(a)! || b.adn.total_reviews - a.adn.total_reviews);
+export function selectBestRated(ranked: readonly PlaceWithScore[], noteOf: NoteOf = null): PlaceWithScore[] {
+  const rated = ranked.filter((item) => publicRating(item, noteOf) !== null)
+    .sort((a, b) => publicRating(b, noteOf)! - publicRating(a, noteOf)! || b.adn.total_reviews - a.adn.total_reviews);
   if (rated.length === 0) return [];
-  const waiting = ranked.filter((item) => publicRating(item) === null);
+  const waiting = ranked.filter((item) => publicRating(item, noteOf) === null);
   return [...rated, ...waiting].slice(0, BEST_RATED_COUNT);
 }
 
@@ -108,7 +113,8 @@ export function BestRated({ ranked, onPlacePress, onDecide }: {
 }) {
   const { colors, spacing, radius, typography: { preset } } = useTheme();
   const { t } = useTranslation();
-  const rows = selectBestRated(ranked);
+  const noteOf = useBandeNotes(ranked.map((item) => item.adn));
+  const rows = selectBestRated(ranked, noteOf);
   if (rows.length === 0) return null;
   return (
     <View testID="home-best-rated" style={{ paddingHorizontal: spacing.base, paddingTop: spacing.lg, gap: spacing.sm }}>
@@ -120,7 +126,7 @@ export function BestRated({ ranked, onPlacePress, onDecide }: {
       <View>
         {rows.map((item, index) => {
           const { place } = item;
-          const rating = publicRating(item);
+          const rating = publicRating(item, noteOf);
           const cuisines = place.cuisine.filter((code) => code !== "autre").slice(0, 2)
             .map((code) => t(`cuisine.${code}`, { defaultValue: code.replace(/_/g, " ") })).join(" · ");
           const line = place.editorial_profile?.specialties?.trim()

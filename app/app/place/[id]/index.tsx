@@ -21,7 +21,9 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../src/theme/ThemeProvider";
 import { Ico, type IconName } from "../../../src/components/primitives/Ico";
 import { MatchScore } from "../../../src/components/primitives/MatchScore";
-import { AdnTags } from "../../../src/components/AdnTags";
+import { AdnPostures, AdnTags } from "../../../src/components/AdnTags";
+// Bêta (`beta-gout`) : note des seuls avis réels, « % pour toi » sous la note, ADN en clair.
+import { PlacePourToi, useBandeFiche } from "../../../src/components/place/PlaceGout";
 import { PlaceReviews } from "../../../src/components/PlaceReviews";
 import { DataSourceBanner } from "../../../src/components/DataSourceBanner";
 import { getPlace, isSupabaseConfigured, type PlaceWithAdn } from "../../../src/lib/data-source";
@@ -193,6 +195,8 @@ function LivePlaceDetailScreen() {
   const [resaVisible, setResaVisible] = useState(false);
   const [savedSheet, setSavedSheet] = useState(false);
   const reviewData = usePlaceReviewData(id ?? "");
+  const betaGout = useFlag("beta-gout");
+  const bandeFiche = useBandeFiche(place, reviewData);
 
   const matching = useMatchingExtras();
   const matchScore = useMemo(() => {
@@ -424,8 +428,16 @@ function LivePlaceDetailScreen() {
       properties: { place_id: place.id, surface: "place_detail" },
     });
     const url = buildPlaceShareUrl(place.id);
-    const rating = place.adn.weighted_rating;
-    const message = t("share.message_template", {
+    const rating = bandeFiche.bande ? bandeFiche.bande.rating ?? 0 : place.adn.weighted_rating;
+    // Bêta : le % pour toi est privé, il ne part pas dans un partage ; la note est celle des avis réels.
+    const message = bandeFiche.bande ? t(rating > 0 ? "betaGout.share.message" : "betaGout.share.message_sans_note", {
+      name: place.name,
+      neighborhood: place.location.neighborhood,
+      cuisine: place.cuisine[0] ?? "",
+      rating: String(Math.round(rating * 10) / 10).replace(".", ","),
+      count: bandeFiche.bande.count,
+      url,
+    }) : t("share.message_template", {
       name: place.name,
       neighborhood: place.location.neighborhood,
       cuisine: place.cuisine[0] ?? "",
@@ -529,9 +541,10 @@ function LivePlaceDetailScreen() {
               onOpenMap={hasPin || hasAddress ? onOpenMap : undefined}
               onHours={()=>onTabChange("infos")} onContributePrice={()=>void handleSpawt()}/>
             {/* La note comme dans la maquette : note, visages, un avis mis en avant, « Voir tous les avis ». */}
-            <PlaceNoteBlock score={place.adn.weighted_rating} data={reviewData} onSeeAll={()=>onTabChange("avis")}/>
+            <PlaceNoteBlock score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
+            {betaGout ? <PlacePourToi place={place} position={position}/> : null}
             <PlaceChips place={place}/>
-            {matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
+            {!betaGout && matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
           </View> : null}
         </View>
         <View style={{backgroundColor:theme.colors.surface.base,paddingVertical:theme.spacing.sm,paddingHorizontal:theme.spacing.sm}}>
@@ -544,7 +557,7 @@ function LivePlaceDetailScreen() {
               Bande, le menu, le lieu, les horaires, les distinctions. */}
           {overview ? <>
             <PlaceSectionHeader icon="spark" title={t("place.essentials_heading")} eyebrow={displayName} meta={t("place.essentials_meta")}/>
-            <PlaceBandeCard placeId={place.id} score={place.adn.weighted_rating} data={reviewData} onSeeAll={()=>onTabChange("avis")}/>
+            <PlaceBandeCard placeId={place.id} score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
           </> : null}
           {activeTab === "avis" ? <View style={{gap:theme.spacing.sm}}>
             <PlaceSectionHeader icon="users" title={t("place.all_reviews_heading")} eyebrow={displayName} meta={area}/>
@@ -582,7 +595,7 @@ function LivePlaceDetailScreen() {
             <PlaceEditorial place={place} identityVisible/>
             <View style={{gap:theme.spacing.xs}}>
               <Text accessibilityRole="header" style={{...theme.typography.preset.h2,color:theme.colors.text.primary}}>{t("place.adn_section_title")}</Text>
-              {adnHasEnoughReviews ? <AdnTags adn={place.adn}/> : <Text style={{...theme.typography.preset.body,color:theme.colors.text.secondary}}>{t("place.adn_in_construction")}</Text>}
+              {betaGout ? <AdnPostures adn={place.adn}/> : adnHasEnoughReviews ? <AdnTags adn={place.adn}/> : <Text style={{...theme.typography.preset.body,color:theme.colors.text.secondary}}>{t("place.adn_in_construction")}</Text>}
             </View>
             <PlaceNeighbors key={`nearby-${place.id}`} place={place}/>
             <View style={{gap:theme.spacing.sm}}>
