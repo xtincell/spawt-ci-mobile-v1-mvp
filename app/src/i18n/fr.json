@@ -307,7 +307,6 @@
     "card_open_aria": "Voir la fiche de {{name}}",
     "card_map_aria": "Voir {{name}} sur la carte",
     "card_map": "Carte",
-    "card_map_aria": "Voir {{name}} sur la carte",
     "card_to_spawt": "À spawter",
     "card_first_review": "Donne ton avis",
     "card_reviews_one": "{{count}} avis",
@@ -1865,5 +1864,17 @@
     "saved_visited": "Envie de retourner chez {{name}} ? Retrouve ce que tu avais gardé.",
     "review": "Tu es passé chez {{name}}. Raconte-nous ton expérience quand tu veux.",
     "review_open": "Donner mon avis"
+  },
+  "ambiances": {
+    "maquis": "Ambiance maquis",
+    "tete-a-tete": "Tête-à-tête",
+    "enfants": "Avec les enfants",
+    "business": "Business",
+    "apres-match": "Après-match",
+    "fin-du-mois": "Fin du mois",
+    "terrasse": "Terrasse",
+    "calme": "Calme pour causer",
+    "gros-appetit": "Gros appétit",
+    "ferme-tard": "Ça ferme tard"
   }
 }
