@@ -2123,5 +2123,93 @@
         "table": "Table"
       }
     }
+  },
+  "betaFiche": {
+    "map_alt": "Plan autour de {{name}}",
+    "directions_aria": "Itinéraire vers {{name}}, sur la carte",
+    "call": "Appeler",
+    "call_aria": "Appeler {{name}}",
+    "whatsapp_aria": "Écrire à {{name}} sur WhatsApp",
+    "hours": {
+      "open": "Ouvert",
+      "open_until": "jusqu’à {{hour}}",
+      "soon": "Ferme bientôt",
+      "soon_in": "dans {{minutes}} min",
+      "closed": "Fermé",
+      "closed_today": "ouvre à {{hour}}",
+      "closed_tomorrow": "ouvre demain à {{hour}}",
+      "closed_day": "ouvre {{day}} à {{hour}}",
+      "unknown": "Horaires",
+      "closed_days": "Fermé le {{days}}.",
+      "see_week": "Voir la semaine dans Infos."
+    },
+    "day_letter": {
+      "mon": "L",
+      "tue": "M",
+      "wed": "M",
+      "thu": "J",
+      "fri": "V",
+      "sat": "S",
+      "sun": "D"
+    },
+    "seen": {
+      "today": "Horaires vus aujourd’hui",
+      "yesterday": "Horaires vus hier",
+      "days": "Horaires vus il y a {{n}} jours",
+      "date": "Horaires vus le {{date}}"
+    },
+    "seen_line": "{{seen}} · {{source}}",
+    "source": {
+      "equipe": "par l’équipe",
+      "lieu": "donnés par le lieu",
+      "signalement": "signalés par la Bande, vérifiés par l’équipe"
+    },
+    "invite_heading": "À toi de le dire",
+    "tile": {
+      "numero": "Numéro",
+      "repere": "Repère",
+      "ouvert": "Ouvert ?",
+      "change": "Changé ?"
+    },
+    "tile_aria": {
+      "numero": "Son numéro ? Dis-le à l’équipe",
+      "repere": "Un repère pour trouver {{name}} ? Dis-le à l’équipe",
+      "ouvert": "Ses horaires sont-ils les bons ? Dis-le à l’équipe",
+      "change": "Quelque chose a changé chez {{name}} ? Signale-le"
+    },
+    "report": {
+      "title": "Quelque chose a changé chez {{name}} ?",
+      "body": "L’équipe vérifie chaque signalement avant de changer la fiche.",
+      "ferme": "C’est fermé",
+      "horaires": "Horaires changés",
+      "prix": "Prix changés",
+      "failed": "Pas envoyé. Vérifie ta connexion, puis réessaie.",
+      "limit": "Tu as déjà plusieurs signalements en attente. L’équipe les regarde d’abord.",
+      "signin": "Connecte-toi pour signaler un changement.",
+      "done_ferme": "Reçu ! L’équipe va vérifier si {{name}} est fermé.",
+      "done_horaires": "Reçu ! L’équipe va revoir les horaires de {{name}}.",
+      "done_prix": "Reçu ! L’équipe va revoir les prix de {{name}}."
+    },
+    "itinerary": {
+      "title": "Itinéraire",
+      "to_from": "Vers {{name}}, depuis ta position",
+      "to": "Vers {{name}}",
+      "back": "Retour à la fiche de {{name}}",
+      "sheet": "Itinéraire vers {{name}}",
+      "map_unavailable": "La carte ne s’affiche pas sur ce téléphone. Le trajet s’ouvre quand même dans ton app de cartes.",
+      "no_pin": "L’adresse exacte de ce lieu manque : pas de trajet possible pour l’instant.",
+      "recenter": "Recadrer sur ta position et le lieu",
+      "share_position": "Partager ma position pour voir le trajet",
+      "share_short": "Ma position",
+      "no_position": "Sans ta position, pas de trajet ni de durée.",
+      "position_failed": "Ta position n’a pas pu être relevée. Réessaie à l’extérieur.",
+      "minutes": "{{minutes}} min",
+      "km": "{{km}} km",
+      "mode_walk": " à pied, depuis ta position",
+      "mode_drive": " en voiture, depuis ta position",
+      "mode_direct": " à vol d’oiseau, depuis ta position",
+      "start": "Démarrer le trajet",
+      "yango": "Y aller en Yango"
+    }
   }
 }

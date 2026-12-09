@@ -80,6 +80,9 @@ import { buildWaMeUrl } from "../../../src/lib/reservations";
 // le flag `evenements-promos` (OFF ou vide → null, fiche identique). La promo
 // est un affichage ÉTIQUETÉ — jamais dans la note ni le matching (Contrat).
 import { PlaceActivitySection } from "../../../src/components/place/PlaceActivitySection";
+// Bêta 1, fiche fraîche (drapeau beta-fiche-fraiche) : « Le lieu », horaires en une ligne, « À toi de le dire ».
+import { FreshHoursSeen, FreshLieu } from "../../../src/components/place/FreshLieu";
+import { BETA_FICHE_FLAG } from "../../../src/lib/fiche-fraiche";
 
 type Referrer = "feed" | "search" | "map" | "share" | "direct";
 const VALID_REFS: ReadonlyArray<Referrer> = [
@@ -192,6 +195,7 @@ function LivePlaceDetailScreen() {
 
   // Réservation 1-tap — hooks AVANT les early returns (même leçon R22).
   const resaEnabled = useFlag("reservation-1tap");
+  const ficheFraiche = useFlag(BETA_FICHE_FLAG);
   const [resaVisible, setResaVisible] = useState(false);
   const [savedSheet, setSavedSheet] = useState(false);
   const reviewData = usePlaceReviewData(id ?? "");
@@ -567,9 +571,12 @@ function LivePlaceDetailScreen() {
           {overview || activeTab === "menu" ? <PlaceMenuTab urls={place.menu_urls} placeId={place.id} menuData={menuData} placeName={displayName} locationLabel={area}
             {...(overview ? {onOpenMenu:()=>onTabChange("menu")} : {onBackToPlace:()=>onTabChange("overview")})}/> : null}
           {overview ? <>
-            <PlaceLieuCard address={descriptive_address} area={area} mapUrl={staticMapUrl} lat={hasPin ? lat : null} lng={hasPin ? lng : null}
-              onOpenMap={hasPin || hasAddress ? onOpenMap : undefined} onInfos={()=>onTabChange("infos")}/>
-            <PlaceHoursCard hours={place.hours} city={city}/>
+            {ficheFraiche ? <FreshLieu place={place} name={displayName} onHours={()=>onTabChange("infos")}
+              onCall={place.phone ? onCallPress : undefined} onWhatsApp={place.whatsapp ? onWhatsAppPress : undefined}/> : <>
+              <PlaceLieuCard address={descriptive_address} area={area} mapUrl={staticMapUrl} lat={hasPin ? lat : null} lng={hasPin ? lng : null}
+                onOpenMap={hasPin || hasAddress ? onOpenMap : undefined} onInfos={()=>onTabChange("infos")}/>
+              <PlaceHoursCard hours={place.hours} city={city}/>
+            </>}
             <PlaceRecognition key={place.id} placeId={place.id} name={displayName} signals={place.signals}/>
             <PlaceActivitySection placeId={place.id}/>
           </> : null}
@@ -586,7 +593,8 @@ function LivePlaceDetailScreen() {
               </Pressable> : null}
               <PlaceButton testID="place-infos-map" label={t("place.internal_map")} onPress={onOpenMap}/>
             </View> : null}
-            <PlaceWeek key={`week-${place.id}`} hours={place.hours} city={city}/>
+            <PlaceWeek key={`week-${place.id}`} hours={place.hours} city={city} defaultExpanded={ficheFraiche}/>
+            {ficheFraiche ? <FreshHoursSeen placeId={place.id}/> : null}
             <PlacePractical facts={practical.facts}/>
             <DataLoadNotice loading={false} failed={practical.failed} onRetry={practical.retry}/>
             {place.phone ? <InfoLine label={t("place.info_phone")} value={place.phone} theme={theme} onPress={onCallPress}/> : null}
