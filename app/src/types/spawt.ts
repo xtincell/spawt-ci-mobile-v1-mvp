@@ -47,6 +47,11 @@ export interface SpawtCheckin {
   texte_avis: string | null;
   tags: ReviewTag[];
   photos: string[];
+  /** Avis structuré (bêta, migration 0101). Absents des lignes de la 63 : jamais envoyés par elle. */
+  dish_id?: string | null;
+  dish_name?: string | null;
+  price_paid_xof?: number | null;
+  ambiances?: string[];
   is_cancelled: boolean;
   /** Avis fondateur — Claude amendment 5.4 (cold start) */
   is_seed: boolean;

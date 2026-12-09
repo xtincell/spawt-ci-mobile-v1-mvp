@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable,
-  ScrollView, Text, TextInput, View,
+  ScrollView, Text, TextInput, View, useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -18,6 +18,10 @@ import { getPlace, isSupabaseConfigured } from "../../src/lib/data-source";
 import { globalReviewRating, legacyReviewRating, readReviewRatings, type StarRating } from "../../src/lib/review-ratings";
 import { clearReviewDraft, loadReviewDraft, persistDraftPhoto, removeDraftPhotos, saveReviewDraft, type ReviewDraft } from "../../src/lib/review-drafts";
 import { notifyReviewChanged } from "../../src/lib/review-events";
+import { useFlag } from "../../src/store/feature-flags";
+import { buildStructuredFields, toggleAmbiance } from "../../src/lib/review-structured";
+import { StructuredReview } from "../../src/components/review/StructuredReview";
+import { AmbiancePicker } from "../../src/components/review/AmbiancePicker";
 
 const EMPTY_DRAFT: ReviewDraft = { note_cuisine: null, note_cadre: null, note_service: null, tags: [], text: "", photoUris: [] };
 const CRITERIA = ["note_cuisine", "note_cadre", "note_service"] as const;
@@ -30,6 +34,10 @@ export default function ReviewScreen() {
   const spawts = useSpawterStore(s => s.spawts);
   const spawter = useSpawterStore(s => s.spawter);
   const attachReview = useSpawterStore(s => s.attachReviewToSpawt);
+  // Bêta 1 : drapeaux éteints (Play Store), le formulaire reste celui de la 63.
+  const structuredFlag = useFlag("beta-avis-structure");
+  const ambiancesFlag = useFlag("beta-ambiances");
+  const { width: windowWidth } = useWindowDimensions();
   const spawt = useMemo(() => spawts.find(s => s.id === params.spawt_id && s.spawter_id === spawter?.id && !s.is_seed && !s.is_cancelled), [spawts, params.spawt_id, spawter?.id]);
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [ready, setReady] = useState(false);
@@ -103,7 +111,10 @@ export default function ReviewScreen() {
         if (!path) throw new Error("review_photo_upload_failed");
         paths.push(path);
       }
-      const result = await attachReview(spawt.id, { ...ratings, note_etoiles: legacyReviewRating(ratings), texte_avis: draft.text.trim() || null, tags: draft.tags, photos: paths });
+      const structured = buildStructuredFields({ dish: draft.dish ?? null, pricePaid: draft.pricePaid ?? "", ambiances: draft.ambiances ?? [] },
+        { structure: structuredFlag, ambiances: ambiancesFlag });
+      const result = await attachReview(spawt.id, { ...ratings, note_etoiles: legacyReviewRating(ratings), texte_avis: draft.text.trim() || null, tags: draft.tags, photos: paths,
+        ...(structured ? { structured } : {}) });
       published.current = true;
       // Un échec de nettoyage ne transforme pas un avis reçu en échec de publication.
       try { await clearReviewDraft(ownerId, spawt.id); await removeDraftPhotos(draft.photoUris); } catch { /* Best effort. */ }
@@ -129,6 +140,12 @@ export default function ReviewScreen() {
   );
 
   const disabled = !ready || !ratings || submitting || addingPhoto || published.current;
+  if (structuredFlag) return (
+    <StructuredReview placeId={spawt.place_id} placeName={placeName} verifiedAt={spawt.is_verified ? spawt.arrived_at : null}
+      draft={draft} setDraft={setDraft} ready={ready} submitting={submitting} addingPhoto={addingPhoto} error={error}
+      canPublish={!disabled} showAmbiances={ambiancesFlag} onAddPhoto={() => void addPhoto()} onSubmit={() => void submit()}
+      onClose={() => { track({ name: "review_abandoned", properties: { place_id: spawt.place_id, had_note: CRITERIA.some(c => draft[c] !== null) } }); close(); }} />
+  );
   const titleStyle = { ...theme.typography.preset.h3, color: theme.colors.text.primary, marginBottom: theme.spacing.sm };
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
@@ -158,6 +175,11 @@ export default function ReviewScreen() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm, marginBottom: theme.spacing.lg }}>
             {REVIEW_TAGS.map(tag => <Chip key={tag} label={t(`review.tags.${tag}`)} selected={draft.tags.includes(tag)} variant={draft.tags.includes(tag) ? "gold" : "outline"} onPress={() => { if (!submitting) setDraft(prev => ({ ...prev, tags: prev.tags.includes(tag) ? prev.tags.filter(x => x !== tag) : [...prev.tags, tag] })); }} />)}
           </View>
+          {/* Bêta, ambiances sans le reste de l'avis structuré : la grille seule, sous les mots-clés. */}
+          {ambiancesFlag ? <View style={{ marginBottom: theme.spacing.lg }}>
+            <AmbiancePicker width={windowWidth - 2 * theme.spacing.lg} value={draft.ambiances ?? []} disabled={!ready || submitting}
+              onToggle={code => setDraft(prev => ({ ...prev, ambiances: toggleAmbiance(prev.ambiances ?? [], code) }))} />
+          </View> : null}
           <Text style={titleStyle}>{t("review.section_text")}</Text>
           <TextInput testID="review-text" multiline maxLength={500} value={draft.text} editable={ready && !submitting}
             onChangeText={text => setDraft(prev => ({ ...prev, text }))} placeholder={t("review.text_placeholder")} placeholderTextColor={theme.colors.text.tertiary}

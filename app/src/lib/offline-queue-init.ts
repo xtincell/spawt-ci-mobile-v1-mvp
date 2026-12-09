@@ -35,6 +35,16 @@ const backend: SyncBackend = {
 export async function bootOfflineQueue(): Promise<void> {
   if (!isSupabaseConfigured) return;
   setSyncBackend(backend);
+  // Avis structurés de la bêta (0101) : le plat, le prix et les ambiances partis sans
+  // leurs colonnes attendent sur le téléphone ; ils repartent ici, une fois par lancement.
+  // Rien n'attend pour un avis de la 63 : la lecture locale ne trouve rien et s'arrête.
+  void backend.currentOwner?.().then(async (owner) => {
+    if (!owner) return;
+    const { resendPendingStructured } = await import("./data-source.supabase");
+    await resendPendingStructured(owner);
+  }).catch((err) => {
+    if (__DEV__) console.warn("[offline-queue] structured resend skipped", err);
+  });
 
   // Import dynamique — évite que les builds web/tests sans NetInfo crashent.
   let NetInfoMod: typeof import("@react-native-community/netinfo") | null = null;
