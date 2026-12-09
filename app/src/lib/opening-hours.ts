@@ -17,13 +17,13 @@ const JS_DAY_TO_KEY: readonly DayOfWeek[] = [
 ];
 
 /** "HH:mm" → minutes depuis minuit ; null si le format dévie du schéma. */
-function toMinutes(hhmm: string): number | null {
+export function toMinutes(hhmm: string): number | null {
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm);
   if (!m) return null;
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
-function dayKeyAt(now: Date, offsetDays: number): DayOfWeek {
+export function dayKeyAt(now: Date, offsetDays: number): DayOfWeek {
   // getDay() est en fuseau local — cohérent avec l'usage terrain (Abidjan).
   const d = new Date(now);
   d.setDate(d.getDate() + offsetDays);
