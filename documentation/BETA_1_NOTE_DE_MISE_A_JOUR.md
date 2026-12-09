@@ -1,15 +1,15 @@
 # SPAWT Bêta 1 : ce qui change par rapport à l'app du Play Store
 
 Base de comparaison : **SPAWT 1.1.11 (build 63)**, la version du Play Store et de spawt.online.
-Version de la bêta : **SPAWT Bêta 1.2.0-beta.1**.
+Version de la bêta : **SPAWT 1.2.0-beta.1 (101)**, dans le canal de test fermé « Bêta » du Play Store.
 
 ## La bêta en deux mots
 
-SPAWT Bêta est une deuxième app, à installer à côté de SPAWT. Elle reçoit les nouveautés avant tout le monde : la Bande les essaie et dit ce qui cloche. Rien ne change dans l'app du Play Store.
+La bêta est la prochaine version de SPAWT, ouverte d'abord à un petit groupe de testeurs par le Play Store. Ils la reçoivent à la place de leur SPAWT habituel. La Bande l'essaie et dit ce qui cloche avant que tout le monde l'ait.
 
-- **Même compte, même Bande.** Tu te connectes avec ton numéro, sur la même base que l'app du Play Store. Un avis publié depuis la bêta est un vrai avis : il compte pour le lieu et se voit partout, dans les deux apps.
-- **Deux icônes.** « SPAWT » reste ton app de tous les jours. « SPAWT Bêta » porte un macaron doré « BÊTA ».
-- **Hors Play Store.** La bêta s'installe depuis un fichier envoyé à la main. Elle ne se met pas à jour toute seule : chaque nouvelle bêta arrive par un nouveau fichier.
+- **Même app, même compte, même Bande.** Tu gardes ton compte, tes envies et tes spawts. Un avis publié depuis la bêta est un vrai avis : il compte pour le lieu et se voit partout.
+- **Par le Play Store.** Tu acceptes l'invitation au test une fois, puis le Play Store installe la bêta et ses mises à jour comme d'habitude.
+- **Tu peux revenir en arrière** à tout moment : quitte le test depuis le même lien, puis réinstalle SPAWT depuis le Play Store.
 
 ## En bref
 
@@ -112,16 +112,14 @@ La note en trois parts (cuisine, cadre, service) reste la seule chose obligatoir
 
 ## Ce qui manque encore dans la bêta
 
-- **Pas de connexion Google** : connexion par numéro seulement.
-- **Pas de notifications** pour l'instant.
-- **Les liens spawt.online** ouvrent l'app du Play Store, pas la bêta.
-- **Android seulement**, sur les téléphones à processeur ARM, c'est-à-dire presque tous.
+- **Android seulement** : le test passe par le Play Store.
+- **Certaines nouveautés s'allument au fil de la bêta**, sans nouvelle installation : les ambiances remplies par l'équipe, « Quelque chose a changé ? », les horaires datés et le trait du trajet sur la Carte.
 
-## Installer, mettre à jour, retirer
+## Rejoindre, mettre à jour, quitter
 
-- **Installer** : ouvre le lien reçu, télécharge le fichier, puis autorise une fois l'installation depuis ton navigateur.
-- **Mettre à jour** : installe la nouvelle bêta par-dessus ; ton compte et tes données restent.
-- **Retirer** : comme toute app. L'app du Play Store n'est jamais touchée.
+1. **Rejoindre** : ouvre le lien d'invitation reçu, accepte de devenir testeur, puis mets SPAWT à jour depuis le Play Store. La version affichée devient 1.2.0-beta.
+2. **Mettre à jour** : le Play Store s'en charge, comme pour toute app.
+3. **Quitter** : depuis le même lien d'invitation, « Quitter le programme », puis réinstalle SPAWT depuis le Play Store. Ton compte et tes données restent.
 
 ## Dire ce qui cloche
 
@@ -137,7 +135,7 @@ Ces points ne vont pas aux testeurs. Tant qu'ils ne sont pas faits, la bêta mar
 2. **Migration 0102, ambiances.** Sans elle, seules « Ouvert maintenant » et « Ça ferme tard » s'affichent. Ensuite, l'équipe remplit les ambiances (page admin « Ambiances en série », à coder).
 3. **Migration 0103, fiche fraîche.** Sans elle, « Quelque chose a changé ? » et « Horaires vus il y a… » sont cachés. Ensuite, il faut une page « Signalements » dans l'admin.
 4. **Service d'itinéraire.** Sans lui, la Carte montre ta position et le lieu, sans le trait du trajet ; « Démarrer le trajet » marche déjà.
-5. **Clé de signature** de l'app SPAWT Bêta, à créer une fois sur EAS.
+5. **Examen Google** de la version 101 dans le canal Bêta, puis le lien d'invitation à envoyer aux testeurs (la liste « SPAWT · test équipe » compte 2 personnes ; à compléter dans la Console).
 6. **À essayer sur un vrai téléphone :**
    - le lien Yango ;
    - le retour de la Carte vers la fiche ;
