@@ -1,9 +1,9 @@
-name: SPAWT Bêta 1.2.0-beta.1 (101), canal de test fermé Bêta de Play (build only)
+name: SPAWT Bêta 1.2.0-beta.2 (102), canal de test fermé Bêta de Play (build only)
 # Même app et même signature que la 63 ; fonctions de la bêta allumées par le scope beta.
 # L'AAB reste un artefact du run : l'envoi à Play se fait à la main, dans le canal Bêta.
 on:
   push:
-    branches: ['beta/1-gout-visible']
+    branches: ['beta/2']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,10 +16,10 @@ jobs:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
       GRADLE_USER_HOME: /tmp/spawt-gradle
-      SPAWT_APK_VERSION: '1.2.0-beta.1'
-      SPAWT_APK_BUILD: '101'
-      SPAWT_APK_DATE: '2026-12-09'
-      SPAWT_PLAY_BETA: '1'
+      SPAWT_APK_VERSION: '1.2.0-beta.2'
+      SPAWT_APK_BUILD: '102'
+      SPAWT_APK_DATE: '2026-12-10'
+      SPAWT_PLAY_BETA: '2'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,7 +78,7 @@ jobs:
       - name: Vérifier manifest, SDK, permissions et signature de l’AAB
         run: |
           set -euo pipefail
-          bundle="spawt-1.2.0-beta.1-build101.aab"
+          bundle="spawt-1.2.0-beta.2-build102.aab"
           test -s "$bundle"
           jarsigner -verify "$bundle" | tee signature.txt
           grep -Fq 'jar verified.' signature.txt
@@ -98,14 +98,14 @@ jobs:
           root = ET.parse("android-manifest.xml").getroot()
           ns = "{http://schemas.android.com/apk/res/android}"
           assert root.get("package") == "com.upgraders.spawt", root.attrib
-          assert root.get(ns+"versionCode") == "101", root.attrib
-          assert root.get(ns+"versionName") == "1.2.0-beta.1", root.attrib
+          assert root.get(ns+"versionCode") == "102", root.attrib
+          assert root.get(ns+"versionName") == "1.2.0-beta.2", root.attrib
           assert root.find("uses-sdk").get(ns+"targetSdkVersion") == "36"
           perms = {el.get(ns+"name") for el in root if el.tag.startswith("uses-permission")}
           forbidden = {"android.permission."+x for x in ("ACCESS_BACKGROUND_LOCATION", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_VISUAL_USER_SELECTED", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE")}
           assert not perms.intersection(forbidden), perms.intersection(forbidden)
           assert {"android.permission."+permission for permission in ("CAMERA", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS")} <= perms
-          with ZipFile("spawt-1.2.0-beta.1-build101.aab") as z:
+          with ZipFile("spawt-1.2.0-beta.2-build102.aab") as z:
             libs = [p for p in z.namelist() if re.search(r"/lib/(arm64-v8a|x86_64)/[^/]+\.so$", p)]
             assert libs, "No 64-bit native libraries found"
             for lib in libs:
@@ -115,18 +115,18 @@ jobs:
               span, count = struct.unpack_from("<HH", b, 54)
               aligns = [struct.unpack_from("<Q", b, offset+i*span+48)[0] for i in range(count) if struct.unpack_from("<I", b, offset+i*span)[0] == 1]
               assert aligns and min(aligns) >= 16384, (lib, aligns)
-          Path("play-checks.txt").write_text(f"Package com.upgraders.spawt, 1.2.0-beta.1 (101), target SDK 36.\nNo background location or broad media permissions; foreground location, camera and notifications preserved.\n{len(libs)} native 64-bit libraries passed ELF 16 KiB alignment.\n")
+          Path("play-checks.txt").write_text(f"Package com.upgraders.spawt, 1.2.0-beta.2 (102), target SDK 36.\nNo background location or broad media permissions; foreground location, camera and notifications preserved.\n{len(libs)} native 64-bit libraries passed ELF 16 KiB alignment.\n")
           PY
           cat play-checks.txt
           sha256sum "$bundle" > "$bundle.sha256"
           git rev-parse HEAD > source-commit.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: spawt-play-beta-101
+          name: spawt-play-beta-102
           if-no-files-found: error
           path: |
-            spawt-1.2.0-beta.1-build101.aab
-            spawt-1.2.0-beta.1-build101.aab.sha256
+            spawt-1.2.0-beta.2-build102.aab
+            spawt-1.2.0-beta.2-build102.aab.sha256
             aab-certificate.txt
             android-manifest.xml
             bundle-config.txt

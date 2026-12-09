@@ -37,7 +37,15 @@ export const BETA_FEATURES = [
   "beta-avis-structure", // plat à prendre, prix payé, une phrase
   "beta-jauge", // jauge de netteté du Palais
   "matching-v2", // le modèle v2 Palais × ADN range les suggestions
+  // Bêta 2
+  "beta-google", // connexion Google en premier, le numéro en secours
+  "beta-bug", // « Signaler un bug » en évidence, capture jointe
+  "beta-social", // la Bande de la maquette : fil, avis complet, page d'un Spawter, décider ensemble, commune, choix du Chat, inviter
+  "beta-progression", // stades et titres, duel après l'avis, ton top, ta commune, ton mois
 ] as const;
+
+/** Drapeaux connus avant toute lecture en base (avant la connexion) : ceux de la bêta pour le scope beta. */
+const initialFlags = (): Record<string, boolean> => resolveFlags([], null, DEFAULT_SCOPE, {});
 
 interface FeatureFlagsState {
   /** Flag code → enabled. Résolu (override spawter > global). Inclut les overrides locaux (préservés à travers hydrate). */
@@ -101,7 +109,7 @@ let lastRows: FeatureFlag[] = [];
 let generation = 0;
 
 export const useFeatureFlagsStore = create<FeatureFlagsState>((set, get) => ({
-  flags: {},
+  flags: initialFlags(),
   localOverrides: {},
   scope: DEFAULT_SCOPE,
   spawterId: null,
@@ -113,7 +121,7 @@ export const useFeatureFlagsStore = create<FeatureFlagsState>((set, get) => ({
     const currentGeneration = ++generation;
     if (get().spawterId !== spawter_id) {
       lastRows = [];
-      set({ flags: {}, localOverrides: {}, lastSyncAt: null });
+      set({ flags: initialFlags(), localOverrides: {}, lastSyncAt: null });
     }
     set({ loading: true, spawterId: spawter_id });
     const isCurrent = () => generation === currentGeneration;
@@ -163,7 +171,7 @@ export const useFeatureFlagsStore = create<FeatureFlagsState>((set, get) => ({
     generation += 1;
     inflight = null;
     lastRows = [];
-    set({ flags: {}, localOverrides: {}, scope: DEFAULT_SCOPE, spawterId: null, lastSyncAt: null, loading: false });
+    set({ flags: initialFlags(), localOverrides: {}, scope: DEFAULT_SCOPE, spawterId: null, lastSyncAt: null, loading: false });
   },
 }));
 

@@ -36,3 +36,14 @@ describe("public beta des drapeaux", () => {
     expect(resolveFlags(avecSpawter, "s1", "beta", {})["beta-jauge"]).toBe(true);
   });
 });
+
+describe("drapeaux de la bêta avant la connexion", () => {
+  it("sans aucune ligne en base, le scope beta allume déjà les fonctions de la bêta", () => {
+    const f = resolveFlags([], null, "beta", {});
+    expect(f["beta-google"]).toBe(true);
+    expect(f["beta-gout"]).toBe(true);
+  });
+  it("le scope prod n'allume rien", () => {
+    expect(resolveFlags([], null, "prod", {})).toEqual({});
+  });
+});
