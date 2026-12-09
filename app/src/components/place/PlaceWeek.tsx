@@ -21,10 +21,11 @@ export function placeClock(city: string, instant: Date): Date | undefined {
   } catch { return; }
 }
 
-export function PlaceWeek({ hours, city }: { hours: Place["hours"]; city: string }) {
+/** `defaultExpanded` (bêta 1, fiche fraîche) : arrivé par la ligne des horaires de l'Aperçu, la semaine est dépliée. */
+export function PlaceWeek({ hours, city, defaultExpanded = false }: { hours: Place["hours"]; city: string; defaultExpanded?: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [instant, setInstant] = useState(() => new Date());
   useEffect(() => {
     const refresh = () => setInstant(new Date());
