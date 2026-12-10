@@ -41,6 +41,9 @@ import { PalaisGoutSection, PalaisJauge } from "../../src/components/profile/Pal
 // SPAWT Wrapped — dans le Palais toute la saison, même fermé sur l'accueil (relevé d'Alexandre du 07/12/2026).
 import { WrappedBanner } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
+// Bêta 2 (`beta-bug`) : « Signaler un bug » en un toucher, dans le bandeau, à côté des réglages.
+import { BETA_BUG_FLAG } from "../../src/lib/bug-report";
+import { BugReportButton } from "../../src/components/BugReportButton";
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -81,6 +84,7 @@ export default function ProfileScreen() {
   const wrappedEnabled = useFlag("wrapped");
   const betaGout = useFlag("beta-gout");
   const betaJauge = useFlag("beta-jauge");
+  const betaBug = useFlag(BETA_BUG_FLAG);
   const wrappedYear = useMemo(() => wrappedTeaser(spawts, wrappedYearFor()), [spawts]);
   const progressionEnabled =
     badgesV2Enabled || collectiblesEnabled || pawsEnabled || defisEnabled;
@@ -240,18 +244,24 @@ export default function ProfileScreen() {
 
   const savedPlaces = places.filter((place) => savedPlaceIds.has(place.id));
   const currentCoeur = mesCoupsDeCoeur?.find((c) => c.is_current_month) ?? null;
+  const settingsButton = (
+    <Pressable testID="palais-settings" onPress={() => router.push("/settings" as never)} accessibilityRole="button"
+      accessibilityLabel={t("profile.link_settings")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      style={{ width: 40, height: 40, borderRadius: theme.radius.full, backgroundColor: theme.colors.text.secondary,
+        alignItems: "center", justifyContent: "center" }}>
+      <Ico name="sliders" size={20} color={theme.colors.text.inverse} />
+    </Pressable>
+  );
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.colors.surface.inverse }}>
       {/* Le Palais refait au niveau des fiches (03/12/2026) : bandeau noir, réglages en roue dentée. */}
-      <Masthead city={getActiveCity().name} trailing={
-        <Pressable testID="palais-settings" onPress={() => router.push("/settings" as never)} accessibilityRole="button"
-          accessibilityLabel={t("profile.link_settings")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          style={{ width: 40, height: 40, borderRadius: theme.radius.full, backgroundColor: theme.colors.text.secondary,
-            alignItems: "center", justifyContent: "center" }}>
-          <Ico name="sliders" size={20} color={theme.colors.text.inverse} />
-        </Pressable>
-      } />
+      <Masthead city={getActiveCity().name} trailing={betaBug ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.base }}>
+          <BugReportButton variant="icon" testID="palais-bug" />
+          {settingsButton}
+        </View>
+      ) : settingsButton} />
       <ScrollView style={{ backgroundColor: theme.colors.surface.base }} contentContainerStyle={{ padding: theme.spacing.base, gap: theme.spacing.base }}>
         {/* Chantier 13 archétypes — constat de mue NEUTRE (PRD §5.5) : une
             bulle de Chat sobre + acquittement. Pas d'overlay, pas de fête. */}

@@ -2,6 +2,9 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useRouter } from "expo-router";
+import { useFlag } from "../store/feature-flags";
+import { BETA_BUG_FLAG } from "../lib/bug-report";
+import { BugReportButton } from "./BugReportButton";
 
 export function DataLoadNotice({ loading, failed, onRetry }: {
   loading: boolean;
@@ -11,6 +14,8 @@ export function DataLoadNotice({ loading, failed, onRetry }: {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
+  // Bêta 2 (`beta-bug`) : « Signaler un bug » à la place du lien d'aide.
+  const betaBug = useFlag(BETA_BUG_FLAG);
   if (!loading && !failed) return null;
   return (
     <View style={loading ? { padding: theme.spacing.lg, gap: theme.spacing.sm } : {
@@ -28,10 +33,12 @@ export function DataLoadNotice({ loading, failed, onRetry }: {
               borderRadius: theme.radius.full, backgroundColor: theme.colors.brand.accent }}>
             <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.inverse }}>{t("common.retry")}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/support?context=data_load")}
-            style={{ minHeight: 44, justifyContent: "center" }}>
-            <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("support.error_link")}</Text>
-          </Pressable>
+          {betaBug ? <BugReportButton variant="link" context="data_load" testID="data-load-bug" /> : (
+            <Pressable accessibilityRole="button" onPress={() => router.push("/support?context=data_load")}
+              style={{ minHeight: 44, justifyContent: "center" }}>
+              <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("support.error_link")}</Text>
+            </Pressable>
+          )}
         </>
       )}
     </View>

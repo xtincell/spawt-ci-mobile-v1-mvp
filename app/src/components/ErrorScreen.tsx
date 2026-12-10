@@ -3,10 +3,14 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { CatMark } from "./brand/CatMark";
+import { useFlag } from "../store/feature-flags";
+import { BETA_BUG_FLAG } from "../lib/bug-report";
+import { BugReportButton } from "./BugReportButton";
 
 /**
  * Écran plein affiché quand une page ne charge pas (réseau coupé, serveur muet, lieu introuvable).
  * Toujours une explication courte et une sortie : réessayer, revenir, ou signaler.
+ * Bêta 2 (`beta-bug`) : « Signaler un bug » sur chaque écran d'erreur, à la place du lien d'aide.
  */
 export function ErrorScreen({ title, body, onRetry, onBack, supportContext }: {
   title: string;
@@ -19,6 +23,7 @@ export function ErrorScreen({ title, body, onRetry, onBack, supportContext }: {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
+  const betaBug = useFlag(BETA_BUG_FLAG);
   return (
     <View
       testID="error-screen"
@@ -92,7 +97,10 @@ export function ErrorScreen({ title, body, onRetry, onBack, supportContext }: {
             </Text>
           </Pressable>
         ) : null}
-        {supportContext ? (
+        {betaBug ? (
+          <BugReportButton variant="link" align="center" testID="error-screen-bug"
+            {...(supportContext === "data_load" ? { context: "data_load" as const } : {})} />
+        ) : supportContext ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push(`/support?context=${supportContext}` as never)}
