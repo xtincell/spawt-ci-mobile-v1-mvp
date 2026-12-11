@@ -1,7 +1,7 @@
 const ACCOUNT_ROUTES = new Set([
   "(tabs)", "search", "saved", "settings", "rapide", "explore", "crew",
   "progression", "suggest-place", "wrapped", "reservations", "spawts",
-  "coups-de-coeur", "review",
+  "coups-de-coeur", "review", "bande",
 ]);
 
 type Decision =

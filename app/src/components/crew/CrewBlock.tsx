@@ -23,7 +23,11 @@ import { useSpawterStore } from "../../store/spawter-store";
 import type { CrewSelf } from "../../lib/crew/crew-types";
 import { normalizeCrewInviteCode } from "../../lib/share-links";
 
-export function CrewBlock() {
+/**
+ * `joinOnly` (Bande de la bêta 2, drapeau `beta-social`) : le vote se lance depuis « Décider
+ * ensemble » ; ici ne restent que l'invitation reçue, la reprise du vote et le code.
+ */
+export function CrewBlock({ joinOnly = false }: { joinOnly?: boolean } = {}) {
   const theme = useTheme();
   const router = useRouter();
   const { crewCode } = useLocalSearchParams<{ crewCode?: string | string[] }>();
@@ -177,7 +181,7 @@ export function CrewBlock() {
         </Pressable>
       ) : (
         <>
-          {busy ? (
+          {joinOnly ? null : busy ? (
             <View
               style={{
                 flexDirection: "row",
