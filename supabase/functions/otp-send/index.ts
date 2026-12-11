@@ -5,6 +5,7 @@
 // Secrets attendus côté Supabase Edge env :
 //   TERMII_API_KEY       — clé Termii (jamais committée)
 //   TERMII_SENDER_ID     — sender ID Termii ("SPAWT" ou équivalent approuvé)
+//   TERMII_BASE_URL      — « URL de base » du compte Termii (repli : api.ng.termii.com)
 //   ALLOWED_ORIGINS      — CSV des origins web autorisées (P-11)
 //   SUPABASE_URL         — injecté par défaut
 //   SUPABASE_SERVICE_ROLE_KEY — injecté par défaut
@@ -26,6 +27,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 import { isReviewerPhone as isReviewerPhoneShared } from "../_shared/reviewer.ts";
+import { termiiUrl } from "../_shared/termii.ts";
 
 // @ts-expect-error — Deno global
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (req: Request) => Promise<Response> | Response) => void };
@@ -217,7 +219,7 @@ export async function handleRequest(req: Request): Promise<Response> {
   const TERMII_TIMEOUT_MS = 10_000;
   let termiiResp: { pinId?: string; message?: string };
   try {
-    const resp = await fetch("https://api.ng.termii.com/api/sms/otp/send", {
+    const resp = await fetch(termiiUrl(Deno.env, "/api/sms/otp/send"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({

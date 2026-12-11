@@ -36,6 +36,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 import { isReviewerLogin as isReviewerLoginShared } from "../_shared/reviewer.ts";
+import { termiiUrl } from "../_shared/termii.ts";
 
 // @ts-expect-error — Deno global
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (req: Request) => Promise<Response> | Response) => void };
@@ -281,7 +282,7 @@ export async function handleRequest(req: Request): Promise<Response> {
       // error tardif et la fenêtre 5min OTP peut expirer entretemps.
       const TERMII_TIMEOUT_MS = 10_000;
       try {
-        const resp = await fetch("https://api.ng.termii.com/api/sms/otp/verify", {
+        const resp = await fetch(termiiUrl(Deno.env, "/api/sms/otp/verify"), {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({

@@ -31,7 +31,7 @@ POST /functions/v1/otp-verify
 
 1. Lookup `otp_attempts` → `pin_id` Termii le plus récent **non encore vérifié**
    pour ce phone (anti-replay P3).
-2. POST `https://api.ng.termii.com/api/sms/otp/verify` avec `pin_id` + code.
+2. POST `<TERMII_BASE_URL>/api/sms/otp/verify` (repli : `https://api.ng.termii.com`) avec `pin_id` + code.
 3. Si vérifié : `UPDATE otp_attempts SET verified_at = now() WHERE request_id = ? AND verified_at IS NULL` (atomic burn).
 4. Provision user : `auth.admin.createUser({phone, email: <synth>, phone_confirm, email_confirm})`,
    ou lookup paginé `listUsers({perPage: 1000})` (P6) si déjà existant.
