@@ -4,6 +4,10 @@
 //
 // Méthodes secondaires Google + Apple : rendues sous le bouton OTP primaire
 // (Story 2.3a AC #1+#2). Apple iOS only via `isAvailableAsync()`.
+//
+// Bêta 2 (`beta-google`) : quand la connexion Google native est possible, l'écran s'ouvre sur
+// « Continuer avec Google », puis « Continuer avec ton numéro », qui montre le flux OTP ci-dessous,
+// inchangé. Drapeau éteint ou Google impossible : l'écran de la 63, à l'identique.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +27,14 @@ import { isSupabaseConfigured } from "../../src/lib/data-source";
 import { backendAnonKey, backendUrl } from "../../src/lib/backend-identity";
 import { GoogleButton, googleSignInAvailable } from "../../src/components/auth/GoogleButton";
 import { AppleButton } from "../../src/components/auth/AppleButton";
+import {
+  BoutonConnexion,
+  ChoixConnexion,
+  ErreurConnexion,
+  useConnexionGoogle,
+} from "../../src/components/auth/ConnexionGoogle";
+import { connexionGooglePossible } from "../../src/lib/google-auth";
+import { useFlag } from "../../src/store/feature-flags";
 
 // P7 — CIV mobile numbers (post-2022 renumbering, ARTCI). Tous les opérateurs :
 //   Orange : 07, 08, 09 ; MTN : 04, 05, 06 ; Moov : 01, 02, 03 — prefix `0[1-9]`.
@@ -50,6 +62,10 @@ export default function PhoneScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [oauthError, setOauthError] = useState<string | null>(null);
+  // Bêta 2 — Google d'abord. `mode` ne sert que drapeau allumé.
+  const googleDabord = useFlag("beta-google") && connexionGooglePossible();
+  const [mode, setMode] = useState<"choix" | "numero">("choix");
+  const google = useConnexionGoogle();
 
   // P-21 — flag d'unmount + AbortController pour éviter setState après navigation.
   // P-17 round 3 — tracker aussi le timeoutId pour pouvoir le clear si l'user
@@ -81,6 +97,7 @@ export default function PhoneScreen() {
     // P-18 — reset oauthError pour ne pas garder une erreur Google/Apple
     // périmée affichée pendant le flow OTP.
     setOauthError(null);
+    google.effacer();
     const previousPhone = useOnboardingDraft.getState().draft.phone_e164;
     setDraftField("phone_e164", phone);
     if (previousPhone && previousPhone !== phone) {
@@ -171,6 +188,16 @@ export default function PhoneScreen() {
     }
   };
 
+  if (googleDabord && mode === "choix") {
+    return (
+      <ChoixConnexion
+        google={google}
+        onNumero={() => setMode("numero")}
+        apple={<AppleButton onError={onOauthError} />}
+      />
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -228,11 +255,11 @@ export default function PhoneScreen() {
         ) : null}
 
         <Pressable
-          disabled={!valid || sending}
+          disabled={!valid || sending || google.busy}
           onPress={() => void onSubmit()}
           testID="phone-send"
           accessibilityRole="button"
-          accessibilityState={{ disabled: !valid || sending }}
+          accessibilityState={{ disabled: !valid || sending || google.busy }}
           style={({ pressed }) => ({
             marginTop: theme.spacing.xl,
             backgroundColor:
@@ -258,7 +285,7 @@ export default function PhoneScreen() {
         {/* Story 2.3a AC #1+#2 — séparateur "Or" + méthodes secondaires.
             Google : tous OS via expo-auth-session (Expo Go compat).
             Apple  : iOS only, masqué sur Android par AppleButton interne. */}
-        {googleSignInAvailable() || Platform.OS === "ios" ? (
+        {googleDabord || googleSignInAvailable() || Platform.OS === "ios" ? (
           <View
             style={{
               flexDirection: "row",
@@ -280,7 +307,22 @@ export default function PhoneScreen() {
           </View>
         ) : null}
 
-        <GoogleButton onError={onOauthError} />
+        {googleDabord ? (
+          <View style={{ marginTop: theme.spacing.base }}>
+            <BoutonConnexion
+              variante="contour"
+              testID="phone-google"
+              label={google.busy ? t("betaGoogle.busy") : t("auth.google")}
+              disabled={google.busy || sending}
+              onPress={() => {
+                setOauthError(null);
+                void google.lancer();
+              }}
+            />
+          </View>
+        ) : (
+          <GoogleButton onError={onOauthError} />
+        )}
         <AppleButton onError={onOauthError} />
 
         {oauthError ? (
@@ -296,6 +338,7 @@ export default function PhoneScreen() {
             {oauthError}
           </Text>
         ) : null}
+        {googleDabord ? <ErreurConnexion erreur={google.erreur} detail={google.detail} /> : null}
       </View>
     </KeyboardAvoidingView>
   );

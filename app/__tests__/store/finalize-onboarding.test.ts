@@ -132,6 +132,17 @@ describe("finalizeOnboarding — Story 2.6", () => {
     expect(mockSavePalais.mock.invocationCallOrder[0]).toBeLessThan(mockClaim.mock.invocationCallOrder[0]!);
   });
 
+  it("compte Google (bêta 2) : aucun numéro inventé, rien à réclamer au quiz", async () => {
+    await useSpawterStore.getState().finalizeOnboarding(freshDraft({ phone_e164: "" }));
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    const saved = mockSaveSpawter.mock.calls[0]?.[0] as { phone_e164: unknown; cgv_accepted_at: unknown };
+    expect(saved.phone_e164).toBeNull();
+    expect(saved.cgv_accepted_at).toBe("2026-05-17T19:00:00.000Z");
+    expect(useSpawterStore.getState().spawter?.phone_e164).toBeNull();
+    expect(mockSavePalais).toHaveBeenCalled();
+    expect(mockClaim).not.toHaveBeenCalled();
+  });
+
   it("la confirmation serveur d'un preview ne remplace pas une recalibration volontaire", async () => {
     mockClaim.mockResolvedValue({ claimed: true, archetype: "murmure", pionnier_seq: 42 });
     const draft = { ...freshDraft(), use_meute_axes: false,
