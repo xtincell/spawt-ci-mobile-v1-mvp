@@ -234,6 +234,12 @@ interface SpawterStore {
     direction: import("../lib/rapide-signals").SwipeDirection,
   ) => Promise<void>;
   /**
+   * Bêta 2 (`beta-progression`) — le gagnant d'un duel pousse le Palais vers l'ADN de son lieu,
+   * avec le poids d'un swipe « garder » ; moitié sans visite vérifiée (palais-duel.ts).
+   * Même chemin que applySwipeSignal : local d'abord, puis le serveur.
+   */
+  applyDuelSignal: (winnerAdn: PlaceAdn, verified: boolean) => Promise<void>;
+  /**
    * Enregistre un consent (CGV ou géoloc).
    *
    * P-26 round 3 — retourne `true` si le consent est nouveau (write effectif),
@@ -771,6 +777,27 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
       if (!didUpdate) return;
       // Local-first : commit AsyncStorage AVANT le state (même invariant que
       // toggleSaved — pas de divergence state/disque au prochain hydrate).
+      await withAccountStorage(async () => {
+        if (!isCurrent()) return;
+        await persistPalaisSnapshot(next);
+        if (isCurrent()) set({ palais: next });
+      });
+      resumePalaisSync();
+    });
+  },
+
+  applyDuelSignal: async (winnerAdn, verified) => {
+    const owner = get().spawter?.id;
+    const generation = sessionGeneration;
+    return withPalaisAction(async () => {
+      const palais = get().palais;
+      const spawter = get().spawter;
+      if (!palais || !spawter) return;
+      const isCurrent = () => generation === sessionGeneration && get().spawter?.id === owner;
+      if (!isCurrent() || palais.spawter_id !== owner) return;
+      const { applyDuelToPalais } = await import("../lib/palais-duel");
+      const { palais: next, didUpdate } = applyDuelToPalais({ current: palais, unique_spots: spawter.unique_spots, winnerAdn, verified });
+      if (!didUpdate) return;
       await withAccountStorage(async () => {
         if (!isCurrent()) return;
         await persistPalaisSnapshot(next);
