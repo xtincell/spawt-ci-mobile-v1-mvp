@@ -40,6 +40,8 @@ import { hasDarkTop, useSettled } from "../src/lib/status-bar";
 import { AppStatusBar } from "../src/components/AppStatusBar";
 import { BadgePremierSpawt } from "../src/components/BadgePremierSpawt";
 import { StadeCelebration } from "../src/components/StadeCelebration";
+// Bêta 2 (`beta-progression`) : le moment signé d'un nouveau stade remplace la célébration de la 63.
+import { StadeSigne } from "../src/components/progression/StadeSigne";
 // Progression — célébration « badge débloqué » (file FIFO du store, flag
 // badges-v2). Même doctrine d'overlay root que StadeCelebration.
 import { BadgeUnlocked } from "../src/components/progression/BadgeUnlocked";
@@ -211,6 +213,8 @@ export default function RootLayout() {
   // le flag badges-v2 est actif ET qu'aucune célébration de stade n'est en
   // cours (le stade prime — un rituel à la fois).
   const badgesV2Enabled = useFlag("badges-v2");
+  const progressionEnabled = useFlag("beta-progression");
+  const stadeRouter = useRouter();
   const pendingBadgeCelebrations = useProgressionStore(
     (s) => s.pendingBadgeCelebrations,
   );
@@ -418,7 +422,15 @@ export default function RootLayout() {
               void consumePendingBadge();
             }}
           />
-          <StadeCelebration
+          {progressionEnabled ? <StadeSigne
+            visible={nightReady && pendingStadeCelebration !== null}
+            to_stade={pendingStadeCelebration?.to_stade}
+            unique_spots={pendingStadeCelebration?.unique_spots}
+            onDismiss={() => {
+              void consumePendingStadeCelebration();
+            }}
+            onSeePalais={() => stadeRouter.push("/(tabs)/profile" as never)}
+          /> : <StadeCelebration
             visible={nightReady && pendingStadeCelebration !== null}
             from_stade={pendingStadeCelebration?.from_stade}
             to_stade={pendingStadeCelebration?.to_stade}
@@ -426,7 +438,7 @@ export default function RootLayout() {
             onDismiss={() => {
               void consumePendingStadeCelebration();
             }}
-          />
+          />}
           <BadgeUnlocked
             visible={
               nightReady &&

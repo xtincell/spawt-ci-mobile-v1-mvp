@@ -41,6 +41,8 @@ import { PalaisGoutSection, PalaisJauge } from "../../src/components/profile/Pal
 // SPAWT Wrapped — dans le Palais toute la saison, même fermé sur l'accueil (relevé d'Alexandre du 07/12/2026).
 import { WrappedBanner } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
+// Bêta 2 (`beta-progression`) : stade et titres, ton top, ta commune, ton mois. Drapeau éteint : Palais de la bêta 1.
+import { PalaisCoeurTuiles, PalaisRaccourcis } from "../../src/components/progression/PalaisProgressionBlocks";
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -81,6 +83,7 @@ export default function ProfileScreen() {
   const wrappedEnabled = useFlag("wrapped");
   const betaGout = useFlag("beta-gout");
   const betaJauge = useFlag("beta-jauge");
+  const betaProgression = useFlag("beta-progression");
   const wrappedYear = useMemo(() => wrappedTeaser(spawts, wrappedYearFor()), [spawts]);
   const progressionEnabled =
     badgesV2Enabled || collectiblesEnabled || pawsEnabled || defisEnabled;
@@ -301,10 +304,10 @@ export default function ProfileScreen() {
           avatarUrl={spawter.avatar_url}
           onAvatarPress={onAvatarPress}
           counts={[
-            { key: "spawts", value: spawtedPlacesCount, onPress: () => router.push("/spawts" as never) },
-            { key: "envies", value: savedPlaceIds.size, onPress: () => router.push("/saved" as never) },
+            { key: "spawts", value: spawtedPlacesCount, onPress: () => router.push((betaProgression ? "/palais/stade" : "/spawts") as never) },
+            { key: "envies", value: savedPlaceIds.size, onPress: () => router.push((betaProgression ? "/palais/envies" : "/saved") as never) },
             // Pas de chiffre tant que la liste n'est pas revenue : « 0 » avant de savoir serait faux.
-            { key: "coeurs", value: mesCoupsDeCoeur ? mesCoupsDeCoeur.length : null, onPress: () => router.push("/coups-de-coeur" as never) },
+            { key: "coeurs", value: mesCoupsDeCoeur ? mesCoupsDeCoeur.length : null, onPress: () => router.push((betaProgression ? "/palais/envies" : "/coups-de-coeur") as never) },
           ]}
         />
 
@@ -322,7 +325,10 @@ export default function ProfileScreen() {
           />
         ) : null}
 
-        <PalaisStade stade={spawter.stade} uniqueSpots={spawtedPlacesCount} />
+        {betaProgression ? <Pressable testID="palais-stade-lien" accessibilityRole="button" accessibilityLabel={t("betaProgression.stade.title")}
+          onPress={() => router.push("/palais/stade" as never)}>
+          <PalaisStade stade={spawter.stade} uniqueSpots={spawtedPlacesCount} />
+        </Pressable> : <PalaisStade stade={spawter.stade} uniqueSpots={spawtedPlacesCount} />}
 
         {/* L'archétype en tirage photo. R8 : le radar reste interne, l'identité passe par cette carte. */}
         {isArchetypeKey(spawter.quiz_archetype) ? <PalaisArchetype archetypeKey={spawter.quiz_archetype} /> : null}
@@ -333,11 +339,14 @@ export default function ProfileScreen() {
           onAll={() => router.push("/saved" as never)}
         />
 
-        <PalaisCoeur
+        {betaProgression ? <>
+          <PalaisCoeurTuiles coeurs={mesCoupsDeCoeur} />
+          <PalaisRaccourcis />
+        </> : <PalaisCoeur
           current={currentCoeur}
           onOpen={(id) => router.push({ pathname: "/place/[id]", params: { id, ref: "direct" } })}
           onAll={() => router.push("/coups-de-coeur" as never)}
-        />
+        />}
 
         <PalaisTitres
           stade={spawter.stade}
