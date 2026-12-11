@@ -1,7 +1,7 @@
 // Progression de la bêta 2 : stade (visites d'avant SPAWT exclues), communes, titres, mois.
 
 import {
-  catalogueMetrics, closestTitle, communeOf, communeSummary, homeCommune, isFirstMonth, localBadges, monthKeyOf, monthPlaces,
+  buildTitles, catalogueMetrics, closestTitle, communeOf, communeSummary, homeCommune, isFirstMonth, localBadges, monthKeyOf, monthPlaces,
   monthSummary, previousMonthKey, stadeLadder, verifiedPlaces, type ProgressPlace,
 } from "../progression-palais";
 import type { SpawtCheckin } from "../../types/spawt";
@@ -134,5 +134,24 @@ describe("ton mois", () => {
     expect(isFirstMonth(CREATED, "2026-12")).toBe(false);
     expect(previousMonthKey("2026-01")).toBe("2025-12");
     expect(previousMonthKey("2026-12")).toBe("2026-11");
+  });
+});
+
+describe("buildTitles", () => {
+  it("le serveur dit gagné, sinon la métrique locale ; les gagnés d'abord", () => {
+    const items = buildTitles({
+      unlocked: [{ badge_code: "premier_spawt", unlocked_at: "2026-11-18T12:00:00Z" }],
+      catalogue: [{ code: "traversee", threshold: 5 }],
+      metrics: { premier_spawt: 4, types_cuisine: 6, communes_distinctes: 2, avis_total: 3, lieux_peu_avises: null },
+      local: [{ code: "maquis", commune: null, current: 2, threshold: 10, earned_at: null },
+        { code: "by_night", commune: "Yopougon", current: 3, threshold: 3, earned_at: "2026-11-22T02:00:00Z" }],
+    });
+    expect(items.map((i) => [i.key, i.earned])).toEqual([
+      ["premier_spawt", true], ["palais_diversifie", true], ["local:by_night:Yopougon", true],
+      ["traversee", false], ["calibre", false], ["chasseur_de_pepites", false], ["local:maquis", false],
+    ]);
+    expect(items[0]!.earned_at).toBe("2026-11-18T12:00:00Z");
+    expect(items[1]!.earned_at).toBeNull();
+    expect(closestTitle(items)!.key).toBe("traversee");
   });
 });

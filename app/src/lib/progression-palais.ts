@@ -302,3 +302,38 @@ export function monthPlaces(spawts: readonly SpawtCheckin[], key: string, accoun
   }
   return out;
 }
+
+// ── Tes titres, assemblés ───────────────────────────────────────────────────────────────────
+
+export interface TitleItem extends TitleView {
+  code: string;
+  kind: "catalogue" | "local";
+  earned_at: string | null;
+  commune: string | null;
+}
+
+/**
+ * Les titres à montrer : ceux du catalogue (gagnés selon le serveur, ou dès que la métrique locale
+ * atteint le seuil) et les badges locaux. Les gagnés d'abord, puis ceux à venir, dans leur ordre.
+ */
+export function buildTitles({ unlocked, catalogue, metrics, local }: {
+  unlocked: readonly { badge_code: string; unlocked_at: string }[] | null;
+  catalogue: readonly { code: string; threshold: number | null }[] | null;
+  metrics: Record<CatalogueMetric, number | null>;
+  local: readonly LocalBadge[];
+}): TitleItem[] {
+  const got = new Map((unlocked ?? []).map((u) => [u.badge_code, u.unlocked_at]));
+  const thresholds = new Map((catalogue ?? []).map((c) => [c.code, c.threshold]));
+  const items: TitleItem[] = CATALOGUE_TITLES.map((def) => {
+    const threshold = thresholds.get(def.code) ?? def.threshold;
+    const current = metrics[def.metric];
+    const server = got.get(def.code) ?? null;
+    return { key: def.code, code: def.code, kind: "catalogue", threshold, current, commune: null, earned_at: server,
+      earned: server !== null || (current !== null && current >= threshold) };
+  });
+  for (const b of local) {
+    items.push({ key: b.code === "by_night" ? `local:by_night:${b.commune ?? ""}` : `local:${b.code}`, code: b.code, kind: "local",
+      threshold: b.threshold, current: b.current, commune: b.commune, earned_at: b.earned_at, earned: b.earned_at !== null });
+  }
+  return [...items.filter((i) => i.earned), ...items.filter((i) => !i.earned)];
+}

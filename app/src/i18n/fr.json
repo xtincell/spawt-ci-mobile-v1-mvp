@@ -2211,5 +2211,185 @@
       "start": "Démarrer le trajet",
       "yango": "Y aller en Yango"
     }
+  },
+  "betaProgression": {
+    "month": {
+      "01": "janvier", "02": "février", "03": "mars", "04": "avril", "05": "mai", "06": "juin",
+      "07": "juillet", "08": "août", "09": "septembre", "10": "octobre", "11": "novembre", "12": "décembre"
+    },
+    "month_short": {
+      "01": "janv.", "02": "févr.", "03": "mars", "04": "avr.", "05": "mai", "06": "juin",
+      "07": "juil.", "08": "août", "09": "sept.", "10": "oct.", "11": "nov.", "12": "déc."
+    },
+    "month_title": {
+      "01": "Janvier", "02": "Février", "03": "Mars", "04": "Avril", "05": "Mai", "06": "Juin",
+      "07": "Juillet", "08": "Août", "09": "Septembre", "10": "Octobre", "11": "Novembre", "12": "Décembre"
+    },
+    "short_date": "{{day}} {{month}}",
+    "back": "Retour au Palais",
+    "genre": {
+      "ivoirienne": "ivoiriennes", "ouest_africaine": "ouest-africaines", "francaise": "françaises", "italienne": "italiennes",
+      "asiatique": "asiatiques", "libanaise": "libanaises", "fusion": "fusion", "burger_pizza": "burger et pizza",
+      "patisserie": "de pâtisserie", "cafe": "de café"
+    },
+    "genre_label": {
+      "ivoirienne": "ivoirienne", "ouest_africaine": "ouest-africaine", "francaise": "française", "italienne": "italienne",
+      "asiatique": "asiatique", "libanaise": "libanaise", "fusion": "fusion", "burger_pizza": "burger et pizza",
+      "patisserie": "pâtisserie", "cafe": "café"
+    },
+    "duel": {
+      "step": "Duel {{n}} sur {{total}}",
+      "title": "Tu préfères lequel ?",
+      "lead": "Deux adresses {{genre}} que tu connais. Ton choix range ton top et affine ton Palais ; il ne touche pas la note de la Bande.",
+      "when_today": "aujourd’hui",
+      "when_yesterday": "hier",
+      "when_date": "le {{date}}",
+      "or": "ou",
+      "no_photo": "Ta photo",
+      "pick_aria": "Je préfère {{name}}",
+      "tie": "Trop dur à dire",
+      "pass": "Passer",
+      "close_aria": "Fermer les duels",
+      "moka_done": "Ton top a bougé : {{name}} y prend sa place."
+    },
+    "top": {
+      "title": "Ton top",
+      "lead": "Rangé par tes duels, jamais par une note.",
+      "spawted": "Spawté le {{date}}",
+      "devant": "Devant {{name}}",
+      "derriere": "Derrière {{name}}",
+      "duels_title_one": "Ton duel",
+      "duels_title_other": "Tes {{count}} duels",
+      "duel_question": "{{a}} ou {{b}} ?",
+      "duel_tie": "Trop dur à dire",
+      "duel_meta": "{{date}} · {{genre}}",
+      "tile_genre": "Même genre",
+      "tile_pass": "Passable",
+      "tile_note": "Note intacte",
+      "empty": "Ton top se range au fil de tes avis : un duel entre deux lieux du même genre, juste après l’avis.",
+      "rank_aria": "{{rank}}. {{name}}"
+    },
+    "stade": {
+      "title": "Ton stade et tes titres",
+      "lead_one": "{{count}} lieu vérifié depuis le {{date}}.",
+      "lead_other": "{{count}} lieux vérifiés depuis le {{date}}.",
+      "lead_zero": "Ton premier lieu vérifié ouvre la route.",
+      "ladder_title": "Les cinq stades",
+      "range": "{{min}} à {{max}} lieux",
+      "range_top": "{{min}} lieux et plus",
+      "here": "Tu es ici",
+      "remaining": "Encore {{count}}",
+      "per_month": "/ mois",
+      "coeurs_aria_one": "{{count}} coup de cœur par mois",
+      "coeurs_aria_other": "{{count}} coups de cœur par mois",
+      "counts_title": "Ce qui compte",
+      "tile_sur_place": "Sur place",
+      "tile_depuis": "Depuis SPAWT",
+      "tile_jamais_perdu": "Jamais perdu",
+      "rule": "Un lieu compte une fois, quand ta visite est vérifiée. Les visites d’avant SPAWT ne comptent pas. Ton stade s’affiche sous ton prénom, dans tes avis.",
+      "portee": "À portée de fourchette",
+      "titres_title": "Tes titres",
+      "titres_meta_one": "{{count}} gagné",
+      "titres_meta_other": "{{count}} gagnés",
+      "titres_rule": "Chaque titre dit ce que tu as fait. Aucun rang, aucune série.",
+      "earned_on": "Gagné le {{date}}",
+      "earned": "Gagné",
+      "progress": "{{current}} sur {{threshold}}",
+      "progress_aria": "{{current}} sur {{threshold}}",
+      "local_badge": "Badge local",
+      "cond": {
+        "premier_spawt": "Ton premier lieu vérifié",
+        "palais_diversifie": "5 cuisines spawtées",
+        "traversee": "5 quartiers différents",
+        "calibre": "10 avis",
+        "chasseur_de_pepites": "5 lieux presque sans avis",
+        "maquis": "Maquis ivoiriens, visite vérifiée et avis complet",
+        "by_night": "3 lieux après 21 h, visite vérifiée et avis complet"
+      },
+      "local": {
+        "maquis": "10 maquis spawtés",
+        "by_night": "{{commune}} by night"
+      }
+    },
+    "commune": {
+      "title": "Ta commune",
+      "big_q": "Lieux spawtés",
+      "big_a": "{{commune}} · {{count}} sur {{total}}",
+      "tile_verifie": "Lieu vérifié",
+      "tile_sans_rang": "Sans rang",
+      "tile_sans_gain": "Sans gain",
+      "mine_title": "Tes spawts ici",
+      "mine_line": "Spawté le {{date}} · {{area}}",
+      "mine_empty": "Ton premier lieu vérifié ici s’affichera en tête.",
+      "waiting_title": "En attente du 1er avis",
+      "waiting_meta": "{{count}} sur {{total}}",
+      "waiting_line": "{{genre}} · {{area}}",
+      "give_first": "Donne le 1er avis",
+      "see_map": "Les voir sur la carte",
+      "others_title": "Tes autres communes",
+      "untouched_title": "Pas encore spawtées",
+      "chip": "{{commune}} · {{total}}",
+      "source": "Lieux publiés sur SPAWT. Zone 4 compte dans Marcory ; Riviera, II Plateaux, Angré, Golf et Danga, dans Cocody.",
+      "no_commune": "Dis ton quartier dans tes réglages : ta commune s’affichera ici."
+    },
+    "mois": {
+      "title": "Ton mois de {{month}}",
+      "lead_first": "Ton premier mois sur SPAWT : rien à comparer.",
+      "lead_compare_one": "En {{month}}, tu avais spawté {{count}} lieu.",
+      "lead_compare_other": "En {{month}}, tu avais spawté {{count}} lieux.",
+      "coeur_q": "Ton coup de cœur de {{month}}",
+      "coeur_none": "Aucun coup de cœur donné",
+      "tile_lieux": "Lieux",
+      "tile_passages": "Passages",
+      "tile_quartiers": "Quartiers",
+      "give": "Coup de cœur",
+      "given": "Ton coup de cœur",
+      "give_aria": "Donner mon coup de cœur de {{month}} à {{name}}",
+      "take_back_aria": "Reprendre mon coup de cœur de {{month}}",
+      "spawted_on": "Spawté le {{date}}",
+      "give_none": "Spawte un lieu ce mois-ci pour lui donner ton coup de cœur.",
+      "moka_given": "Ton coup de cœur de {{month}} va à {{name}}.",
+      "moka_removed": "Coup de cœur repris : il t’attend pour {{month}}.",
+      "moka_quota": "Ton coup de cœur de {{month}} est déjà donné.",
+      "moka_error": "Le coup de cœur n’est pas passé. Réessaie dans un instant."
+    },
+    "envies": {
+      "title": "Tes envies et tes coups de cœur",
+      "coeurs_title": "Tes coups de cœur",
+      "coeurs_meta_one": "{{count}} donné",
+      "coeurs_meta_other": "{{count}} donnés",
+      "to_give": "À donner",
+      "closed": "{{month}} · mois clos",
+      "rule": "Par mois, selon ton stade :",
+      "rule_detective": "Jusqu’à Détective",
+      "rule_djidji": "Djidji",
+      "rule_guide": "Guide",
+      "envies_title": "Tes envies",
+      "envies_places_one": "{{count}} lieu",
+      "envies_places_other": "{{count}} lieux",
+      "envies_empty": "Enregistre un lieu : il t’attendra ici."
+    },
+    "palais": {
+      "coeur_title": "Ton coup de cœur du mois",
+      "top": "Ton top",
+      "top_val": "{{name}} en tête",
+      "top_empty": "Après ton avis",
+      "commune": "Ta commune",
+      "commune_empty": "Ton quartier ?",
+      "titres": "Tes titres",
+      "titres_val_one": "{{count}} gagné",
+      "titres_val_other": "{{count}} gagnés"
+    },
+    "signe": {
+      "q": "Ton nouveau stade",
+      "body": "Il s’affiche désormais sous ton prénom, dans tes avis.",
+      "tile_lieux": "Lieux vérifiés",
+      "tile_next": "Prochain stade",
+      "next_val": "{{stade}} à {{count}}",
+      "next_top": "Tu marches devant",
+      "cta": "Voir mon Palais",
+      "close": "Plus tard",
+      "aria": "Nouveau stade : {{stade}}"
+    }
   }
 }
