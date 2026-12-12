@@ -2646,5 +2646,34 @@
       "close": "Plus tard",
       "aria": "Nouveau stade : {{stade}}"
     }
+  },
+  "betaBug": {
+    "title": "Signaler un bug",
+    "from_screen": "Depuis l’écran : {{screen}}",
+    "screens": {
+      "accueil": "Accueil",
+      "carte": "Carte",
+      "bande": "La bande",
+      "palais": "Palais",
+      "fiche": "Fiche d’un lieu",
+      "recherche": "Recherche",
+      "envies": "Mes envies",
+      "reglages": "Réglages",
+      "autre": "Un écran de l’app"
+    },
+    "capture_heading": "Joindre une capture",
+    "capture_previous": "Écran précédent",
+    "capture_previous_a11y": "Joindre la capture de l’écran précédent",
+    "capture_gallery": "Galerie",
+    "capture_gallery_a11y": "Choisir une image dans ta galerie",
+    "capture_selected_previous": "Capture de l’écran précédent",
+    "capture_selected_gallery": "Image de ta galerie",
+    "capture_remove": "Retirer la capture",
+    "gallery_failed": "Ta galerie ne s’est pas ouverte. Réessaie.",
+    "privacy": "La version, le type d’appareil et l’écran d’où tu viens accompagnent ton retour. Une capture ne part que si tu la joins, et seule l’équipe la voit. Les contrôles ajoutent seulement leur date et les résultats de lecture, sans localisation ni clé de connexion.",
+    "capture_attached": "Ta capture est jointe.",
+    "capture_unavailable": "L’équipe ne reçoit pas encore les captures : ton retour est parti sans elle.",
+    "capture_failed": "La capture n’a pas pu partir : ton retour est parti sans elle.",
+    "app_title": "Ton app"
   }
 }

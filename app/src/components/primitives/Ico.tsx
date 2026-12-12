@@ -52,7 +52,10 @@ export type IconName =
   | "pencil"
   | "trash"
   | "lamp"
-  | "cloche";
+  | "cloche"
+  // Bêta 2, « Signaler un bug » : le signe du bug et l'image jointe (même grille de 24, trait de 1,6).
+  | "bug"
+  | "image";
 
 interface Props {
   name: IconName;
@@ -326,6 +329,23 @@ export function Ico({ name, size = 20, color, filled = false }: Props) {
     case "cloche":
       // Critère « Service ».
       return svg(<Path {...common} d="M4 17 H20 M6 17 A6 6 0 0 1 18 17 M12 11 V8.5 M10 8.5 H14" />);
+    case "bug":
+      // « Signaler un bug » : corps, tête, pattes et antennes.
+      return svg(
+        <>
+          <Rect x={7.5} y={8.5} width={9} height={12} rx={4.5} {...common} fill={fill} />
+          <Path {...common} d="M9.5 8.5 A2.5 2.5 0 0 1 14.5 8.5 M10.2 6.4 L8.6 4 M13.8 6.4 L15.4 4 M12 12 V20.5 M7.5 12 L4.5 10.5 M7.5 15.5 H4 M7.5 18.5 L4.5 20 M16.5 12 L19.5 10.5 M16.5 15.5 H20 M16.5 18.5 L19.5 20" />
+        </>,
+      );
+    case "image":
+      // Une image jointe (galerie du téléphone).
+      return svg(
+        <>
+          <Rect x={3.5} y={5} width={17} height={14} rx={2} {...common} />
+          <Circle cx={9} cy={10} r={1.6} {...common} />
+          <Path {...common} d="M4 17.5 L9.5 12.5 L13 15.5 L15.5 13.5 L20 17.5" />
+        </>,
+      );
     default:
       // Le default du kit JSX rend un cercle simple. Garde-fou si on étend
       // IconName mais oublie une case (TS attrape la plupart des oublis).
