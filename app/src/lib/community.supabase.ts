@@ -32,7 +32,7 @@ export async function listCommunityPageFromSupabase({
         ? supabase
             .from("public_reviews")
             .select(
-              `id, created_at, spawter_id, note_etoiles, note_globale, note_cuisine, note_cadre, note_service, texte_avis, photos, place_id, display_name, avatar_url, ${selectPlace}`
+              `id, created_at, spawter_id, note_etoiles, note_globale, note_cuisine, note_cadre, note_service, texte_avis, photos, tags, place_id, display_name, avatar_url, stade, ${selectPlace}`
             )
             .eq("is_seed", false)
         : supabase
@@ -57,7 +57,7 @@ export async function listCommunityPageFromSupabase({
   if (coups.length) {
     const { data, error } = await supabase
       .from("spawters_public")
-      .select("id, display_name, avatar_url")
+      .select("id, display_name, avatar_url, stade")
       .in("id", [...new Set(coups.map((row) => String(row.spawter_id)))]);
     if (error) throw error;
     for (const profile of data ?? []) profiles.set(profile.id, profile);
@@ -82,6 +82,7 @@ export async function listCommunityPageFromSupabase({
         spawter_display_name: String(author.display_name ?? "Spawter"),
         spawter_avatar_url:
           typeof author.avatar_url === "string" ? author.avatar_url : null,
+        spawter_stade: typeof author.stade === "string" ? author.stade : null,
         place_id: String(row.place_id),
         place_name: String(place.name),
         place_neighborhood: String(place.neighborhood ?? ""),
@@ -100,6 +101,9 @@ export async function listCommunityPageFromSupabase({
                 typeof row.texte_avis === "string" ? row.texte_avis : null,
               photos: Array.isArray(row.photos)
                 ? row.photos.filter((p): p is string => typeof p === "string")
+                : [],
+              tags: Array.isArray(row.tags)
+                ? row.tags.filter((tag): tag is string => typeof tag === "string" && tag.trim().length > 0)
                 : [],
             }
           : {}),

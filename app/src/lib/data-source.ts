@@ -591,6 +591,10 @@ export interface MeuteActivityItem {
   /** Renseigné pour kind="review". */
   note_etoiles?: number;
   texte_avis?: string | null;
+  /** Stade public de l'auteur (vue `public_reviews` ou `spawters_public`) ; lu par la Bande de la bêta 2. */
+  spawter_stade?: string | null;
+  /** Étiquettes de l'avis (colonne `tags`, publique) ; lues par la Bande de la bêta 2. */
+  tags?: readonly string[];
 }
 
 export async function listMeuteActivity(limit = 30): Promise<MeuteActivityItem[]> {

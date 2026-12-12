@@ -25,8 +25,16 @@ import { normalizeCrewInviteCode } from "../../src/lib/share-links";
 import { CrewBlock } from "../../src/components/crew/CrewBlock";
 import { track } from "../../src/lib/analytics";
 import { useFlag } from "../../src/store/feature-flags";
+import { BandeSocialScreen } from "../../src/components/bande/BandeSocialScreen";
+import { BETA_SOCIAL_FLAG } from "../../src/lib/bande-social";
 
+/** Bêta 2 (`beta-social`) : la Bande de la maquette validée ; drapeau éteint, celle de la 63. */
 export default function MeuteScreen() {
+  const social = useFlag(BETA_SOCIAL_FLAG);
+  return social ? <BandeSocialScreen /> : <MeuteScreen63 />;
+}
+
+function MeuteScreen63() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();

@@ -7,6 +7,7 @@ import { STADES, type Stade } from "../types/stade";
 // de casser tout le feed.
 
 import { supabase } from "./supabase";
+import { useFeatureFlagsStore } from "../store/feature-flags";
 import { getActiveCity } from "./city";
 import type { Spawter, MeuteHeritage } from "../types/spawter";
 import { parseMeuteHeritage } from "./meute-heritage";
@@ -1032,6 +1033,23 @@ export async function fetchCrewSnapshotFromSupabase(
     if (String(v.spawter_id) === self_id) mine.add(pid);
   }
 
+  // Bêta 2 (`beta-social`) : les « ça me va » des invités qui votent sur la page web, sans l'app
+  // (migration 0106). Lecture isolée : sans la migration, les compteurs restent ceux de la 63.
+  const guestVotes = new Map<string, number>();
+  if (useFeatureFlagsStore.getState().flags["beta-social"]) {
+    try {
+      const { data, error } = await supabase.rpc("crew_guest_counts", { p_session: session_id });
+      if (!error && Array.isArray(data)) {
+        for (const row of data as Array<Record<string, unknown>>) {
+          const votes = Number(row.votes);
+          if (typeof row.place_id === "string" && Number.isFinite(votes) && votes > 0) guestVotes.set(row.place_id, votes);
+        }
+      }
+    } catch {
+      // Les invités ne comptent pas encore : le vote de l'app reste entier.
+    }
+  }
+
   const proposals: import("./crew/crew-types").CrewProposal[] = [];
   for (const p of (proposalsQ.data ?? []) as unknown as Array<Record<string, unknown>>) {
     const place = p.places as { name?: string; neighborhood?: string } | null;
@@ -1043,7 +1061,7 @@ export async function fetchCrewSnapshotFromSupabase(
       proposed_by: (p.proposed_by as string | null) ?? null,
       place_name: place?.name ?? "?",
       place_neighborhood: place?.neighborhood ?? "",
-      votes: counts.get(pid) ?? 0,
+      votes: (counts.get(pid) ?? 0) + (guestVotes.get(String(p.place_id)) ?? 0),
       has_my_vote: mine.has(pid),
     });
   }
