@@ -22,6 +22,7 @@ import { useFlag } from "../../src/store/feature-flags";
 import { buildStructuredFields, toggleAmbiance } from "../../src/lib/review-structured";
 import { StructuredReview } from "../../src/components/review/StructuredReview";
 import { AmbiancePicker } from "../../src/components/review/AmbiancePicker";
+import { shouldOfferDuel } from "../../src/lib/duel-entry";
 
 const EMPTY_DRAFT: ReviewDraft = { note_cuisine: null, note_cadre: null, note_service: null, tags: [], text: "", photoUris: [] };
 const CRITERIA = ["note_cuisine", "note_cadre", "note_service"] as const;
@@ -37,6 +38,8 @@ export default function ReviewScreen() {
   // Bêta 1 : drapeaux éteints (Play Store), le formulaire reste celui de la 63.
   const structuredFlag = useFlag("beta-avis-structure");
   const ambiancesFlag = useFlag("beta-ambiances");
+  // Bêta 2 (`beta-progression`) : le duel du Palais suit l'avis publié, s'il y a un lieu du même genre.
+  const progressionFlag = useFlag("beta-progression");
   const { width: windowWidth } = useWindowDimensions();
   const spawt = useMemo(() => spawts.find(s => s.id === params.spawt_id && s.spawter_id === spawter?.id && !s.is_seed && !s.is_cancelled), [spawts, params.spawt_id, spawter?.id]);
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
@@ -119,9 +122,11 @@ export default function ReviewScreen() {
       // Un échec de nettoyage ne transforme pas un avis reçu en échec de publication.
       try { await clearReviewDraft(ownerId, spawt.id); await removeDraftPhotos(draft.photoUris); } catch { /* Best effort. */ }
       notifyReviewChanged(spawt.place_id);
+      const duel = progressionFlag && await shouldOfferDuel(ownerId, spawt.id);
+      const after = duel ? () => router.replace({ pathname: "/duel/[spawt_id]", params: { spawt_id: spawt.id } } as never) : close;
       Alert.alert(t(result.persisted === "queued" ? "review.queued_title" : "review.published_title"),
         t(result.persisted === "queued" ? "review.queued_body" : result.persisted === "local" ? "review.demo_body" : "review.published_body"),
-        [{ text: t("common.ok"), onPress: close }], { cancelable: false });
+        [{ text: t("common.ok"), onPress: after }], { cancelable: false });
     } catch (err) {
       if (__DEV__) console.warn("[review] submit failed", err);
       setError(t("review.publish_failed"));
