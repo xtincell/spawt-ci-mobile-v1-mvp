@@ -15,8 +15,9 @@ export type CountryCode = "CI" | "NG" | "SN" | "CM" | "TG" | "BJ" | "BF" | "ML" 
 
 export interface Spawter {
   id: string;
-  /** Téléphone E.164 — clé d'authentification primaire (PRD §3.1 Feature 1) */
-  phone_e164: string;
+  /** Téléphone E.164 — clé d'authentification primaire (PRD §3.1 Feature 1).
+   *  Null pour un compte ouvert par Google (bêta 2, migration 0107) ou supprimé (0029). */
+  phone_e164: string | null;
   display_name: string;
   avatar_url: string | null;
   /** Quartier de résidence déclaré (PRD §3.1 Feature 1) */

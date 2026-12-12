@@ -4,7 +4,8 @@
 import type { Spawter } from "../../types/spawter";
 import type { UserPalais } from "../../types/palais";
 
-export const SAMPLE_SPAWTER: Spawter = {
+// L'échantillon a un numéro (compte ouvert par OTP) : le type le garde, pour ses usages de test.
+export const SAMPLE_SPAWTER: Spawter & { phone_e164: string } = {
   id: "spawter_demo_001",
   phone_e164: "+22507000000",
   display_name: "Toi",

@@ -872,7 +872,9 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
     const spawter: Spawter = {
       ...(existingProfile ?? SAMPLE_SPAWTER),
       id,
-      phone_e164: draft.phone_e164,
+      // Compte Google (bêta 2) : pas de numéro vérifié, donc null plutôt qu'une chaîne vide
+      // que la contrainte E.164 refuserait. Un compte par numéro garde le sien, inchangé.
+      phone_e164: draft.phone_e164 || null,
       display_name: draft.display_name,
       neighborhood: draft.neighborhood,
       country_code: draft.country_code,
@@ -936,9 +938,11 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
         if (__DEV__) console.warn("[spawter-store] savePalais finalize failed", err);
       }
       if (isSupabaseConfigured) void syncPilot(id).catch(() => undefined);
-      if (heritage?.claimed) return;
+      // L'héritage du quiz La Meute se retrouve par le numéro : sans numéro, rien à réclamer.
+      if (heritage?.claimed || !spawter.phone_e164) return;
+      const phone = spawter.phone_e164;
       try {
-        const claim = await claimMeuteHeritage(id, spawter.phone_e164);
+        const claim = await claimMeuteHeritage(id, phone);
         const cur = get().spawter;
         if (!cur || cur.id !== id) return; // compte changé entretemps
         // Une recalibration volontaire garde ses axes et son archétype courant.

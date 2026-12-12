@@ -2211,5 +2211,18 @@
       "start": "Démarrer le trajet",
       "yango": "Y aller en Yango"
     }
+  },
+  "betaGoogle": {
+    "title": "Connecte-toi",
+    "body": "Avec ton compte Google, un geste suffit : pas de code à attendre.",
+    "phone": "Continuer avec ton numéro",
+    "phone_hint": "Ton compte SPAWT est déjà lié à ton numéro ? Continue avec lui.",
+    "busy": "Connexion à Google…",
+    "error_services": "Les services Google manquent sur ce téléphone. Continue avec ton numéro.",
+    "error_network": "Pas de réseau. Réessaie, ou continue avec ton numéro.",
+    "error_closed": "La connexion Google n’est pas encore ouverte. Continue avec ton numéro.",
+    "error_config": "Google ne répond pas comme prévu. Continue avec ton numéro.",
+    "error_unknown": "La connexion Google n’a pas abouti. Réessaie, ou continue avec ton numéro.",
+    "error_account": "Ta session Google est ouverte, mais je n’ai pas pu retrouver ton compte. Réessaie."
   }
 }

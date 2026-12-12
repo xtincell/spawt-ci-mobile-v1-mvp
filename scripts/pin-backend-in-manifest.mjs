@@ -76,4 +76,16 @@ if (url && cle) {
   console.log(`[pin-backend] profil ${profil} → aucun backend déclaré, manifeste laissé vierge.`);
 }
 
+// Connexion Google (bêta 2) : même raison, même règle. L'identifiant client web est public (il
+// part dans chaque demande de connexion). Le profil qui DÉCLARE la clé fait autorité, même vide :
+// une valeur vide veut dire « pas de Google » et l'app la lit comme telle (`lireWebClientId`), sans
+// retomber sur une variable injectée par EAS. Profil sans la clé : rien dans le manifeste.
+if (Object.hasOwn(env, "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID")) {
+  const google = String(env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "").trim();
+  app.expo.extra.googleWebClientId = google;
+  console.log(`[pin-backend] profil ${profil} → Google : ${google ? empreinte(google) : "aucun (vide)"}`);
+} else {
+  delete app.expo.extra.googleWebClientId;
+}
+
 await writeFile(APP_JSON, `${JSON.stringify(app, null, 2)}\n`);
