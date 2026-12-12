@@ -1,0 +1,42 @@
+name: Transit de l'AAB bêta 102 vers la Console Play
+# Branche jetable : récupère l'AAB de la compilation bêta, vérifie son empreinte, le découpe en
+# morceaux de 21 Mo et les pousse sur la branche orpheline transit/aab-102, que la page de la
+# Console lit depuis raw.githubusercontent.com. Les deux branches sont à supprimer après l'envoi.
+on:
+  push:
+    branches: ['transit/aab-102-recette']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  transit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: spawt-play-beta-102
+          run-id: 48919737274
+          github-token: ${{ github.token }}
+          path: aab
+      - name: Vérifier l'empreinte et découper
+        run: |
+          set -euo pipefail
+          cd aab
+          sha256sum -c spawt-1.2.0-beta.2-build102.aab.sha256
+          mkdir ../parts
+          split -b 22020096 -d -a 1 spawt-1.2.0-beta.2-build102.aab ../parts/aab.part
+          cp spawt-1.2.0-beta.2-build102.aab.sha256 ../parts/
+          stat -c %s spawt-1.2.0-beta.2-build102.aab > ../parts/taille.txt
+          ls -l ../parts
+      - name: Pousser les morceaux sur une branche orpheline
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd parts
+          git init -q -b transit/aab-102
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add .
+          git commit -q -m "AAB bêta 1.2.0-beta.2 (102) en morceaux, transit vers la Console Play"
+          git push -f "https://x-access-token:${JETON}@github.com/${GITHUB_REPOSITORY}.git" transit/aab-102
