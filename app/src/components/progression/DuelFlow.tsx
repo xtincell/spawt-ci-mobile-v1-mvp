@@ -57,12 +57,13 @@ export function DuelFlow({ spawtId }: { spawtId: string }) {
   }, [owner]);
 
   // Le plan se fait une fois, quand le top et les lieux sont lus.
+  // Rien à départager (spawt inconnu, lieux lus sans adversaire) : on rend la main tout de suite.
   useEffect(() => {
-    if (plan || !spawt || top === null) return;
+    if (plan || top === null || finished.current) return;
+    if (!spawt) { finished.current = true; leave(); return; }
     const setup = duelSetup(spawt, spawts, (id) => placeOf(id)?.cuisine ?? null, top);
     if (setup.plan) setPlan(setup.plan);
-    else if (places.length) leave();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    else if (places.length) { finished.current = true; leave(); }
   }, [spawt, spawts, top, places.length, plan]);
 
   const finish = async (done: DuelPlan) => {
