@@ -2372,7 +2372,7 @@
       "count_one": "{{count}} lieu au vote, de {{min}} à {{max}}",
       "count_other": "{{count}} lieux au vote, de {{min}} à {{max}}",
       "send": "Envoyer sur WhatsApp",
-      "message": "On mange où ? Coche les lieux qui te vont, sans installer l’app. 2 h pour voter : {{url}}"
+      "message": "Où manger ensemble ? Coche les lieux qui te vont, sans installer l’app. 2 h pour voter : {{url}}"
     },
     "commune": {
       "title": "Les voix de ta commune",
