@@ -1,0 +1,30 @@
+name: SPAWT Admin (projet Expo et clé de notifications)
+# Une fois, avec l'accord d'Alexandre (13/12/2026) : crée le projet Expo @xtincell/spawt-admin et y
+# rattache la clé FCM déjà téléversée pour SPAWT. Aucune clé créée, rien ne change pour SPAWT.
+on:
+  push:
+    branches: ['claude/admin-mobile']
+    paths: ['spawt-admin-mobile/scripts/configurer-expo.mjs', '.github/workflows/spawt-admin-expo.yml']
+permissions:
+  contents: read
+jobs:
+  configurer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: spawt-admin-mobile/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Projet Expo et clé FCM
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node spawt-admin-mobile/scripts/configurer-expo.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expo-admin
+          path: expo-admin.json
+          retention-days: 14

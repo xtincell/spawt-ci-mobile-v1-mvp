@@ -7,7 +7,7 @@ name: SPAWT Admin (APK d'essai)
 on:
   push:
     branches: ['claude/admin-mobile']
-    paths: ['spawt-admin-mobile/**', '.github/workflows/spawt-admin-mobile.yml']
+    paths: ['spawt-admin-mobile/**', '!spawt-admin-mobile/scripts/**', '!spawt-admin-mobile/**/*.md']
   workflow_dispatch:
 permissions:
   contents: read
