@@ -1,4 +1,4 @@
-import { jourLocal, quatorzeJours, sansAdnEditorial, totalAttente, valeursApprouvees } from "../src/lib/regles";
+import { jourLocal, libelleMarque, quatorzeJours, sansAdnEditorial, totalAttente, valeursApprouvees } from "../src/lib/regles";
 
 describe("règles du tableau de bord", () => {
   it("compte ce qui attend, en ignorant une file absente (null)", () => {
@@ -33,5 +33,12 @@ describe("validation d'une proposition de fiche", () => {
     expect(valeursApprouvees({ kind: "location", proposal: { lat: 5.3, lng: -3.99 } })).toEqual({ lat: 5.3, lng: -3.99 });
     expect(valeursApprouvees({ kind: "location", proposal: {} })).toBeNull();
     expect(valeursApprouvees({ kind: "location", proposal: { lat: 95, lng: 0 } })).toBeNull();
+  });
+});
+
+describe("marques de l'antifraude", () => {
+  it("traduit les codes connus et garde lisible un code inconnu", () => {
+    expect(libelleMarque("sans_geoloc")).toBe("sans position GPS");
+    expect(libelleMarque("nouveau_code")).toBe("nouveau code");
   });
 });

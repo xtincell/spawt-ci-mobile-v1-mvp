@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { FeuilleMotif, type DemandeMotif } from "../src/components/Feuille";
 import { Bouton, Carte, Chargement, Ecran, Etoiles, Message, Puces, Retour, Vide, Visage, date } from "../src/components/ui";
-import { chargerAvis, garderAvis, liensPhotos, retirerAvis, useCharge, type Avis } from "../src/lib/donnees";
+import { chargerAvis, garderAvis, libelleMarque, liensPhotos, retirerAvis, useCharge, type Avis } from "../src/lib/donnees";
 import { useMembre } from "../src/lib/session";
 import { coins, couleurs, esp, texte } from "../src/theme";
 
@@ -50,7 +50,7 @@ export default function AvisRecents() {
             <Etoiles n={a.note_etoiles} />
           </View>
           {a.texte_avis ? <Text style={texte.corps}>« {a.texte_avis} »</Text> : <Text style={[texte.petit, { color: couleurs.gris }]}>Note sans texte.</Text>}
-          {a.flag_reason ? <Text style={[texte.petitFort, { color: couleurs.rouge }]}>Marqué : {a.flag_reason}</Text> : null}
+          {a.flag_reason ? <Text style={[texte.petitFort, { color: couleurs.rouge }]}>Marqué par l'antifraude : {libelleMarque(a.flag_reason)}</Text> : null}
           {a.photos?.length ? <Photos chemins={a.photos} /> : null}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
             <Bouton partage libelle={gardes.has(a.id) ? "Gardé" : "Garder"} variante="sec" desactive={gardes.has(a.id)} onPress={() => void garder(a)} />

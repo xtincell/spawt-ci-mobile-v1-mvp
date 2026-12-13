@@ -100,7 +100,8 @@ export default function AdnEnSerie() {
                 <View accessibilityRole="radiogroup" accessibilityLabel={q.question} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                   <View style={{ position: "absolute", left: 22, right: 22, height: 1.5, backgroundColor: couleurs.filet }} />
                   {ANSWER_VALUES.map((val) => {
-                    const on = v === val;
+                    // « Je ne sais pas » (0) est l'état neutre : il ne prend jamais l'allure d'un choix.
+                    const on = v === val && val !== 0;
                     return (
                       <Pressable key={val} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={answerLabel(q, val)} onPress={() => setReponses((r) => ({ ...r, [q.axis]: val }))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
                         <View style={on
@@ -121,7 +122,7 @@ export default function AdnEnSerie() {
           })}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
             <Bouton partage libelle="Passer" variante="sec" onPress={passer} desactive={occupe || file.length < 2} style={{ flexGrow: 0, flexBasis: "33%" }} />
-            <Bouton partage libelle="Enregistrer et suivant" onPress={() => void enregistrer()} occupe={occupe} />
+            <Bouton partage libelle="Enregistrer et suivant" onPress={() => void enregistrer()} occupe={occupe} desactive={Object.values(reponses).every((v) => v === 0)} />
           </View>
         </>
       )}

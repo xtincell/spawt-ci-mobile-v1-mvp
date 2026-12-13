@@ -36,3 +36,16 @@ export function valeursApprouvees(p: { kind: "menu" | "location"; proposal: { la
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   return { lat, lng };
 }
+
+/** Les marques de l'antifraude (déclencheurs de spawt_checkin), en mots. */
+const MARQUES: Record<string, string> = {
+  sans_geoloc: "sans position GPS",
+  frequence_globale: "trop d'avis d'affilée",
+  frequence_meme_lieu: "souvent au même lieu",
+  incoherence_duree: "durée de visite incohérente",
+  pattern_repetitif: "avis répétitifs",
+  vitesse_anormale: "déplacement trop rapide",
+};
+export function libelleMarque(code: string): string {
+  return MARQUES[code] ?? code.replace(/_/g, " ");
+}

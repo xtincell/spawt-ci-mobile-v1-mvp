@@ -5,7 +5,7 @@ import { journaliser } from "./audit";
 import { AXES, jourLocal, quatorzeJours, sansAdnEditorial, valeursApprouvees } from "./regles";
 import { db } from "./supabase";
 
-export { AXES, jourLocal, quatorzeJours, sansAdnEditorial, totalAttente, valeursApprouvees } from "./regles";
+export { AXES, jourLocal, libelleMarque, quatorzeJours, sansAdnEditorial, totalAttente, valeursApprouvees } from "./regles";
 
 // ── Petit outil de chargement ────────────────────────────────────────────
 export function useCharge<T>(fn: () => Promise<T>, deps: unknown[] = []) {
@@ -130,7 +130,7 @@ export interface Avis {
 }
 export async function chargerAvis(filtre: "tous" | "photo" | "signales"): Promise<Avis[]> {
   let q: any = db.from("spawt_checkin")
-    .select("id,place_id,spawter_id,note_etoiles,texte_avis,photos,is_seed,created_at,flag_reason,places(name),spawters(display_name,is_banned,warning_count)")
+    .select("id,place_id,spawter_id,note_etoiles,texte_avis,photos,is_seed,created_at,flag_reason,places!spawt_checkin_place_id_fkey(name),spawters!spawt_checkin_spawter_id_fkey(display_name,is_banned,warning_count)")
     .not("note_etoiles", "is", null).is("deleted_at", null).eq("is_seed", false)
     .order("created_at", { ascending: false }).limit(50);
   if (filtre === "photo") q = q.not("photos", "eq", "{}");
@@ -170,7 +170,7 @@ export interface Signalement {
 }
 export async function chargerSignalements(): Promise<Signalement[]> {
   return ok(await db.from("review_reports")
-    .select("id,reason_code,commentaire,created_at,spawt_checkin_id,spawt_checkin(id,texte_avis,note_etoiles,spawter_id,places(name),spawters(display_name)),rapporteur:spawters!review_reports_reporter_spawter_id_fkey(display_name)")
+    .select("id,reason_code,commentaire,created_at,spawt_checkin_id,spawt_checkin(id,texte_avis,note_etoiles,spawter_id,places!spawt_checkin_place_id_fkey(name),spawters!spawt_checkin_spawter_id_fkey(display_name)),rapporteur:spawters!review_reports_reporter_spawter_id_fkey(display_name)")
     .eq("status", "pending").order("created_at", { ascending: false }).limit(50)) as unknown as Signalement[];
 }
 export async function traiterSignalement(s: Signalement, decision: "kept" | "removed" | "warned", membreId: string, motif: string): Promise<void> {
