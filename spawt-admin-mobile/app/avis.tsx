@@ -53,8 +53,8 @@ export default function AvisRecents() {
           {a.flag_reason ? <Text style={[texte.petitFort, { color: couleurs.rouge }]}>Marqué : {a.flag_reason}</Text> : null}
           {a.photos?.length ? <Photos chemins={a.photos} /> : null}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle={gardes.has(a.id) ? "Gardé" : "Garder"} variante="sec" desactive={gardes.has(a.id)} onPress={() => void garder(a)} />
-            <Bouton libelle="Retirer" variante="danger" onPress={() => retirer(a)} />
+            <Bouton partage libelle={gardes.has(a.id) ? "Gardé" : "Garder"} variante="sec" desactive={gardes.has(a.id)} onPress={() => void garder(a)} />
+            <Bouton partage libelle="Retirer" variante="danger" onPress={() => retirer(a)} />
           </View>
         </Carte>
       ))}

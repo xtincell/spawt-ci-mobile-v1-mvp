@@ -29,8 +29,8 @@ export default function Paiements() {
           <Text style={texte.petit}>{p.method}{p.reference ? ` · réf. ${p.reference}` : ""} · {date(p.created_at)}</Text>
           {p.note ? <Text style={texte.corps}>« {p.note} »</Text> : null}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle="Refuser" variante="sec" onPress={() => decider(p, false)} />
-            <Bouton libelle="Valider" onPress={() => decider(p, true)} />
+            <Bouton partage libelle="Refuser" variante="sec" onPress={() => decider(p, false)} />
+            <Bouton partage libelle="Valider" onPress={() => decider(p, true)} />
           </View>
         </Carte>
       ))}

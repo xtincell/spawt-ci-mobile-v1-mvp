@@ -31,8 +31,8 @@ export default function Revendications() {
           <Text style={texte.petit}>{r.contact_name}{r.role ? ` · ${r.role}` : ""}{r.contact_phone ? ` · ${r.contact_phone}` : ""} · {date(r.created_at)}</Text>
           {r.message ? <Text style={texte.corps}>« {r.message} »</Text> : null}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle="Refuser" variante="sec" onPress={() => decider(r, "rejected")} />
-            <Bouton libelle="Accepter" onPress={() => decider(r, "approved")} />
+            <Bouton partage libelle="Refuser" variante="sec" onPress={() => decider(r, "rejected")} />
+            <Bouton partage libelle="Accepter" onPress={() => decider(r, "approved")} />
           </View>
         </Carte>
       ))}

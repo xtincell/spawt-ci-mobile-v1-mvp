@@ -5,7 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import Constants from "expo-constants";
 
-type Extra = { supabaseUrl?: string; supabaseAnonKey?: string; googleWebClientId?: string; eas?: { projectId?: string } };
+type Extra = { supabaseUrl?: string; supabaseAnonKey?: string; googleWebClientId?: string; googleAndroidPret?: boolean; eas?: { projectId?: string } };
 export const extra = (Constants.expoConfig?.extra ?? {}) as Extra;
 
 export const SUPABASE_URL = extra.supabaseUrl ?? "";

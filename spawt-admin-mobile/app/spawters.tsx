@@ -39,10 +39,10 @@ export default function Spawters() {
           {s.warning_count > 0 ? <Text style={texte.petitFort}>{s.warning_count} avertissement{s.warning_count > 1 ? "s" : ""}</Text> : null}
           {s.deletion_requested_at ? <Text style={[texte.petitFort, { color: couleurs.rouge }]}>Suppression du compte demandée le {date(s.deletion_requested_at)}</Text> : null}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            {s.is_banned ? <Bouton libelle="Réintégrer" variante="sec" onPress={() => moderer(s, "unban")} /> : (
+            {s.is_banned ? <Bouton partage libelle="Réintégrer" variante="sec" onPress={() => moderer(s, "unban")} /> : (
               <>
-                <Bouton libelle="Avertir" variante="sec" onPress={() => moderer(s, "warning")} />
-                <Bouton libelle="Bannir" variante="danger" onPress={() => moderer(s, "ban")} />
+                <Bouton partage libelle="Avertir" variante="sec" onPress={() => moderer(s, "warning")} />
+                <Bouton partage libelle="Bannir" variante="danger" onPress={() => moderer(s, "ban")} />
               </>
             )}
           </View>

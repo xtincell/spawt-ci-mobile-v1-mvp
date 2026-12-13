@@ -27,8 +27,8 @@ export default function LieuxProposes() {
           <Text style={texte.petit}>{[l.neighborhood, l.commune].filter(Boolean).join(", ") || "Quartier non précisé"} · {l.spawters?.display_name ?? "Spawter"} · {date(l.created_at)}</Text>
           {l.description ? <Text style={texte.corps}>« {l.description} »</Text> : null}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle="Refuser" variante="sec" onPress={() => refuser(l)} />
-            <Bouton libelle="Créer sur le web" onPress={() => void Linking.openURL("https://admin.spawt.online/suggestions")} />
+            <Bouton partage libelle="Refuser" variante="sec" onPress={() => refuser(l)} />
+            <Bouton partage libelle="Créer sur le web" onPress={() => void Linking.openURL("https://admin.spawt.online/suggestions")} />
           </View>
         </Carte>
       ))}

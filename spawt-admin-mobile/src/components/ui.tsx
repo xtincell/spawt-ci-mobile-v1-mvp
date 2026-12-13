@@ -62,7 +62,7 @@ export function Retour({ titre, droite, fermer }: { titre: string; droite?: Reac
 }
 
 type Variante = "pri" | "sec" | "danger";
-export function Bouton({ libelle, onPress, variante = "pri", desactive, occupe, ico, style }: { libelle: string; onPress: () => void; variante?: Variante; desactive?: boolean; occupe?: boolean; ico?: NomIco; style?: ViewStyle }) {
+export function Bouton({ libelle, onPress, variante = "pri", desactive, occupe, ico, style, partage }: { libelle: string; onPress: () => void; variante?: Variante; desactive?: boolean; occupe?: boolean; ico?: NomIco; style?: ViewStyle; partage?: boolean }) {
   const fond = variante === "pri" ? couleurs.vertProfond : couleurs.blanc;
   const encre = variante === "pri" ? couleurs.blancCasse : variante === "danger" ? couleurs.rouge : couleurs.noir;
   const bord = variante === "danger" ? couleurs.rouge : variante === "sec" ? couleurs.ligneForte : "transparent";
@@ -72,7 +72,7 @@ export function Bouton({ libelle, onPress, variante = "pri", desactive, occupe, 
       accessibilityState={{ disabled: !!desactive || !!occupe, busy: !!occupe }}
       disabled={desactive || occupe}
       onPress={onPress}
-      style={({ pressed }) => [st.bouton, { backgroundColor: fond, borderColor: bord, opacity: desactive ? 0.4 : pressed ? 0.8 : 1 }, style]}
+      style={({ pressed }) => [st.bouton, partage && { flexGrow: 1, flexBasis: 0 }, { backgroundColor: fond, borderColor: bord, opacity: desactive ? 0.4 : pressed ? 0.8 : 1 }, style]}
     >
       {occupe ? <ActivityIndicator color={encre} /> : ico ? <Ico nom={ico} taille={20} couleur={encre} /> : null}
       <Text style={[texte.bouton, { color: encre }]}>{libelle}</Text>
@@ -195,7 +195,7 @@ export const st = StyleSheet.create({
   avatar: { width: cible, height: cible, borderRadius: coins.plein, backgroundColor: couleurs.vertProfond, alignItems: "center", justifyContent: "center" },
   avatarTxt: { fontFamily: polices.titre, fontSize: 16, color: couleurs.blancCasse },
   retour: { flexDirection: "row", alignItems: "center", gap: esp.x2, minHeight: 56, paddingTop: esp.x2 },
-  bouton: { minHeight: 48, borderRadius: coins.plein, borderWidth: 1.5, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: esp.x2, paddingHorizontal: esp.x6, flexGrow: 1 },
+  bouton: { minHeight: 48, borderRadius: coins.plein, borderWidth: 1.5, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: esp.x2, paddingHorizontal: esp.x6 },
   ligne: { flexDirection: "row", alignItems: "center", gap: esp.x3, minHeight: 64, paddingVertical: esp.x2 },
   ligneFilet: { borderBottomWidth: 1, borderBottomColor: couleurs.filet },
   pastilleIco: { width: 40, height: 40, borderRadius: coins.plein, backgroundColor: couleurs.creme, alignItems: "center", justifyContent: "center" },

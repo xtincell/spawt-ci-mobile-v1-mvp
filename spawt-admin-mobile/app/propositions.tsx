@@ -39,8 +39,8 @@ export default function Propositions() {
           {p.kind === "location" ? <Text style={texte.corps}>{valeursApprouvees(p) ? `Position proposée : ${Number(p.proposal.lat).toFixed(5)}, ${Number(p.proposal.lng).toFixed(5)}` : "Coordonnées absentes : à traiter sur l'admin web."}</Text> : null}
           {p.proposal.photo_paths?.length ? <Photos chemins={p.proposal.photo_paths} /> : null}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle="Ne pas retenir" variante="sec" onPress={() => decider(p, "rejected")} />
-            <Bouton libelle="Valider" desactive={valeursApprouvees(p) === null} onPress={() => decider(p, "approved")} />
+            <Bouton partage libelle="Ne pas retenir" variante="sec" onPress={() => decider(p, "rejected")} />
+            <Bouton partage libelle="Valider" desactive={valeursApprouvees(p) === null} onPress={() => decider(p, "approved")} />
           </View>
         </Carte>
       ))}

@@ -52,8 +52,8 @@ export default function Retours() {
           {r.staff_reply ? <Text style={[texte.petit, { color: couleurs.vertProfond }]}>Ta réponse : {r.staff_reply}</Text> : null}
           {r.status !== "resolved" ? (
             <View style={{ flexDirection: "row", gap: esp.x2 }}>
-              <Bouton libelle="Répondre" variante="sec" onPress={() => repondre(r)} />
-              <Bouton libelle="Résolu" onPress={() => void resoudre(r)} />
+              <Bouton partage libelle="Répondre" variante="sec" onPress={() => repondre(r)} />
+              <Bouton partage libelle="Résolu" onPress={() => void resoudre(r)} />
             </View>
           ) : null}
         </Carte>

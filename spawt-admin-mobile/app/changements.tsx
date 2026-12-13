@@ -32,8 +32,8 @@ export default function Changements() {
           <Text style={texte.petit}>{c.places?.neighborhood ? `${c.places.neighborhood} · ` : ""}signalé par {c.spawters?.display_name ?? "un Spawter"} · {date(c.created_at)}</Text>
           <Text onPress={() => router.push(`/lieu/${c.place_id}` as never)} accessibilityRole="link" style={[texte.petitFort, { color: couleurs.vertProfond, minHeight: 24 }]}>Voir la fiche</Text>
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle="Rejeter" variante="sec" onPress={() => decider(c, "rejected")} />
-            <Bouton libelle="Confirmer" onPress={() => decider(c, "confirmed")} />
+            <Bouton partage libelle="Rejeter" variante="sec" onPress={() => decider(c, "rejected")} />
+            <Bouton partage libelle="Confirmer" onPress={() => decider(c, "confirmed")} />
           </View>
         </Carte>
       ))}

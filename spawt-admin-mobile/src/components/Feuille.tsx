@@ -44,8 +44,8 @@ export function FeuilleMotif({ demande, fermer }: { demande: DemandeMotif | null
           <Saisie label={demande.titre} valeur={motif} onChange={setMotif} placeholder={min ? `Au moins ${min} caractères` : "Facultatif"} multiligne />
           {erreur ? <Message erreur texte={erreur} /> : null}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle="Annuler" variante="sec" onPress={fermer} />
-            <Bouton libelle={demande.libelle} variante={demande.danger ? "danger" : "pri"} onPress={valider} occupe={occupe} desactive={motif.trim().length < min} />
+            <Bouton partage libelle="Annuler" variante="sec" onPress={fermer} />
+            <Bouton partage libelle={demande.libelle} variante={demande.danger ? "danger" : "pri"} onPress={valider} occupe={occupe} desactive={motif.trim().length < min} />
           </View>
         </View>
       </KeyboardAvoidingView>

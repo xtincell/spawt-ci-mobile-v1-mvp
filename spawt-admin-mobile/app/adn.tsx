@@ -120,8 +120,8 @@ export default function AdnEnSerie() {
             );
           })}
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle="Passer" variante="sec" onPress={passer} desactive={occupe || file.length < 2} style={{ flexGrow: 0, flexBasis: "33%" }} />
-            <Bouton libelle="Enregistrer et suivant" onPress={() => void enregistrer()} occupe={occupe} />
+            <Bouton partage libelle="Passer" variante="sec" onPress={passer} desactive={occupe || file.length < 2} style={{ flexGrow: 0, flexBasis: "33%" }} />
+            <Bouton partage libelle="Enregistrer et suivant" onPress={() => void enregistrer()} occupe={occupe} />
           </View>
         </>
       )}

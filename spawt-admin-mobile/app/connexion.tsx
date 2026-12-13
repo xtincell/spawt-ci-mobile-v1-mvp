@@ -6,14 +6,16 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-na
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bouton, Message, Saisie } from "../src/components/ui";
 import { useSession } from "../src/lib/session";
-import { configure } from "../src/lib/supabase";
+import { configure, extra } from "../src/lib/supabase";
 import { coins, couleurs, esp, polices, texte } from "../src/theme";
 
 export default function Connexion() {
   const { s, connexionEmail, connexionGoogle } = useSession();
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
-  const [formulaire, setFormulaire] = useState(false);
+  // Google n'apparaît que lorsqu'il est ouvert pour cette app (clé de signature déclarée chez Google).
+  const googlePret = extra.googleAndroidPret === true;
+  const [formulaire, setFormulaire] = useState(!googlePret);
   const [occupe, setOccupe] = useState<"google" | "email" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const affiche = message ?? (s.etat === "sortie" ? s.message ?? null : null);
@@ -34,12 +36,12 @@ export default function Connexion() {
           <Text style={[texte.corps, { textAlign: "center" }]}>Réservé à l'équipe. Le serveur vérifie ton rôle à chaque action.</Text>
           {!configure ? <Message erreur texte="Adresse du serveur absente de cette version de l'app." /> : null}
           {affiche ? <Message erreur texte={affiche} /> : null}
-          <Bouton libelle="Continuer avec Google" onPress={google} occupe={occupe === "google"} desactive={!configure || occupe === "email"} />
+          {googlePret ? <Bouton libelle="Continuer avec Google" onPress={google} occupe={occupe === "google"} desactive={!configure || occupe === "email"} /> : null}
           {formulaire ? (
             <View style={{ gap: esp.x3 }}>
               <Saisie label="E-mail" valeur={email} onChange={setEmail} placeholder="E-mail" clavier="email-address" />
               <Saisie label="Mot de passe" valeur={mdp} onChange={setMdp} placeholder="Mot de passe" secret />
-              <Bouton libelle="Se connecter" variante="sec" onPress={parEmail} occupe={occupe === "email"} desactive={!email.includes("@") || mdp.length < 6 || occupe === "google"} />
+              <Bouton libelle="Se connecter" variante={googlePret ? "sec" : "pri"} onPress={parEmail} occupe={occupe === "email"} desactive={!email.includes("@") || mdp.length < 6 || occupe === "google"} />
             </View>
           ) : (
             <Bouton libelle="E-mail et mot de passe" variante="sec" onPress={() => setFormulaire(true)} desactive={!configure} />

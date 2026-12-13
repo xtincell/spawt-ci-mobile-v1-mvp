@@ -42,8 +42,8 @@ export default function Signalements() {
             <Text style={texte.corps}>{s.spawt_checkin?.texte_avis ? `« ${s.spawt_checkin.texte_avis} »` : "Note sans texte."}</Text>
           </View>
           <View style={{ flexDirection: "row", gap: esp.x2 }}>
-            <Bouton libelle="Garder" variante="sec" onPress={() => decider(s, "kept")} />
-            <Bouton libelle="Retirer" variante="danger" onPress={() => decider(s, "removed")} />
+            <Bouton partage libelle="Garder" variante="sec" onPress={() => decider(s, "kept")} />
+            <Bouton partage libelle="Retirer" variante="danger" onPress={() => decider(s, "removed")} />
           </View>
           <Bouton libelle="Avertir l'auteur" variante="sec" onPress={() => decider(s, "warned")} />
         </Carte>
