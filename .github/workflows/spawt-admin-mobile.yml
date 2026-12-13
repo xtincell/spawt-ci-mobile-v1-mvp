@@ -7,7 +7,7 @@ name: SPAWT Admin (APK d'essai)
 on:
   push:
     branches: ['claude/admin-mobile']
-    paths: ['spawt-admin-mobile/**', '!spawt-admin-mobile/scripts/**', '!spawt-admin-mobile/**/*.md']
+    paths: ['spawt-admin-mobile/**', '!spawt-admin-mobile/scripts/**', '!spawt-admin-mobile/**/*.md', '.github/workflows/spawt-admin-mobile.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -82,13 +82,21 @@ jobs:
           cp package-lock.json ../package-lock.genere.json
       - uses: actions/upload-artifact@v4
         with:
-          name: spawt-admin-apk
+          name: spawt-admin-release
           if-no-files-found: error
           path: |
-            spawt-admin-*.apk
-            spawt-admin-*.apk.sha256
-            badging-*.txt
-            permissions-*.txt
-            certificat-*.txt
+            spawt-admin-release.apk
+            spawt-admin-release.apk.sha256
+            badging-release.txt
+            permissions-release.txt
+            certificat-release.txt
             package-lock.genere.json
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spawt-admin-debug
+          if-no-files-found: error
+          path: |
+            spawt-admin-debug.apk
+            spawt-admin-debug.apk.sha256
           retention-days: 14
