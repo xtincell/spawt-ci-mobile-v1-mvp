@@ -14,6 +14,11 @@ export default function OnboardingLayout() {
       <Stack.Screen name="profile" />
       <Stack.Screen name="calibration" />
       <Stack.Screen name="palais-reveal" />
+      {/* Onboarding v2 (drapeau onboarding-v2) */}
+      <Stack.Screen name="accords" />
+      <Stack.Screen name="numero" />
+      <Stack.Screen name="carte" />
+      <Stack.Screen name="palais" />
     </Stack>
   );
 }
