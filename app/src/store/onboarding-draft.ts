@@ -7,6 +7,7 @@ import type { PalaisAxis } from "../types/palais";
 
 const initial: OnboardingDraft = {
   phone_e164: "",
+  phone_a_verifier: "",
   display_name: "",
   email: null,
   neighborhood: "",

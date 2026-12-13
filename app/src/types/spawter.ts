@@ -79,6 +79,8 @@ export interface MeuteHeritage {
 /** Données récoltées à l'onboarding (PRD §3.1 Feature 2 + amendements 4.5) */
 export interface OnboardingDraft {
   phone_e164: string;
+  /** Onboarding v2 : numéro donné après Google, « à vérifier » (0109), jamais utilisé pour se connecter. */
+  phone_a_verifier?: string;
   display_name: string;
   /** Email retourné par Apple Sign-In à la 1re auth (P-04, jamais re-renvoyé
    *  par Apple après). Persiste dans le draft pour account recovery. */

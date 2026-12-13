@@ -109,7 +109,7 @@ function detailDe(erreur: unknown): string {
 }
 
 /** Ouvre le sélecteur de compte Google et rend son jeton d'identité, ou ce qui l'en a empêché. */
-async function obtenirJetonGoogle(webClientId: string): Promise<{ kind: "jeton"; idToken: string } | Exclude<IssueGoogle, { kind: "connecte" }>> {
+export async function obtenirJetonGoogle(webClientId: string): Promise<{ kind: "jeton"; idToken: string } | Exclude<IssueGoogle, { kind: "connecte" }>> {
   const module = chargerModule();
   if (!module) return { kind: "erreur", raison: "config", detail: "MODULE_ABSENT" };
   const { GoogleSignin, statusCodes } = module;
