@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { Ico } from "../src/components/Ico";
-import { Bouton, Ecran, Interrupteur, Message, Retour, st } from "../src/components/ui";
-import { TYPES_NOTIF, ecrireCoupes, enregistrer, lireCoupes, notificationEssai, useEtatPush, type EtatPush } from "../src/lib/push";
+import { Bouton, Ecran, Interrupteur, Message, Retour, date, st } from "../src/components/ui";
+import { TYPES_NOTIF, dernieresAlertes, ecrireCoupes, enregistrer, lireCoupes, notificationEssai, useEtatPush, type Alerte, type EtatPush } from "../src/lib/push";
 import { useMembre } from "../src/lib/session";
 import { couleurs, esp, texte } from "../src/theme";
 
@@ -22,7 +22,8 @@ export default function Notifications() {
   const [coupes, setCoupes] = useState<string[] | null | undefined>(undefined);
   const [info, setInfo] = useState<{ t: string; e?: boolean } | null>(null);
   const [occupe, setOccupe] = useState(false);
-  useEffect(() => { void lireCoupes(moi.id).then(setCoupes); }, [moi.id]);
+  const [alertes, setAlertes] = useState<Alerte[] | null>(null);
+  useEffect(() => { void lireCoupes(moi.id).then(setCoupes); void dernieresAlertes().then(setAlertes); }, [moi.id]);
 
   const basculer = async (code: string, actif: boolean) => {
     if (!coupes) return;
@@ -35,6 +36,7 @@ export default function Notifications() {
     const m = await notificationEssai();
     setOccupe(false);
     setInfo(m ? { t: m, e: true } : { t: "Notification d'essai envoyée à tes téléphones." });
+    void dernieresAlertes().then(setAlertes);
   };
 
   return (
@@ -57,6 +59,19 @@ export default function Notifications() {
       <View style={{ gap: esp.x2 }}>
         <Bouton libelle="M'envoyer une notification d'essai" variante="sec" ico="bell" onPress={() => void essai()} occupe={occupe} />
       </View>
+      {alertes && alertes.length ? (
+        <View style={{ gap: esp.x2 }}>
+          <Text style={texte.rubrique}>Dernières alertes</Text>
+          {alertes.map((a) => (
+            <View key={a.id} style={[st.ligne, st.ligneFilet]}>
+              <View style={{ flex: 1 }}>
+                <Text style={texte.corpsFort}>{a.title}</Text>
+                <Text style={texte.petit}>{a.body ? `${a.body} · ` : ""}{date(a.created_at)} · {a.error ? "non partie" : a.tokens ? `${a.tokens} téléphone${a.tokens > 1 ? "s" : ""}` : "aucun téléphone"}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </Ecran>
   );
 }

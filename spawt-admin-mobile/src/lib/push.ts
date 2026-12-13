@@ -51,11 +51,10 @@ export async function enregistrer(membreId: string): Promise<EtatPush> {
     } catch {
       return fin({ etat: "firebase" });
     }
-    const r = await db.from("staff_push_tokens").upsert(
-      { staff_id: membreId, token: jeton, platform: Platform.OS === "ios" ? "ios" : "android", device_label: "SPAWT Admin" },
-      { onConflict: "token" },
-    );
-    if (r.error) return fin(/does not exist|schema cache|PGRST205|42P01/.test(`${r.error.code} ${r.error.message}`) ? { etat: "serveur" } : { etat: "erreur", detail: r.error.message });
+    // claim_staff_push_token rattache le jeton au membre connecté, même si le téléphone a changé de main.
+    void membreId;
+    const r = await db.rpc("claim_staff_push_token", { p_token: jeton, p_platform: Platform.OS === "ios" ? "ios" : "android", p_label: "SPAWT Admin" });
+    if (r.error) return fin(/does not exist|schema cache|PGRST202|42883/.test(`${r.error.code} ${r.error.message}`) ? { etat: "serveur" } : { etat: "erreur", detail: r.error.message });
     return fin({ etat: "pret" });
   } catch (e) {
     return fin({ etat: "erreur", detail: e instanceof Error ? e.message : String(e) });
@@ -106,4 +105,11 @@ export async function notificationEssai(): Promise<string | null> {
   const r = await db.rpc("staff_notify_test");
   if (r.error) return /does not exist|schema cache|PGRST202/.test(`${r.error.code} ${r.error.message}`) ? "La notification d'essai attend la migration 0108." : "L'essai n'est pas parti.";
   return null;
+}
+
+// ── Journal des envois (staff_notifications, migration 0108) ─────────────
+export interface Alerte { id: string; kind: string; title: string; body: string; tokens: number; error: string | null; created_at: string }
+export async function dernieresAlertes(): Promise<Alerte[] | null> {
+  const r = await db.from("staff_notifications").select("id,kind,title,body,tokens,error,created_at").order("created_at", { ascending: false }).limit(10);
+  return r.error ? null : (r.data as Alerte[]);
 }
