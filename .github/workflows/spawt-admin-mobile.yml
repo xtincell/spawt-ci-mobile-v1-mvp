@@ -2,8 +2,8 @@ name: SPAWT Admin (APK d'essai)
 # L'app d'administration de l'équipe : paquet com.upgraders.spawt.admin, à côté de SPAWT sans la toucher.
 # Compilation Gradle seule, sans EAS ni Play : les APK restent des artefacts du run, rien n'est publié.
 #  - debug : JavaScript servi par Metro depuis le poste de travail (émulateur x86_64) ;
-#  - release : JavaScript embarqué, téléphones ARM 64 bits et émulateur, signé avec la clé de debug du gabarit
-#    (clé d'essai : une clé à nous remplacera celle-ci avant toute diffusion à l'équipe).
+#  - release : JavaScript embarqué, téléphones ARM 64 bits et émulateur, signé avec la clé propre à SPAWT Admin
+#    (secrets SPAWT_ADMIN_KEYSTORE_B64 / _PASSWORD ; SHA-1 1E:E1:F5:50…, déclarée dans Firebase pour Google).
 on:
   push:
     branches: ['claude/admin-mobile']
@@ -63,12 +63,26 @@ jobs:
       - name: Compiler l'APK complet (JavaScript embarqué, téléphones et émulateur)
         working-directory: spawt-admin-mobile/android
         run: ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+      - name: Signer l'APK complet avec la clé de SPAWT Admin
+        env:
+          KS_B64: ${{ secrets.SPAWT_ADMIN_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.SPAWT_ADMIN_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KS_B64" && test -n "$KS_PASS"
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/spawt-admin.keystore"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/spawt-admin.keystore" --ks-key-alias spawt-admin \
+            --ks-pass env:KS_PASS --key-pass env:KS_PASS --v4-signing-enabled false \
+            --out android/app/build/outputs/apk/release/app-release-signee.apk android/app/build/outputs/apk/release/app-release.apk
+          rm -f "$RUNNER_TEMP/spawt-admin.keystore"
       - name: Vérifier les APK
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/36.0.0"
           cp android/app/build/outputs/apk/debug/app-debug.apk ../spawt-admin-debug.apk
-          cp android/app/build/outputs/apk/release/app-release.apk ../spawt-admin-release.apk
+          cp android/app/build/outputs/apk/release/app-release-signee.apk ../spawt-admin-release.apk
+          # L'APK complet doit porter la clé propre à SPAWT Admin (celle déclarée chez Google), jamais la clé debug.
+          "$tools/apksigner" verify --print-certs ../spawt-admin-release.apk | grep -Fq "SHA-1 digest: 1ee1f55040a4bbff79888d25914146ca72ff6d84"
           for v in debug release; do
             apk="../spawt-admin-$v.apk"
             "$tools/aapt" dump badging "$apk" > "../badging-$v.txt"

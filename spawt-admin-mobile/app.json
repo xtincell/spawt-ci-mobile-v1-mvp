@@ -3,7 +3,7 @@
     "name": "SPAWT Admin",
     "slug": "spawt-admin",
     "owner": "xtincell",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "scheme": "spawt-admin",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,7 +11,7 @@
     "newArchEnabled": true,
     "android": {
       "package": "com.upgraders.spawt.admin",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1F4D39"
@@ -68,7 +68,7 @@
       "eas": {
         "projectId": "103e51b3-0275-4b10-8a3e-1f5e0d65f0c4"
       },
-      "googleAndroidPret": false
+      "googleAndroidPret": true
     }
   }
 }
