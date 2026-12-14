@@ -9,8 +9,8 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { palette } from "../../theme/tokens";
 import { Ico, type IconName } from "../primitives/Ico";
 
-/** En-tête : retour, compteur « 2 sur 4 », barre d'avancée. */
-export function EnteteV2({ compteur, avancee, retour = true }: { compteur: string; avancee: number; retour?: boolean }) {
+/** En-tête : retour, compteur « 2 sur 4 » (ou nom de l'écran parent), barre d'avancée si `avancee` est donnée. */
+export function EnteteV2({ compteur, avancee, retour = true }: { compteur: string; avancee?: number; retour?: boolean }) {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
@@ -24,9 +24,11 @@ export function EnteteV2({ compteur, avancee, retour = true }: { compteur: strin
         ) : <View />}
         <Text style={{ ...theme.typography.preset.small, fontFamily: "Gotham-Medium", color: theme.colors.text.secondary }}>{compteur}</Text>
       </View>
-      <View style={{ height: 4, borderRadius: theme.radius.full, backgroundColor: theme.colors.border.hairline, overflow: "hidden" }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(avancee * 100) }}>
-        <View style={{ height: 4, width: `${Math.round(avancee * 100)}%`, backgroundColor: theme.colors.brand.accent, borderRadius: theme.radius.full }} />
-      </View>
+      {avancee === undefined ? null : (
+        <View style={{ height: 4, borderRadius: theme.radius.full, backgroundColor: theme.colors.border.hairline, overflow: "hidden" }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(avancee * 100) }}>
+          <View style={{ height: 4, width: `${Math.round(avancee * 100)}%`, backgroundColor: theme.colors.brand.accent, borderRadius: theme.radius.full }} />
+        </View>
+      )}
     </View>
   );
 }

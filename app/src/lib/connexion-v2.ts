@@ -7,17 +7,51 @@
 //   « Continuer avec Google » ouvre ce même compte.
 import { supabase } from "./supabase";
 import { googleWebClientId, obtenirJetonGoogle } from "./google-auth";
+import { backendAnonKey, backendUrl } from "./backend-identity";
 
-/** Écrit (ou remplace) le numéro à vérifier du compte connecté. Ne lève jamais. */
-export async function enregistrerNumeroAVerifier(phone_e164: string): Promise<boolean> {
+export { enregistrerNumeroAVerifier } from "./numero-a-verifier";
+
+/** Ce qu'a donné la demande de code SMS. */
+export type EnvoiCode =
+  | { kind: "envoye"; mock: boolean }
+  | { kind: "limite" }
+  | { kind: "reseau" }
+  | { kind: "serveur" };
+
+const ENVOI_TIMEOUT_MS = 30_000;
+
+/**
+ * Demande un code par SMS (`otp-send`), comme l'écran du numéro de la 63. `mock` dit que le serveur
+ * n'a rien envoyé (Termii pas branché : `request_id` préfixé « mock- »), pour que l'écran le dise.
+ */
+export async function envoyerCode(phone_e164: string, signal?: AbortSignal): Promise<EnvoiCode> {
+  const abort = new AbortController();
+  const relais = () => abort.abort();
+  signal?.addEventListener("abort", relais);
+  const minuterie = setTimeout(() => abort.abort(), ENVOI_TIMEOUT_MS);
   try {
-    const { data } = await supabase.auth.getUser();
-    const id = data.user?.id;
-    if (!id) return false;
-    const { error } = await supabase.from("pending_phone_numbers").upsert({ spawter_id: id, phone_e164 }, { onConflict: "spawter_id" });
-    return !error;
+    const cle = backendAnonKey.valeur;
+    const resp = await fetch(`${backendUrl.valeur}/functions/v1/otp-send`, {
+      method: "POST",
+      headers: { "content-type": "application/json", apikey: cle, authorization: `Bearer ${cle}` },
+      body: JSON.stringify({ phone_e164 }),
+      signal: abort.signal,
+    });
+    if (resp.status === 429) return { kind: "limite" };
+    if (!resp.ok) return { kind: resp.status >= 500 ? "serveur" : "reseau" };
+    let mock = false;
+    try {
+      const corps = (await resp.json()) as { request_id?: string };
+      mock = String(corps?.request_id ?? "").startsWith("mock-");
+    } catch {
+      mock = false;
+    }
+    return { kind: "envoye", mock };
   } catch {
-    return false;
+    return { kind: "reseau" };
+  } finally {
+    clearTimeout(minuterie);
+    signal?.removeEventListener("abort", relais);
   }
 }
 

@@ -85,6 +85,7 @@ import { supabase, getAuthenticatedSpawter } from "../lib/supabase";
 import { canResumeMissingPalais, readAuthenticatedAccount, requireAccountSession } from "../lib/account-recovery";
 import { readAccountHistory } from "../lib/account-history";
 import { canPublishCachedAccount } from "../lib/cached-session";
+import { enregistrerNumeroAVerifier } from "../lib/numero-a-verifier";
 import { useFeatureFlagsStore } from "./feature-flags";
 import { computeConfidence, dominantAxes } from "../lib/palais-engine";
 import { getStade, maxStade } from "../types/stade";
@@ -965,6 +966,11 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
         if (__DEV__) console.warn("[spawter-store] savePalais finalize failed", err);
       }
       if (isSupabaseConfigured) void syncPilot(id).catch(() => undefined);
+      // Onboarding v2 : le numéro « à vérifier » a été écrit sur son écran ; s'il a manqué le réseau,
+      // il est réécrit ici (même ligne, idempotent). Il ne remplace jamais un numéro vérifié.
+      if (isSupabaseConfigured && draft.phone_a_verifier && !spawter.phone_e164) {
+        void enregistrerNumeroAVerifier(draft.phone_a_verifier);
+      }
       // L'héritage du quiz La Meute se retrouve par le numéro : sans numéro, rien à réclamer.
       if (heritage?.claimed || !spawter.phone_e164) return;
       const phone = spawter.phone_e164;

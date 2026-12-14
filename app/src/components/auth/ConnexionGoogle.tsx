@@ -44,9 +44,10 @@ export type ConnexionGoogle = {
 /**
  * Le parcours après le toucher : choix du compte, session, puis la suite exacte de l'OTP
  * (`recoverAuthenticatedAccount`) : compte retrouvé → l'app ; compte neuf ou incomplet → le profil.
+ * Onboarding v2 (`v2`) : compte neuf → les deux accords ; profil sans Palais → la carte de Spawter.
  * Annuler ne fait rien. Chaque erreur dit quoi faire, et propose le numéro.
  */
-export function useConnexionGoogle(): ConnexionGoogle {
+export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): ConnexionGoogle {
   const { t } = useTranslation();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -113,6 +114,10 @@ export function useConnexionGoogle(): ConnexionGoogle {
         return;
       }
       if (!encoreLa()) return;
+      if (v2) {
+        router.push(compte === "resume" ? "/(onboarding)/carte" : "/(onboarding)/accords");
+        return;
+      }
       router.push("/(onboarding)/profile");
     } catch (failure) {
       if (!encoreLa()) return;
@@ -124,7 +129,7 @@ export function useConnexionGoogle(): ConnexionGoogle {
       enCoursRef.current = false;
       if (mountedRef.current) setBusy(false);
     }
-  }, [router, t]);
+  }, [router, t, v2]);
 
   return { busy, erreur, detail, lancer, effacer };
 }

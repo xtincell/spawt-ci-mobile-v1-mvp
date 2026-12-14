@@ -19,6 +19,7 @@ export default function OnboardingLayout() {
       <Stack.Screen name="numero" />
       <Stack.Screen name="carte" />
       <Stack.Screen name="palais" />
+      <Stack.Screen name="anciens" />
     </Stack>
   );
 }

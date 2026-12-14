@@ -29,7 +29,11 @@ export default function CarteScreen() {
   const draft = useOnboardingDraft((s) => s.draft);
   const setField = useOnboardingDraft((s) => s.setField);
   const [i, setI] = useState(0);
-  const [dateTexte, setDateTexte] = useState("");
+  // Un profil repris (compte sans Palais) garde sa date : « 1995-04-12 » se relit « 12/04/1995 ».
+  const [dateTexte, setDateTexte] = useState(() => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(draft.date_of_birth ?? "");
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+  });
   const [deGoogle, setDeGoogle] = useState(false);
   const etape = ETAPES_CARTE[i] ?? "prenom";
 

@@ -39,6 +39,8 @@ export default function SettingsScreen() {
   const suggestionsEnabled = useFlag("suggestions-lieux");
   // Résa 1-tap — entrée « Mes réservations » (flag OFF par défaut → absente).
   const resaEnabled = useFlag("reservation-1tap");
+  // Onboarding v2 — Connexion : numéro et compte Google (ajouter Google pour entrer sans code).
+  const connexionV2 = useFlag("onboarding-v2");
 
   useEffect(() => {
     void isGuetOptedOut().then(setGuetOff);
@@ -191,6 +193,9 @@ export default function SettingsScreen() {
               {spawter.display_name}
             </Text>
           </Row>
+        ) : null}
+        {connexionV2 ? (
+          <LinkRow theme={theme} label={t("onboardingV2.connexion_titre")} onPress={() => router.push("/connexion" as never)} />
         ) : null}
         <LinkRow theme={theme} label={t("settings.logout")} onPress={onLogout} />
         <Pressable

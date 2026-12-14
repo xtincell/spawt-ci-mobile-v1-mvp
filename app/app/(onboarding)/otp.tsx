@@ -29,6 +29,8 @@ import {
 } from "../../src/lib/backend-identity";
 import { supabase } from "../../src/lib/supabase";
 import { parseMeuteHeritage } from "../../src/lib/meute-heritage";
+import { BoutonV2 } from "../../src/components/onboarding/OnbV2";
+import { Ico } from "../../src/components/primitives/Ico";
 
 const CELL_COUNT = 6;
 const RESEND_COOLDOWN_S = 30;
@@ -49,7 +51,7 @@ export default function OtpScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
-  const params = useLocalSearchParams<{ phone?: string; demo?: string; mock?: string }>();
+  const params = useLocalSearchParams<{ phone?: string; demo?: string; mock?: string; anciens?: string }>();
   const phone = typeof params.phone === "string" ? params.phone : "";
   // D5 — gate strict : `?demo=1` n'est honoré QUE si le backend Supabase n'est
   // pas configuré. Empêche un deep-link prod de bypasser la session live.
@@ -57,6 +59,10 @@ export default function OtpScreen() {
   // Backend réel, mais envoi de SMS pas encore branché côté serveur : l'app
   // doit le dire plutôt que de faire attendre un SMS qui ne partira pas.
   const mockSms = params.mock === "1";
+  // Onboarding v2 : venu du chemin des anciens. Un numéro sans compte ne crée rien : la session est
+  // refermée et l'écran renvoie vers Google, seule porte d'entrée des nouveaux.
+  const anciens = params.anciens === "1";
+  const [inconnu, setInconnu] = useState(false);
   const setDraftField = useOnboardingDraft((s) => s.setField);
 
   const refs = useRef<Array<TextInput | null>>([]);
@@ -187,6 +193,12 @@ export default function OtpScreen() {
       const result = await useSpawterStore.getState().recoverAuthenticatedAccount(authenticated.owner, abort.signal);
       if (!mountedRef.current || abort.signal.aborted) return;
       if (result === "restored") router.replace("/(tabs)");
+      else if (anciens && result === "new") {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+        authenticatedRef.current = null;
+        useOnboardingDraft.setState((state) => ({ draft: { ...state.draft, phone_e164: "", meute_heritage: null } }));
+        if (mountedRef.current) setInconnu(true);
+      } else if (anciens) router.push("/(onboarding)/carte");
       else router.push("/(onboarding)/profile");
     } catch (failure) {
       if (!mountedRef.current || abort.signal.aborted) return;
@@ -198,7 +210,7 @@ export default function OtpScreen() {
       setError(t(message));
       setDetail(`OTP-4 · ${reason}`);
     }
-  }, [router, t]);
+  }, [anciens, router, t]);
 
   const onSubmit = useCallback(async () => {
     if (submittingRef.current) return;
@@ -231,6 +243,11 @@ export default function OtpScreen() {
             properties: { method: "phone", success: false, attempts: nextAttempts, demo: true },
           });
           reset();
+          return;
+        }
+        if (anciens) {
+          // Mode démo : aucun compte n'existe, le chemin des anciens ne peut que renvoyer vers Google.
+          setInconnu(true);
           return;
         }
         setDraftField("phone_e164", phone);
@@ -454,7 +471,7 @@ export default function OtpScreen() {
       submittingRef.current = false;
       if (mountedRef.current) setSubmitting(false);
     }
-  }, [attempts, code, demoMode, phone, recoverAccount, router, setDraftField, t]);
+  }, [anciens, attempts, code, demoMode, phone, recoverAccount, router, setDraftField, t]);
 
   const onResend = useCallback(async () => {
     if (cooldown > 0 || submittingRef.current || authenticatedRef.current) return;
@@ -514,6 +531,18 @@ export default function OtpScreen() {
       if (resendAbortRef.current === abort) resendAbortRef.current = null;
     }
   }, [cooldown, demoMode, phone, t]);
+
+  if (inconnu) {
+    return (
+      <View testID="otp-anciens-inconnu" style={{ flex: 1, padding: theme.spacing.base, justifyContent: "center", gap: theme.spacing.base, backgroundColor: theme.colors.surface.base }}>
+        <View style={{ borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface.paper, padding: theme.spacing.md, flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+          <Ico name="user" size={20} color={theme.colors.text.secondary} />
+          <Text style={{ flex: 1, ...theme.typography.preset.body, color: theme.colors.text.primary }}>{t("onboardingV2.anciens_inconnu")}</Text>
+        </View>
+        <BoutonV2 label={t("onboardingV2.anciens_retour_google")} onPress={() => router.replace("/")} testID="otp-anciens-google" />
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
