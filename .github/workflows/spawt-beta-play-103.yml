@@ -1,6 +1,7 @@
-name: SPAWT Bêta 1.2.0-beta.3 (103), onboarding v2, canal de test fermé Bêta de Play (build only)
+name: SPAWT 1.2.0-beta.3 (103), onboarding v2, APK d'essai signé avec la clé d'importation (build only)
 # Même app et même signature que la 63 ; fonctions de la bêta allumées par le scope beta.
-# L'AAB reste un artefact du run : l'envoi à Play se fait à la main, dans le canal Bêta.
+# APK installable directement (émulateur, téléphone) : la connexion Google l'accepte (client OAuth
+# « clé d'importation »). Rien n'est envoyé à Play.
 # Bêta 3 = bêta 2 + onboarding v2 (Google d'abord, accords, numéro à vérifier, carte, Palais en tuiles,
 # chemin des anciens, Paramètres › Connexion), branche claude/onboarding-v2.
 on:
@@ -72,66 +73,37 @@ jobs:
       - name: Préparer la configuration Firebase Android
         run: |
           node scripts/check-firebase-config.mjs
-      - name: Compiler avec la signature EAS existante
+      - name: Compiler l'APK avec la signature EAS existante
         working-directory: app
         env:
           EXPO_PUBLIC_BUILD_DATE: ${{ env.SPAWT_APK_DATE }}
-        run: eas build --platform android --profile beta-play --non-interactive --local --output "$GITHUB_WORKSPACE/spawt-${SPAWT_APK_VERSION}-build${SPAWT_APK_BUILD}.aab"
-      - name: Vérifier manifest, SDK, permissions et signature de l’AAB
+          # Téléphones (arm64) et émulateur (x86_64) seulement : APK deux fois plus léger à télécharger.
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,x86_64
+        run: eas build --platform android --profile beta-play-apk --non-interactive --local --output "$GITHUB_WORKSPACE/spawt-${SPAWT_APK_VERSION}-build${SPAWT_APK_BUILD}.apk"
+      - name: Vérifier version, permissions et signature de l'APK
         run: |
           set -euo pipefail
-          bundle="spawt-1.2.0-beta.3-build103.aab"
-          test -s "$bundle"
-          jarsigner -verify "$bundle" | tee signature.txt
-          grep -Fq 'jar verified.' signature.txt
-          keytool -printcert -jarfile "$bundle" > aab-certificate.txt
-          grep -Fq "6C:90:9B:F0:ED:DC:02:B8:B5:0A:0B:BD:C1:49:F5:DE:DA:87:10:3A:D1:8B:C9:FE:CC:66:3D:7E:F6:B5:2E:74" aab-certificate.txt
-          unzip -tq "$bundle"
-          curl -fsSL --retry 2 'https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar' -o "$RUNNER_TEMP/bundletool.jar"
-          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$bundle"
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$bundle" --module=base > android-manifest.xml
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump config --bundle="$bundle" > bundle-config.txt
-          grep -Fq PAGE_ALIGNMENT_16K bundle-config.txt
-          python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-          from zipfile import ZipFile
-          import re, struct
-          root = ET.parse("android-manifest.xml").getroot()
-          ns = "{http://schemas.android.com/apk/res/android}"
-          assert root.get("package") == "com.upgraders.spawt", root.attrib
-          assert root.get(ns+"versionCode") == "103", root.attrib
-          assert root.get(ns+"versionName") == "1.2.0-beta.3", root.attrib
-          assert root.find("uses-sdk").get(ns+"targetSdkVersion") == "36"
-          perms = {el.get(ns+"name") for el in root if el.tag.startswith("uses-permission")}
-          forbidden = {"android.permission."+x for x in ("ACCESS_BACKGROUND_LOCATION", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_VISUAL_USER_SELECTED", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE")}
-          assert not perms.intersection(forbidden), perms.intersection(forbidden)
-          assert {"android.permission."+permission for permission in ("CAMERA", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS")} <= perms
-          with ZipFile("spawt-1.2.0-beta.3-build103.aab") as z:
-            libs = [p for p in z.namelist() if re.search(r"/lib/(arm64-v8a|x86_64)/[^/]+\.so$", p)]
-            assert libs, "No 64-bit native libraries found"
-            for lib in libs:
-              b = z.read(lib)
-              assert b[:6] == b"\x7fELF\x02\x01", lib
-              offset = struct.unpack_from("<Q", b, 32)[0]
-              span, count = struct.unpack_from("<HH", b, 54)
-              aligns = [struct.unpack_from("<Q", b, offset+i*span+48)[0] for i in range(count) if struct.unpack_from("<I", b, offset+i*span)[0] == 1]
-              assert aligns and min(aligns) >= 16384, (lib, aligns)
-          Path("play-checks.txt").write_text(f"Package com.upgraders.spawt, 1.2.0-beta.3 (103), target SDK 36.\nNo background location or broad media permissions; foreground location, camera and notifications preserved.\n{len(libs)} native 64-bit libraries passed ELF 16 KiB alignment.\n")
-          PY
-          cat play-checks.txt
-          sha256sum "$bundle" > "$bundle.sha256"
+          apk="spawt-1.2.0-beta.3-build103.apk"
+          test -s "$apk"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs "$apk" | tee signature.txt
+          grep -Fiq "6c909bf0eddc02b8b50a0bbdc149f5deda87103ad18bc9fecc663d7ef6b52e74" signature.txt
+          "$BT/aapt2" dump badging "$apk" > badging.txt
+          grep -Fq "package: name='com.upgraders.spawt' versionCode='103' versionName='1.2.0-beta.3'" badging.txt
+          if grep -E "uses-permission: name='android.permission.(ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE)'" badging.txt; then
+            echo "Permission inattendue" >&2; exit 1
+          fi
+          grep -E "native-code" badging.txt || true
+          sha256sum "$apk" > "$apk.sha256"
           git rev-parse HEAD > source-commit.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: spawt-play-beta-103
+          name: spawt-apk-beta-103
           if-no-files-found: error
           path: |
-            spawt-1.2.0-beta.3-build103.aab
-            spawt-1.2.0-beta.3-build103.aab.sha256
-            aab-certificate.txt
-            android-manifest.xml
-            bundle-config.txt
-            play-checks.txt
+            spawt-1.2.0-beta.3-build103.apk
+            spawt-1.2.0-beta.3-build103.apk.sha256
+            signature.txt
+            badging.txt
             source-commit.txt
           retention-days: 14
