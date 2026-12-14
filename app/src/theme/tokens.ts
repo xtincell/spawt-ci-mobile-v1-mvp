@@ -52,6 +52,12 @@ const lineStrong = "rgba(10, 10, 10, 0.18)"; // --line-strong
 // ── Tokens sémantiques (par usage, pas par couleur) ───
 // Toujours référencer ces tokens dans le code, jamais
 // les couleurs brutes de `palette` ci-dessus.
+// Couleurs d'une marque tierce, gardées telles quelles : le « G » de Google sur le bouton de
+// connexion (règles de Google : logo non recoloré). Jamais pour l'interface de SPAWT.
+export const marques = {
+  google: { rouge: "#EA4335", bleu: "#4285F4", jaune: "#FBBC05", vert: "#34A853" },
+} as const;
+
 export const tokens = {
   brand: {
     primary: palette.gold, // Or SPAWT #C8A44E
