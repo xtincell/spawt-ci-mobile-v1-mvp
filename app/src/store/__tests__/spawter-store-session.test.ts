@@ -11,7 +11,7 @@ jest.mock("../../lib/data-source", () => ({
 }));
 jest.mock("../../lib/analytics", () => ({ track: jest.fn() }));
 import { useSpawterStore } from "../spawter-store";
-import { useFeatureFlagsStore } from "../feature-flags";
+import { RELEASE_FEATURES, useFeatureFlagsStore } from "../feature-flags";
 import { useProgressionStore } from "../progression-store";
 
 beforeEach(async () => {
@@ -44,7 +44,8 @@ it("la suspension SDK retire compte, flags et progression sans effacer le disque
   useProgressionStore.setState({ spawterId: SAMPLE_SPAWTER.id, pawsBalance: 500 });
   useSpawterStore.getState().suspendSession();
   expect(useSpawterStore.getState().spawter).toBeNull();
-  expect(useFeatureFlagsStore.getState().flags).toEqual({});
+  // Plus aucun drapeau du compte : seules restent les fonctions de la version, allumées d'office.
+  expect(useFeatureFlagsStore.getState().flags).toEqual(Object.fromEntries(RELEASE_FEATURES.map((code) => [code, true])));
   expect(useProgressionStore.getState().pawsBalance).toBeNull();
   expect(await AsyncStorage.getItem("spawt:spawter")).not.toBeNull();
 });

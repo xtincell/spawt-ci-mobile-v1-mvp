@@ -1,6 +1,9 @@
 const mockRead = jest.fn();
 jest.mock("../../lib/data-source", () => ({ listFeatureFlags: (...args: unknown[]) => mockRead(...args) }));
-import { useFeatureFlagsStore } from "../feature-flags";
+import { RELEASE_FEATURES, useFeatureFlagsStore } from "../feature-flags";
+
+/** Fonctions de la version, allumées d'office quel que soit le compte. */
+const VERSION = Object.fromEntries(RELEASE_FEATURES.map((code) => [code, true]));
 
 function flags(owner: string | null, enabled = true) {
   return [{ id: "flag", flag_code: "mode-crew", spawter_id: owner, enabled, scope: "prod", expires_at: null }];
@@ -20,11 +23,11 @@ it("un changement de compte charge B et ignore la réponse tardive de A", async 
   useFeatureFlagsStore.getState().setLocalOverride("paywall-geo", true);
   const b = useFeatureFlagsStore.getState().hydrate("B");
   await b;
-  expect(useFeatureFlagsStore.getState().flags).toEqual({ "mode-crew": false });
+  expect(useFeatureFlagsStore.getState().flags).toEqual({ ...VERSION, "mode-crew": false });
   resolveA(flags("A"));
   await a;
   expect(useFeatureFlagsStore.getState().spawterId).toBe("B");
-  expect(useFeatureFlagsStore.getState().flags).toEqual({ "mode-crew": false });
+  expect(useFeatureFlagsStore.getState().flags).toEqual({ ...VERSION, "mode-crew": false });
 });
 
 it("une panne préserve les flags confirmés et libère le chargement pour réessayer", async () => {
