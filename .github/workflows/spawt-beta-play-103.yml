@@ -5,8 +5,8 @@ name: SPAWT 1.2.0-beta.3 (103), onboarding v2, APK d'essai signé avec la clé d
 # Bêta 3 = bêta 2 + onboarding v2 (Google d'abord, accords, numéro à vérifier, carte, Palais en tuiles,
 # chemin des anciens, Paramètres › Connexion), branche claude/onboarding-v2.
 on:
-  push:
-    branches: ['claude/onboarding-v2']
+  # APK d'essai déjà compilé (run 49186924107) : lancement à la main seulement, pour qu'un push
+  # de la branche ne relance pas la 103.
   workflow_dispatch:
 permissions:
   contents: read

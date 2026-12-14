@@ -10,8 +10,8 @@
 //
 // Public « beta » (APK SPAWT Bêta, hors Play Store) : il hérite des drapeaux de prod, puis les
 // fonctions de la bêta (BETA_FEATURES) s'allument d'office, sauf ligne contraire en base pour
-// le scope beta. Aucune écriture en base n'est donc nécessaire pour allumer la bêta, et rien
-// ne change pour l'app du Play Store (scope prod). Le scope de départ vient de
+// le scope beta. Aucune écriture en base n'est donc nécessaire pour allumer la bêta. L'app du
+// Play Store (scope prod) n'allume d'office que RELEASE_FEATURES. Le scope de départ vient de
 // EXPO_PUBLIC_FLAG_SCOPE (profil EAS « beta ») ; sans lui, c'est « prod ».
 //
 // V1 : pas de polling automatique au Root layout. Les consumers appellent
@@ -45,7 +45,18 @@ export const BETA_FEATURES = [
   "onboarding-v2", // Google d'abord, deux accords, numéro à vérifier, carte de Spawter, Palais en tuiles
 ] as const;
 
-/** Drapeaux connus avant toute lecture en base (avant la connexion) : ceux de la bêta pour le scope beta. */
+/**
+ * Fonctions sorties de la bêta avec la 1.2.0 : allumées d'office dans tous les scopes, Play Store compris.
+ * L'accueil les lit avant toute connexion, donc avant la lecture des drapeaux en base : elles ne peuvent
+ * pas attendre une ligne de la table. Une ligne globale `enabled = false` du scope courant les éteint
+ * encore (interrupteur de secours, sans nouvelle version).
+ */
+export const RELEASE_FEATURES = [
+  "beta-google", // connexion Google en premier
+  "onboarding-v2", // Google d'abord, deux accords, numéro à vérifier, carte de Spawter, Palais en tuiles
+] as const;
+
+/** Drapeaux connus avant toute lecture en base (avant la connexion) : ceux de la version, puis ceux de la bêta pour le scope beta. */
 const initialFlags = (): Record<string, boolean> => resolveFlags([], null, DEFAULT_SCOPE, {});
 
 interface FeatureFlagsState {
@@ -74,6 +85,8 @@ export function resolveFlags(
   localOverrides: Record<string, boolean>,
 ): Record<string, boolean> {
   const result: Record<string, boolean> = {};
+  // Pass 00 (tous les scopes) : les fonctions de la version, allumées d'office.
+  for (const code of RELEASE_FEATURES) result[code] = true;
   // Pass 0 (scope beta) : les drapeaux de prod, puis les fonctions de la bêta allumées d'office.
   if (scope === "beta") {
     for (const row of rows) {
