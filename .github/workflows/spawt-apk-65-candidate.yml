@@ -70,7 +70,11 @@ jobs:
         run: |
           npm ci --prefix app --legacy-peer-deps --no-audit --no-fund
           node scripts/conformity-check.mjs
-          node scripts/check-eas-env.mjs
+          for attempt in 1 2 3; do
+            if node scripts/check-eas-env.mjs preview; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 5
+          done
           node scripts/pin-backend-in-manifest.mjs preview
           node -e "const a=require('./app/app.json');if(!/apps\\.googleusercontent\\.com$/.test(a.expo.extra.googleWebClientId||''))process.exit(1)"
           npm --prefix app run typecheck
