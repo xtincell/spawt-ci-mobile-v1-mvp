@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { useContentRevision } from "../lib/content-sync";
 import { dataSourceMode } from "../lib/data-source";
@@ -12,7 +12,7 @@ import {
   type HolidayEvent,
 } from "../lib/holiday-season";
 import { supabase } from "../lib/supabase";
-import { useFlag } from "./feature-flags";
+import { useFeatureFlagsStore, useFlag } from "./feature-flags";
 import { useSpawterStore } from "./spawter-store";
 
 type Status = "idle" | "loading" | "ready" | "offline" | "unavailable";
@@ -84,23 +84,47 @@ const useHolidayEventsStore = create<HolidayState>((set, get) => ({
 const NO_EVENTS: HolidayEvent[] = [];
 
 export function useHolidayEvents() {
-  const enabled = useFlag(HOLIDAY_FLAG) && isHolidaySeason();
+  const inSeason = isHolidaySeason();
+  const flagEnabled = useFlag(HOLIDAY_FLAG);
   const owner = useSpawterStore((state) => state.spawter?.id ?? null);
+  const flagsChecked = useFeatureFlagsStore(state => state.spawterId === owner && state.lastSyncAt !== null);
   const { events, status, fetchedAt, owner: storedOwner, load } = useHolidayEventsStore();
   const revision = useContentRevision();
+  const [cached, setCached] = useState<{ owner: string; events: HolidayEvent[]; fetchedAt: number } | null>(null);
 
   useEffect(() => {
-    if (enabled && owner) void load(owner, revision);
-  }, [enabled, load, owner, revision]);
+    if (inSeason && flagEnabled && owner) void load(owner, revision);
+  }, [flagEnabled, inSeason, load, owner, revision]);
 
+  useEffect(() => {
+    if (!inSeason || !owner || flagsChecked || flagEnabled) {
+      setCached(null);
+      if (owner && flagsChecked && !flagEnabled) void AsyncStorage.removeItem(cacheKey(owner)).catch(() => {});
+      return;
+    }
+    // Au démarrage hors ligne, le flag n'a pas encore pu être relu.
+    // Le cache du compte reste disponible pendant sa fenêtre de 24 heures.
+    let active = true;
+    void readCache(owner).then(value => {
+      if (active) setCached(value?.events.length ? { owner, ...value } : null);
+    }).catch(() => {
+      if (active) setCached(null);
+    });
+    return () => { active = false; };
+  }, [flagEnabled, flagsChecked, inSeason, owner, revision]);
+
+  const cachedOffline = inSeason && !flagEnabled && !flagsChecked && cached !== null
+    && cached.owner === owner && Date.now() - cached.fetchedAt <= CACHE_TTL_MS ? cached : null;
+  const enabled = inSeason && (flagEnabled || cachedOffline !== null);
   const ownEvents = enabled && owner !== null && owner === storedOwner;
   return {
     enabled,
-    events: ownEvents ? events : NO_EVENTS,
-    status: ownEvents ? status : "idle",
-    fetchedAt: ownEvents ? fetchedAt : null,
+    events: cachedOffline?.events ?? (ownEvents ? events : NO_EVENTS),
+    status: cachedOffline ? "offline" : ownEvents ? status : "idle",
+    fetchedAt: cachedOffline?.fetchedAt ?? (ownEvents ? fetchedAt : null),
     retry: () => {
-      if (enabled && owner) void load(owner, revision, true);
+      if (inSeason && owner && flagEnabled) void load(owner, revision, true);
+      else if (inSeason && owner) void useFeatureFlagsStore.getState().hydrate(owner);
     },
   };
 }
