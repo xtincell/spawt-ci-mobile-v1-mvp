@@ -1,4 +1,5 @@
 // Adaptateur de source de données.
+import type { CollectionByline } from "./collection-publication";
 //
 // Deux modes, et un troisième état volontairement bruyant :
 //
@@ -772,7 +773,7 @@ function seedToPlaceWithAdn(seed: SeedPlace): PlaceWithAdn {
 // pour les spawters — le filtre client is_published est une défense en
 // profondeur, même doctrine que PlaceCard).
 
-export interface ExploreCollectionSummary {
+export interface ExploreCollectionSummary extends CollectionByline {
   audience?: "general" | "duo";
   id: string;
   slug: string;

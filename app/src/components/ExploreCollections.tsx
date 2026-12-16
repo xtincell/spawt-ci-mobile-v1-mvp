@@ -181,7 +181,7 @@ function CollectionCard({
             style={{ width: 68, height: 76, borderRadius: theme.radius.md }} />
         ) : <Ico name="map" size={36} color={theme.colors.brand.primary} />}
         <View style={{ flex: 1, gap: theme.spacing.xs }}>
-          <Text style={{ ...theme.typography.preset.overline, color: theme.colors.brand.primary }}>{t("outings.editorial")}</Text>
+          <Text style={{ ...theme.typography.preset.overline, color: theme.colors.brand.primary }}>{collection.author_label ?? t("outings.editorial")}</Text>
           <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.inverse }}>{title}</Text>
           {collection.subtitle_key ? <Text numberOfLines={2} style={{ ...theme.typography.preset.small, color: theme.colors.text.inverseSecondary }}>{t(collection.subtitle_key)}</Text> : null}
         </View>
@@ -221,6 +221,9 @@ function CollectionCard({
         >
           {title}
         </Text>
+        {collection.author_label ? (
+          <Text style={{ ...theme.typography.preset.overline, color: theme.colors.brand.primary }}>{collection.author_label}</Text>
+        ) : null}
         {collection.subtitle_key ? (
           <Text
             style={{

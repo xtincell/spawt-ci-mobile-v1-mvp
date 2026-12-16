@@ -2,6 +2,7 @@
 
 - Accueil saisonnier sous le drapeau vacances-abidjan, calendrier et liste filtrés, fiche avec prix, source et date de vérification.
 - Une du jour signée dans la console, sorties gardées dans Envies et partage des listes via le parcours existant.
+- Les carnets gratuits affichent leur signature. Les choix du Chat restent réservés à la rédaction.
 - Migration 0110 et retour arrière préparés. Drapeau éteint par défaut, sortie de production en attente de la recette des données et de la recette Android.
 
 ## 2026-10-30 — Raccordements du build 42 (candidat)

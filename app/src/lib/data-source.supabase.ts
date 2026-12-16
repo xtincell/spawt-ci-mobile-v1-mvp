@@ -1,3 +1,4 @@
+import { publicCollectionByline, queryFreeCollections } from "./collection-publication";
 import { STADES, type Stade } from "../types/stade";
 // Implémentation Supabase — chargée dynamiquement par data-source.ts
 // quand EXPO_PUBLIC_SUPABASE_URL + ANON_KEY sont configurés.
@@ -1220,11 +1221,10 @@ export async function fetchGoldEntitlementFromSupabase(): Promise<
 export async function listExploreCollectionsFromSupabase(options?: { throwOnError?: boolean }): Promise<
   import("./data-source").ExploreCollectionSummary[]
 > {
-  const { data, error } = await supabase
-    .from("explore_collections")
-    .select("*")
-    .eq("is_published", true)
-    .order("sort_order", { ascending: true });
+  const { data, error } = await queryFreeCollections((newSchema) => {
+    const query = supabase.from("explore_collections").select("*").eq("is_published", true);
+    return (newSchema ? query.eq("access", "free") : query).order("sort_order", { ascending: true });
+  });
 
   if (error || !data) {
     if (__DEV__ && error) console.warn("[data-source] listExploreCollections failed", error);
@@ -1239,7 +1239,10 @@ export async function listExploreCollectionsFromSupabase(options?: { throwOnErro
       if (__DEV__) console.warn("[data-source] explore collection dropped — row malformée", r.id);
       continue;
     }
+    const byline = publicCollectionByline(r);
+    if (!byline) continue;
     out.push({
+      ...byline,
       id: String(r.id),
       slug: r.slug,
       audience: r.audience === "duo" ? "duo" : "general",
@@ -1264,15 +1267,14 @@ export async function getExploreCollectionFromSupabase(
   slug: string,
   options?: { throwOnError?: boolean },
 ): Promise<import("./data-source").ExploreCollectionDetail | null> {
-  const { data, error } = await supabase
-    .from("explore_collections")
-    .select(
-      "id, slug, title_key, subtitle_key, cover_url, sort_order, city_code, " +
-        "explore_items(id, editorial_text, sort_order, places(*, last_spawt_at, place_adn(*)))",
-    )
-    .eq("slug", slug)
-    .eq("is_published", true)
-    .maybeSingle();
+  const { data, error } = await queryFreeCollections((newSchema) => {
+    const metadata = newSchema ? "author_kind, author_label, access, " : "";
+    const query = supabase.from("explore_collections").select(
+      "id, slug, title_key, subtitle_key, cover_url, sort_order, city_code, " + metadata +
+      "explore_items(id, editorial_text, sort_order, places(*, last_spawt_at, place_adn(*)))",
+    ).eq("slug", slug).eq("is_published", true);
+    return (newSchema ? query.eq("access", "free") : query).maybeSingle();
+  });
 
   if (error || !data) {
     if (__DEV__ && error) console.warn("[data-source] getExploreCollection failed", error);
@@ -1282,6 +1284,9 @@ export async function getExploreCollectionFromSupabase(
 
   const r = data as unknown as Record<string, unknown>;
   if (typeof r.slug !== "string" || typeof r.title_key !== "string") return null;
+
+  const byline = publicCollectionByline(r);
+  if (!byline) return null;
 
   const rawItems = Array.isArray(r.explore_items) ? r.explore_items : [];
   const items: import("./data-source").ExploreItem[] = [];
@@ -1307,6 +1312,7 @@ export async function getExploreCollectionFromSupabase(
   items.sort((a, b) => a.sort_order - b.sort_order);
 
   return {
+    ...byline,
     id: String(r.id),
     slug: r.slug,
     title_key: r.title_key,

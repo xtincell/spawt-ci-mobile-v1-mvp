@@ -74,7 +74,7 @@ export function PlaceRecognition({ placeId, name, signals }: {placeId: string; n
         {list.cover_url ? <Image source={{uri:list.cover_url}} resizeMode="cover" style={{width:"100%",height:85}}/> : null}
         <View style={{padding:spacing.base,gap:spacing.xs}}>
           <Ico name="map" size={22} color={colors.surface.recommendation}/>
-          <Text style={{...preset.overline,color:colors.surface.recommendation}}>{t("place.in_selection")}</Text>
+          <Text style={{...preset.overline,color:colors.surface.recommendation}}>{list.author_label ?? t("place.in_selection")}</Text>
           <Text style={{...preset.h2,color:colors.text.inverse}}>{t(list.title_key)} ›</Text>
         </View>
       </Pressable>)}
