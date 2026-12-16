@@ -1,5 +1,7 @@
 # SPAWT Bêta 1 : ce qui change par rapport à l'app du Play Store
 
+> Note historique de la Bêta 1. Le [plan Bêta révisé](../docs/maj-1.3-fetes/plan-beta.md) donne les canaux, les acquis promus et la recette actuelle.
+
 Base de comparaison : **SPAWT 1.1.11 (build 63)**, la version du Play Store et de spawt.online.
 Version de la bêta : **SPAWT 1.2.0-beta.1 (101)**, dans le canal de test fermé « Bêta » du Play Store.
 
