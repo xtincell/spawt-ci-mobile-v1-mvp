@@ -1,0 +1,76 @@
+# SPAWT 1.3 · Fêtes, mini calendrier, agenda et partenaires — passation
+
+> État au **16 décembre 2026**. Ce fichier sert à reprendre le travail sans réinspecter ce qui a déjà été vu.
+> Source de vérité du plan : le document Claude Docs « SPAWT 1.3 · Plan d'intégration fêtes, calendrier et agenda »
+> (https://claude.ai/artifact/1WnqEfw9TU6TSLWb7pkZck). `plan-integration.md` en est une copie datée (rev 128).
+
+## Ce qu'il y a dans ce dossier
+
+| Chemin | Contenu |
+|---|---|
+| `plan-integration.md` | Le plan complet : boucle, personas, encouragement, règles UX, écrans, flow, trous d'UX, modèle économique, publicité, triple positionnement, partenaires, lots, mesure, 15 décisions |
+| `maquette/` | Planche v3.1 « Redesign challenge : les fêtes de Grâce, avant et après » (5 écrans cliquables, avant annoté, lois appliquées, tests, spec) |
+| `maquette/avant/` | La v2 (`v2.html`) et ses captures, utilisées comme « avant » |
+| `partenaires/numeric-products.md` | Analyse du guide Numeric Products, modèle de données, blocages |
+| `partenaires/buches-stephanie.md` | La sélection gratuite des bûches de Noël de Stéphanie |
+| `sql/` | Brouillons SQL **non numérotés, non appliqués** (carnets signés et payants, sélection bûches) |
+| `outils/extraire_texte_pdf.js` | Extraction du texte d'un PDF avec PDFKit (macOS, sans dépendance) |
+
+Lancer la maquette (les polices exigent http, pas `file://`) :
+
+```bash
+python3 -m http.server 8765 --directory docs/maj-1.3-fetes/maquette
+```
+
+La maquette est aussi publiée en artefact privé (lien réservé à Alexandre) : https://claude.ai/artifact/YWkUvUw7CdQS9kyt2Qhp57
+
+## Ce qui est fait
+
+1. Maquette v1 de la tuile « Fêtes à Abidjan », du mini calendrier et de l'agenda, à partir de la maquette « Mes vacances à Abidjan » (64 sorties réelles, `maquette/assets/data.js`).
+2. v2 : l'image domine, type d'événement identifiable, prix d'entrée le plus bas, lien vers la fiche SPAWT.
+3. v3 : « UI Redesign Challenge » avant/après, 12 lois (Hick, Fitts, Miller, Jakob, Tesler, Von Restorff, proximité, figure/fond, gradient d'objectif, Zeigarnik, pic-fin, divulgation progressive).
+4. Plan d'intégration (Claude Docs), réaligné sur la documentation de la cohorte Catalyse (Drive spawt.ci, 22 octobre 2026) : Grâce cible primaire, Betsy et Ange en mode Pro, Koffi le lieu qui paie, promesse « Sors sans mauvaise surprise ».
+5. Modèles publicitaires : boost d'événement « Sponsorisé », visibilité contextuelle, champs pour Google Ad Manager, zones sans publicité.
+6. Audit du triple positionnement (média critique, communauté, Palais) dans le code de `main`.
+7. v3.1 de la planche : Grâce au centre, budget renvoyé au mode Pro, prix « dès … » vérifié et daté, les trois piliers sur la fiche, un emplacement « Sponsorisé » par jour dans le calendrier.
+8. Partenaires : analyse du guide Numeric Products et cadrage de la sélection bûches de Stéphanie (rien n'est encore en base).
+
+## Règles à ne pas casser
+
+- **Personas (cohorte v6.2, 21-22 octobre)** : Grâce, la Suiveuse, est la cible primaire et gratuite ; Dominic, Vanessa et Brice sont ses facettes. Betsy et Ange sont les Éclaireurs (mode Pro, gratuit aussi). Koffi est le lieu qui paie. Aucun âge, revenu ou métier inventé.
+- **Philosophie** : désirer → être encouragé → aller essayer → partager. Donner envie est le socle, rassurer est la promesse.
+- **Argent** : les spawters ne paient jamais SPAWT. Les lieux paient (Gold lieu 60 000 F TTC par mois, missions à la visite vérifiée, visibilité « Sponsorisé »). Exception proposée, à valider (décision 14) : la sélection payante d'un partenaire, avec aperçu gratuit et couche publique gratuite.
+- **Publicité** : toujours étiquetée « Sponsorisé », un emplacement au plus par écran, jamais en tête, jamais dans la note, les traces, les verdicts, le score du Palais ni la Une. Zones sans publicité : composer, programme, vote du Crew, après la sortie, Wrapped, photo de la tuile.
+- **Triple positionnement** : média critique (le regard de SPAWT, signé et daté), communauté (la bande, note pondérée par stade), Palais (« la recommandation suit ton Palais, jamais qui paie le plus »). Chaque carnet est signé par son auteur.
+- **Données** : rien d'inventé. Les valeurs d'exemple de la maquette sont déclarées dans son pied de page.
+- **Vocabulaire du code** (`lint:vocab`) : jamais « restaurant », « check-in », « user »… dans `app/`.
+
+## Décisions
+
+15 décisions dans le plan : 3 validées (2 mode Pro gratuit, 3 Wrapped ouvert à tous, 5 publicité native), 12 à arbitrer par Alexandre (1, 4, 6–15). Les nouvelles :
+12 chip « % pour toi », 13 Une de saison signée par la rédaction, 14 sélections payantes des partenaires, 15 carnets signés hors rédaction.
+
+## Ce qui bloque, et qui le débloque
+
+| Blocage | Pourquoi | Qui |
+|---|---|---|
+| Accord écrit de Numeric Products | Le PDF reçu est une copie achetée le 15 décembre au nom de Stéphanie, sous licence personnelle : revente et usage commercial interdits sans autorisation écrite | Alexandre, Stéphanie |
+| Accès en écriture à la base de production | Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`) ; écriture via `supabase/migrator/migrate-http.mjs` avec `SUPABASE_URL` et `SERVICE_ROLE_KEY`, absents de la session qui a produit ce dossier | Alexandre |
+| Numérotation des migrations | `main` s'arrête à 0089 (plus 0108, non appliquée) ; 0090–0107 vivent sur d'autres branches. Lire `public.schema_migrations` en production avant de numéroter les brouillons de `sql/` | Agent suivant |
+| Paiement côté spawter | CinetPay n'est pas branché ; seules les demandes manuelles (`payment_requests`, 0063) existent, pour les lieux | Décision 14 |
+| Infos des bûches | Nom et prix de chaque bûche, nom complet de « DGDP », orthographe « Nael Taan » / « Nael Tan » | Stéphanie |
+
+## Prochaines actions, dans l'ordre
+
+1. Alexandre arbitre les décisions 1, 4, 12, 13, 14 et 15 (celles qui touchent le lot express et les partenaires).
+2. Demander à Numeric Products **leur tableur source** (CSV ou Google Sheets) plutôt que de reparser le PDF : le texte extrait du PDF mélange les colonnes (voir `partenaires/numeric-products.md`).
+3. Une fois l'accord signé : importer la couche publique en références privées (`research_records`, migration 0075) puis en fiches brouillons, avec la source et la date du relevé ; ne publier qu'après vérification.
+4. Appliquer le brouillon `sql/brouillon_carnets_partenaires.sql` (numéroté, avec son `.down.sql` et des tests dans `supabase/tests/`), créer le partenaire et ses carnets payants.
+5. Créer ou vérifier les cinq fiches pâtisseries, puis jouer `sql/brouillon_selection_buches_stephanie.sql`.
+6. Lot express du 20 décembre : voir la section « Lots de livraison » du plan.
+
+## Sources consultées
+
+- Drive spawt.ci, dossier « Programme Catalyse — Livrables, études et preuves » : Dossier cohorte v6.2 (`1bZXGTGGjgOnyjXZ8MCy9BivJBx2YFG1hOrtuMYj7G0U`), Personas v3.2 (`1bQ4rPQH7KfwwOmy5EsOehJouW23cDlUNy6DrFFZBnuE`), Lean Canvas v5.2 (`1XkpV-F41_8P-2YmSnJMGbFcFpmcqGL7jbeM-85eM9To`), Proposition de valeur v3.1 (`1qlq4Gwr_p3_XD7pasMx-NZT-M8Q0ABzxkDRrOK3eGss`), ADVE du 22 octobre (`1GR1MWWBU71l-DhtlEju8amuTJ14h6Fw6iKNKkkPaL5Q`), revue pré-lancement du 4 décembre (`1PEs4p-G-pfzotPPSFBX0DcZDhTGHUQWgYTGa3vnX1x0`).
+- La Fusée, stratégie `spawt-strategy-001` « SPAWT — La carte du bon goût » : positionnement, promesse maître, mantras.
+- Code de `main` : `app/src/lib/matching.ts`, `weighted-rating.ts`, `home-editorial.ts`, `app/src/components/place/PlaceEditorial.tsx`, `app/app/place/[id]/index.tsx`, migrations 0045, 0049, 0050, 0063, 0075, 0076, 0084, 0086.

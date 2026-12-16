@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPAWT 1.3 · Tuile Vacances, mini calendrier et agenda</title>
+<meta name="claude:search" content="Planche de maquette mobile pour une mise à jour d'app de sorties à Abidjan : une tuile de fêtes en photo, un écran de découverte à faire glisser, un calendrier illustré, une fiche événement reliée à la fiche du lieu et un agenda personnel. Cinq écrans de téléphone cliquables, photos de tables et de terrasses, charbon et or.">
+<style>
+@font-face{font-family:'Klinsman';src:url(../assets/fonts/Klinsman-Bold.otf);font-weight:700;font-display:swap;ascent-override:82%;descent-override:22%;line-gap-override:0%}
+@font-face{font-family:'Gotham';src:url(../assets/fonts/Gotham-Book.ttf);font-weight:400;font-display:swap;ascent-override:82%;descent-override:22%;line-gap-override:0%}
+@font-face{font-family:'Gotham';src:url(../assets/fonts/Gotham-Medium.ttf);font-weight:500;font-display:swap;ascent-override:82%;descent-override:22%;line-gap-override:0%}
+@font-face{font-family:'Gotham';src:url(../assets/fonts/Gotham-Bold.ttf);font-weight:700;font-display:swap;ascent-override:82%;descent-override:22%;line-gap-override:0%}
+:root{
+  --black:#0A0A0A;--gold:#C8A44E;--gold-l:#E8D5A0;--gold-d:#8A6F2C;--green:#2D6B4F;--green-d:#1F4D39;
+  --casse:#FAFAF8;--creme:#EFE8DC;--amber:#E89A39;--graphite:#333;--gris:#6E6E6E;
+  --line:rgba(10,10,10,.10);--line2:rgba(10,10,10,.18);
+  --display:'Klinsman','Arial Black',sans-serif;--body:'Gotham',-apple-system,system-ui,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{background:#E9E4DA;color:var(--black);font:14px/1.35 var(--body);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ic.s{width:16px;height:16px}.ic.xs{width:13px;height:13px}.ic.f{fill:currentColor;stroke:none}
+
+/* planche */
+.board{max-width:2000px;margin:0 auto;padding:48px 24px 96px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:40px;align-items:end;margin-bottom:44px}
+.head h1{font-family:var(--display);font-size:44px;line-height:1.05;max-width:17ch}
+.head p{font-size:16px;line-height:1.55;color:var(--graphite);margin-top:14px;max-width:64ch}
+.flow{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.flow span{background:#fff;border:1px solid var(--line);border-radius:100px;padding:7px 12px;font-size:12.5px;font-weight:500}
+.flow b{color:var(--gold-d)}
+.screens{display:grid;grid-template-columns:repeat(auto-fit,360px);gap:24px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:16px}
+.lab{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lab b{font-family:var(--display);font-size:20px;white-space:nowrap}
+.lab code{font-size:11.5px;color:var(--gris)}
+.notes{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;font-size:13.5px;line-height:1.5;color:var(--graphite)}
+.notes li{margin:5px 0 0 16px}.notes li::marker{color:var(--gold-d)}.notes strong{color:var(--black)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+
+/* téléphone */
+.phone{width:360px;height:780px;border-radius:40px;background:#fff;position:relative;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(10,10,10,.14),0 0 0 9px #161616,0 30px 60px rgba(0,0,0,.22)}
+.notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:92px;height:26px;border-radius:14px;background:#000;z-index:60}
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.status{height:44px;padding:15px 26px 0;display:flex;justify-content:space-between;font-size:13px;font-weight:700;flex-shrink:0;position:relative;z-index:50}
+.status.d{background:var(--black);color:#fff}.status.over{position:absolute;inset:0 0 auto;color:#fff;background:none}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative}
+.scroll::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
+.hs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:14px;scrollbar-width:none;overscroll-behavior-x:contain}
+.btn{min-height:44px;border-radius:100px;padding:0 16px;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:transform .12s var(--ease),background .15s}
+.btn:active{transform:scale(.97)}
+.b-gold{background:var(--gold);color:var(--black)}.b-green{background:var(--green);color:var(--casse)}.b-dark{background:var(--black);color:#fff}.b-line{border:1px solid var(--line2);background:#fff}.b-glass{background:rgba(255,255,255,.16);color:#fff;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.25)}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;transition:transform .12s var(--ease)}
+.round:active{transform:scale(.9)}
+.glass{background:rgba(10,10,10,.35);backdrop-filter:blur(10px);color:#fff}
+
+.kind{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 8px;border-radius:100px;font-size:11.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.price{display:inline-flex;align-items:baseline;gap:4px;font-weight:700;white-space:nowrap}
+.price small{font-size:10.5px;font-weight:500;opacity:.8}
+.scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.15) 50%,rgba(0,0,0,.82) 100%)}
+
+/* accueil */
+.mast{background:var(--black);color:#fff;display:flex;align-items:center;gap:9px;padding:6px 10px 10px 16px;flex-shrink:0}
+.paw{width:28px;height:28px;border-radius:50%;background:var(--gold);display:grid;place-items:center;color:var(--black)}
+.wm{font-family:var(--display);font-size:19px}
+.city{font-size:12px;color:rgba(255,255,255,.6);padding-left:9px;border-left:1px solid rgba(255,255,255,.18)}
+.ed{margin-left:auto;text-align:right;line-height:1.2;white-space:nowrap}
+.ed small{display:block;font-size:8.5px;font-weight:700;letter-spacing:.12em;color:var(--gold)}
+.ed span{font-size:11px}
+.modes{display:flex;justify-content:space-between;padding:10px 12px;background:var(--casse);border-bottom:1px solid var(--line)}
+.mode{display:flex;flex-direction:column;align-items:center;gap:4px;width:62px;font-size:11px;font-weight:700;line-height:1.15}
+.mode i{width:44px;height:44px;border-radius:50%;background:var(--creme);display:grid;place-items:center}
+.mode.on i{background:var(--green);color:var(--gold-l);box-shadow:0 0 0 2px var(--casse),0 0 0 4px var(--gold)}
+.mode.on{color:var(--green)}
+.tabbar{height:76px;border-top:1px solid var(--line);background:rgba(255,255,255,.95);backdrop-filter:blur(12px);display:grid;grid-template-columns:repeat(5,1fr);padding-top:9px;flex-shrink:0;position:relative;z-index:20}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9.5px;font-weight:700;letter-spacing:.06em;color:var(--gris);text-transform:uppercase}
+.tab.on{color:var(--black)}
+.fab{width:56px;height:56px;margin:-20px auto 0;border-radius:50%;background:var(--gold);display:grid;place-items:center;box-shadow:0 0 0 5px #fff,0 4px 16px rgba(0,0,0,.12)}
+
+.tile{margin:14px 12px 0;border-radius:24px;overflow:hidden;background:var(--black);color:#fff;box-shadow:0 14px 36px rgba(0,0,0,.25)}
+.slides{height:318px}
+.slide{flex:0 0 100%;scroll-snap-align:start;position:relative;overflow:hidden}
+.slide img{width:100%;height:100%;object-fit:cover;transition:transform 6s ease-out}
+.slide:hover img{transform:scale(1.04)}
+.s-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;z-index:2}
+.tag-season{font-size:10px;font-weight:700;letter-spacing:.12em;background:rgba(10,10,10,.55);backdrop-filter:blur(8px);padding:6px 10px;border-radius:100px;color:var(--gold-l)}
+.s-bot{position:absolute;left:14px;right:14px;bottom:18px;z-index:2}
+.s-bot h3{font-family:var(--display);font-size:25px;line-height:1.05;margin:8px 0 5px}
+.s-meta{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;font-size:12.5px;color:rgba(255,255,255,.85)}
+.s-meta .price{background:var(--gold);color:var(--black);padding:6px 10px;border-radius:100px;font-size:13px}
+.dots{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:5px;padding:6px;z-index:3;pointer-events:none}
+.dots i{width:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.45);transition:width .2s}
+.dots i.on{width:16px;background:#fff}
+.t-band{padding:12px 12px 14px;background:linear-gradient(180deg,#0A0A0A,#15151f)}
+.t-row{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px 8px}
+.t-row b{font-family:var(--display);font-size:17px}
+.t-row span{font-size:12px;color:var(--black);background:var(--gold-l);font-weight:700;padding:3px 8px;border-radius:100px}
+.ribbon{gap:5px;padding-bottom:2px}
+.rd{flex:0 0 40px;height:56px;border-radius:12px;position:relative;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:5px;font-size:10px;color:rgba(255,255,255,.75);transition:transform .12s var(--ease)}
+.rd:active{transform:scale(.94)}
+.rd img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.rd::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.65));z-index:1}
+.rd b,.rd span{position:relative;z-index:2}
+.rd b{font-family:var(--display);font-size:16px;color:#fff;line-height:1}
+.rd.mine{box-shadow:inset 0 0 0 2px var(--gold)}
+.rd.mine::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--gold);z-index:2}
+.t-cta{display:flex;gap:8px;margin-top:12px}
+.t-cta .b-gold{flex:1}
+.wrapped{margin:10px 12px 0;padding:10px 12px;display:flex;align-items:center;gap:10px;border:1px solid var(--gold);border-radius:16px;font-size:12px;color:var(--graphite);text-align:left;width:calc(100% - 24px)}
+.wrapped b{display:block;font-size:13px;color:var(--gold-d)}
+
+/* envie */
+.envie{background:var(--black);color:#fff}
+.e-top{padding:4px 16px 8px;display:flex;align-items:center;gap:10px}
+.e-top h2{font-family:var(--display);font-size:22px;line-height:1.05}
+.e-top p{font-size:12px;color:rgba(255,255,255,.65);margin-top:3px}
+.types{gap:6px;padding:4px 16px 10px}
+.ty{flex-shrink:0;height:36px;padding:0 12px 0 9px;border-radius:100px;border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#fff;scroll-snap-align:start}
+.ty.on{background:#fff;color:var(--black);border-color:#fff}
+.ty .n{font-size:10.5px;font-weight:500;opacity:.7}
+.deck{position:relative;flex:1;margin:0 14px}
+.card{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:#222;transition:transform .35s var(--ease),opacity .3s;cursor:pointer}
+.card img{width:100%;height:100%;object-fit:cover}
+.card.back{transform:translateY(-10px) scale(.94);opacity:.55}
+.card.out-r{transform:translateX(120%) rotate(8deg);opacity:0}
+.card.out-l{transform:translateX(-120%) rotate(-8deg);opacity:0}
+.c-info{position:absolute;left:16px;right:16px;bottom:16px;z-index:2}
+.c-info h3{font-family:var(--display);font-size:28px;line-height:1.02;margin:6px 0 6px}
+.c-when{font-size:13px;color:rgba(255,255,255,.85)}
+.c-det{font-size:12.5px;color:rgba(255,255,255,.78);line-height:1.4;max-width:32ch;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c-place{display:flex;align-items:center;gap:9px;margin-top:12px;padding:7px 10px 7px 7px;border-radius:14px;background:rgba(255,255,255,.14);backdrop-filter:blur(10px);width:100%;text-align:left;color:#fff}
+.c-place img{width:34px;height:34px;border-radius:9px;object-fit:cover}
+.c-place div{flex:1;line-height:1.25}
+.c-place b{font-size:12.5px;display:block}
+.c-place span{font-size:11px;color:rgba(255,255,255,.78)}
+.c-price{position:absolute;top:14px;right:14px;z-index:2;background:var(--gold);color:var(--black);border-radius:14px;padding:7px 11px;text-align:right;line-height:1.1}
+.c-price small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em}
+.c-price b{font-size:15px}
+.c-kind{position:absolute;top:14px;left:14px;z-index:2}
+.actions{display:flex;justify-content:center;align-items:center;gap:16px;padding:14px 0 16px}
+.actions .round{width:56px;height:56px;border:1px solid rgba(255,255,255,.22)}
+.actions .round.big{width:64px;height:64px;background:var(--gold);color:var(--black);border:0}
+.actions .round.like{background:#fff;color:var(--black);border:0}
+.act-lab{display:flex;justify-content:center;gap:16px;font-size:10px;color:rgba(255,255,255,.6);margin-top:-10px;padding-bottom:12px}
+.act-lab span{width:56px;text-align:center}.act-lab span.big{width:64px;color:var(--gold-l)}
+
+/* calendrier */
+.appbar{height:52px;display:flex;align-items:center;gap:4px;padding:0 6px 0 4px;background:var(--black);color:#fff;flex-shrink:0}
+.appbar h1{font-family:var(--display);font-size:17px;flex:1}
+.cal{padding:12px 12px 4px;background:var(--black);color:#fff}
+.cal-h{display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px}
+.cal-h b{font-family:var(--display);font-size:17px}
+.cal-h span{font-size:11px;color:rgba(255,255,255,.6)}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dw{font-size:10px;text-align:center;color:rgba(255,255,255,.5);font-weight:700;padding-bottom:2px}
+.cd{height:50px;border-radius:12px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .12s var(--ease)}
+.cd:active{transform:scale(.93)}
+.cd img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.6}
+.cd::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:1}
+.cd b,.cd small{position:relative;z-index:2}
+.cd b{font-family:var(--display);font-size:16px;line-height:1}
+.cd small{font-size:9.5px;color:rgba(255,255,255,.85);margin-top:2px}
+.cd.off{color:rgba(255,255,255,.25)}.cd.off::before{background:none}
+.cd.mine::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--gold);z-index:3}
+.cd.sel{box-shadow:inset 0 0 0 2px var(--gold)}.cd.sel::before{background:rgba(0,0,0,.1)}
+.cal-l{display:flex;gap:14px;font-size:10.5px;color:rgba(255,255,255,.65);padding:8px 4px 10px}
+.cal-l i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-right:5px}
+.chips{gap:6px;padding:12px 12px 4px}
+.chip{flex-shrink:0;height:36px;padding:0 12px 0 9px;border-radius:100px;border:1px solid var(--line2);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;background:#fff;scroll-snap-align:start}
+.chip.on{background:var(--black);color:#fff;border-color:var(--black)}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 8px}
+.dayh h3{font-family:var(--display);font-size:20px}
+.dayh span{font-size:12px;color:var(--gris)}
+.evc{margin:0 12px 12px;border-radius:20px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.evc .ph{height:150px;position:relative;overflow:hidden;display:block;width:100%}
+.evc .ph img{width:100%;height:100%;object-fit:cover;transition:transform .3s var(--ease)}
+.evc:hover .ph img{transform:scale(1.03)}
+.evc .ph .kind{position:absolute;top:10px;left:10px}
+.evc .ph .price{position:absolute;right:10px;bottom:10px;background:#fff;color:var(--black);padding:6px 10px;border-radius:100px;font-size:13px}
+.evc .tm{position:absolute;left:10px;bottom:10px;background:rgba(10,10,10,.6);color:#fff;backdrop-filter:blur(8px);font-size:12px;font-weight:700;padding:5px 9px;border-radius:100px}
+.evc .bd{padding:10px 12px 12px;display:flex;gap:10px;align-items:flex-start}
+.evc .bd>div{flex:1}
+.evc h4{font-family:var(--display);font-size:18px;line-height:1.1}
+.evc .vn{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--graphite)}
+.evc .vn img{width:22px;height:22px;border-radius:6px;object-fit:cover}
+.evc .vn b{color:var(--black)}
+.star{color:var(--gold-d);font-weight:700}
+.add{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;flex-shrink:0;transition:background .15s,transform .12s var(--ease)}
+.add.on{background:var(--green);border-color:var(--green);color:#fff}
+.add:active{transform:scale(.9)}
+.more{display:flex;margin:0 12px 16px;width:calc(100% - 24px)}
+
+/* fiche */
+.hero{height:400px;position:relative;flex-shrink:0}
+.hero img{width:100%;height:100%;object-fit:cover}
+.hero .bar{position:absolute;top:46px;left:10px;right:10px;display:flex;gap:8px;z-index:3}
+.hero .bar .round:first-child{margin-right:auto}
+.hero .info{position:absolute;left:16px;right:16px;bottom:16px;color:#fff;z-index:2}
+.hero h2{font-family:var(--display);font-size:32px;line-height:1.02;margin:10px 0 6px}
+.hero .w{font-size:13px;color:rgba(255,255,255,.88)}
+.f-price{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.f-price .big{font-family:var(--display);font-size:26px;line-height:1}
+.f-price small{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--gold-d);margin-bottom:4px}
+.f-price .sub{font-size:12px;color:var(--graphite);margin-left:auto;text-align:right;line-height:1.4}
+.f-sec{padding:14px 16px 0}
+.f-sec h5{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--gris);margin-bottom:8px}
+.f-sec p{font-size:13.5px;line-height:1.5;color:var(--graphite)}
+.fiche{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08);display:block;width:100%;text-align:left}
+.fiche .cv{height:96px;position:relative}
+.fiche .cv img{width:100%;height:100%;object-fit:cover}
+.fiche .cv .scrim{background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.7))}
+.fiche .cv div{position:absolute;left:12px;bottom:8px;color:#fff;z-index:2}
+.fiche .cv b{font-family:var(--display);font-size:20px}
+.fiche .cv span{display:block;font-size:11.5px;opacity:.85}
+.fiche .st{display:flex;gap:6px;padding:10px 12px 0;flex-wrap:wrap}
+.pill{font-size:11px;font-weight:700;padding:4px 8px;border-radius:100px;background:var(--casse);border:1px solid var(--line)}
+.pill.g{background:#E3EEE8;color:var(--green-d);border-color:transparent}
+.fiche q{display:block;quotes:"« " " »";font-style:italic;font-size:12.5px;line-height:1.45;color:var(--graphite);padding:10px 12px 0}
+.fiche .go{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 12px;font-size:13px;font-weight:700;color:var(--green)}
+.also{gap:8px;padding-bottom:4px}
+.also button{flex:0 0 118px;scroll-snap-align:start;text-align:left}
+.also img{width:118px;height:80px;border-radius:12px;object-fit:cover}
+.also b{display:block;font-size:11.5px;margin-top:5px;line-height:1.2}
+.also span{font-size:10.5px;color:var(--gris)}
+.remind{display:flex;gap:6px;flex-wrap:wrap}
+.opt{min-height:36px;padding:0 12px;border-radius:100px;border:1px solid var(--line2);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px}
+.opt.on{border-color:var(--green);background:#E3EEE8;color:var(--green-d);font-weight:700}
+.sticky{position:absolute;left:0;right:0;bottom:0;z-index:30;padding:14px 14px 22px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 26%);display:flex;gap:10px;align-items:center}
+.sticky .btn{flex:1}
+
+/* programme */
+.p-hero{position:relative;height:180px;flex-shrink:0;display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:2px}
+.p-hero img{width:100%;height:100%;object-fit:cover}
+.p-hero img:first-child{grid-row:span 2}
+.p-hero .scrim{background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,.78))}
+.p-hero div{position:absolute;left:14px;bottom:12px;color:#fff;z-index:2}
+.p-hero h2{font-family:var(--display);font-size:24px;line-height:1.05}
+.p-hero span{font-size:12px;opacity:.85}
+.cat{display:flex;gap:8px;align-items:flex-end;margin:12px 14px 0}
+.cat img{width:46px;height:46px;object-fit:contain}
+.cat q{quotes:"« " " »";font-style:italic;font-size:12.5px;line-height:1.45;background:var(--black);color:#fff;padding:9px 12px;border-radius:16px 16px 16px 4px}
+.cat q b{color:var(--gold-l);font-style:normal}
+.tl-d{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--gris);padding:14px 14px 8px;text-transform:uppercase}
+.pl{display:flex;gap:10px;margin:0 14px 8px;padding:8px;border-radius:18px;border:1px solid var(--line);background:#fff;align-items:center;width:calc(100% - 28px);text-align:left}
+.pl.conf{border-color:var(--amber);background:#FFF8EE}
+.pl img{width:68px;height:68px;border-radius:12px;object-fit:cover}
+.pl>div{flex:1}
+.pl b{font-size:13.5px;display:block;line-height:1.2;margin-top:4px}
+.pl span{font-size:11.5px;color:var(--graphite)}
+.pl .kind{height:22px;font-size:10.5px}
+.conflict{display:flex;gap:8px;margin:0 14px 8px;font-size:12px;line-height:1.4;color:#6B4210}
+.p-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px 16px}
+
+.toast{position:absolute;left:14px;right:14px;bottom:90px;z-index:70;background:var(--black);color:#fff;border-radius:14px;padding:11px 14px;font-size:13px;display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .25s var(--ease)}
+.toast.show{opacity:1;transform:none}
+.toast b{color:var(--gold-l)}
+
+/* spec */
+.spec{margin-top:64px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.spec section{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 24px}
+.spec .wide{grid-column:1/-1}
+.spec h2{font-family:var(--display);font-size:22px;margin-bottom:10px}
+.spec h3{font-size:13px;font-weight:700;margin:14px 0 6px}
+.spec p,.spec li{font-size:13.5px;line-height:1.55;color:var(--graphite)}
+.spec ul{margin-left:16px}.spec li{margin-top:5px}
+.spec code{background:var(--casse);padding:1px 5px;border-radius:4px;color:var(--black)}
+.kinds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:12px}
+.kinds figure{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.kinds img{width:100%;height:90px;object-fit:cover}
+.kinds figcaption{padding:8px}
+.kinds small{display:block;font-size:11.5px;color:var(--graphite);margin-top:6px;line-height:1.35}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.rules div{border-top:3px solid var(--gold);padding-top:10px}
+.rules h3{margin-top:0}
+footer{margin-top:32px;font-size:12px;color:var(--gris);text-align:center;line-height:1.6}
+@media(max-width:1200px){.head{grid-template-columns:1fr}.flow{justify-content:flex-start}.spec,.rules{grid-template-columns:1fr}.kinds{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.board{padding:28px 12px}.head h1{font-size:32px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+<symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M9 3v6M16.5 21V3c-2 1-3 3.5-3 7s1.3 4 3 4"/></symbol>
+<symbol id="i-glass" viewBox="0 0 24 24"><path d="M8 3h8l-.6 6.5a3.4 3.4 0 0 1-6.8 0zM12 13v7M8.5 20.5h7"/><path d="M19 3.5l.6 1.3 1.4.3-1 1 .2 1.4-1.2-.7-1.2.7.2-1.4-1-1 1.4-.3z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-stall" viewBox="0 0 24 24"><path d="M3.5 9l2-5h13l2 5M3.5 9h17M3.5 9a2.1 2.1 0 0 0 4.2 0 2.1 2.1 0 0 0 4.3 0 2.1 2.1 0 0 0 4.2 0 2.1 2.1 0 0 0 4.3 0M5 11v9h14v-9M10 20v-5h4v5"/></symbol>
+<symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5c-.8 1 .8 2-.1 3M12 3.5c-.8 1 .8 2-.1 3"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 12v9M12 12l-5-5M12 12l5-5M12 12l-6.5 2M12 12l6.5 2M12 12V4"/><circle cx="12" cy="3" r=".6" fill="currentColor"/><circle cx="6.3" cy="6.3" r=".6" fill="currentColor"/><circle cx="17.7" cy="6.3" r=".6" fill="currentColor"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="i-calp" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5s-7-4.3-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.1c0 5.1-7 9.4-7 9.4z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 4v11M7.5 8.5L12 4l4.5 4.5"/><path d="M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+<symbol id="i-crew" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M14.5 15.2c2.4-.3 4.6.9 5.5 3.8"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 20.5s6-5.6 6-10.5a6 6 0 0 0-12 0c0 4.9 6 10.5 6 10.5z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 5L4 7v12l5-2 6 2 5-2V5l-5 2z"/><path d="M9 5v12M15 7v12"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15 9l-1.8 4.2L9 15l1.8-4.2z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L6 13.5h5L10 21l8-11h-5.2z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 6c3-1.5 5.5-1.5 8 .5 2.5-2 5-2 8-.5v12.5c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5zM12 6.5v12.5"/></symbol>
+<symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="7" cy="9" rx="1.9" ry="2.5"/><ellipse cx="11" cy="6.3" rx="1.9" ry="2.5"/><ellipse cx="15.5" cy="7" rx="1.9" ry="2.5"/><ellipse cx="18.6" cy="11" rx="1.7" ry="2.2"/><path d="M12.2 11.5c2.8 0 5.3 3.6 5.3 6 0 1.7-1.3 2.5-2.7 2.5-1.2 0-1.7-.7-2.6-.7s-1.5.7-2.8.7c-1.5 0-2.7-.9-2.7-2.6 0-2.4 2.6-5.9 5.5-5.9z"/></symbol>
+</defs></svg>
+
+<main class="board">
+  <header class="head">
+    <div>
+      <h1>Les fêtes à Abidjan commencent dans SPAWT</h1>
+      <p>Draft v2 de la mise à jour 1.3 (<code>xtincell/spawt-ci-mobile-v1-mvp</code>). L'envie passe d'abord : chaque sortie se montre par sa photo, son type et son prix d'entrée, et chacune ouvre la fiche SPAWT de son lieu. Le calendrier et l'agenda viennent ensuite, pour tenir le programme. Les 64 sorties sont celles de la maquette « Mes vacances à Abidjan ». Tout est cliquable.</p>
+    </div>
+    <div class="flow" aria-label="Parcours">
+      <span>A · La tuile <b>donne envie</b></span><span>B · Je feuillette</span><span>C · Je choisis un jour</span><span>D · Événement + <b>fiche du lieu</b></span><span>E · Mon programme</span>
+    </div>
+  </header>
+
+  <div class="screens">
+  <div class="col">
+    <div class="lab"><b>A · La tuile des fêtes</b><code>app/(tabs)/index.tsx</code></div>
+    <div class="phone" id="pA"><div class="notch"></div><div class="app">
+      <div class="status d"><span class="num">20:42</span><span>●●● ▮</span></div>
+      <div class="mast"><span class="paw"><svg class="ic xs f"><use href="#i-paw"/></svg></span><span class="wm">SPAWT</span><span class="city">Abidjan</span>
+        <div class="ed"><small>ÉDITION DU JOUR</small><span>15 décembre 2026</span></div>
+        <button class="round" style="background:rgba(255,255,255,.08)" aria-label="Rechercher"><svg class="ic s"><use href="#i-search"/></svg></button></div>
+      <div class="scroll">
+        <nav class="modes" aria-label="Interfaces">
+          <button class="mode on"><i><svg class="ic"><use href="#i-spark"/></svg></i>Idées</button>
+          <button class="mode"><i><svg class="ic"><use href="#i-bolt"/></svg></i>Rapide</button>
+          <button class="mode"><i><svg class="ic"><use href="#i-book"/></svg></i>Sélections</button>
+          <button class="mode"><i><svg class="ic"><use href="#i-heart"/></svg></i>En duo</button>
+          <button class="mode"><i><svg class="ic"><use href="#i-pin"/></svg></i>Les spots</button>
+        </nav>
+        <article class="tile" aria-label="Mes vacances à Abidjan">
+          <div style="position:relative">
+            <div class="hs slides" id="slides"></div>
+            <div class="dots" id="dots"></div>
+          </div>
+          <div class="t-band">
+            <div class="t-row"><b>Mes vacances à Abidjan</b><span class="num">J-5</span></div>
+            <div class="hs ribbon" id="ribbon" role="group" aria-label="Mini calendrier des fêtes"></div>
+            <div class="t-cta">
+              <button class="btn b-gold" data-go="pB"><svg class="ic s"><use href="#i-spark"/></svg><span>Feuilleter les <span class="num" id="total">64</span> sorties</span></button>
+              <button class="btn b-glass" data-go="pE" aria-label="Mon programme"><svg class="ic s"><use href="#i-cal"/></svg><span class="num" id="progN">3</span></button>
+            </div>
+          </div>
+        </article>
+        <button class="wrapped"><svg class="ic" style="color:var(--gold)"><use href="#i-spark"/></svg><span><b>Ton année 2026 avec la Meute est prête</b>Wrapped, juste après les fêtes dans le carrousel</span></button>
+        <div style="height:16px"></div>
+      </div>
+      <nav class="tabbar"><button class="tab on"><svg class="ic"><use href="#i-home"/></svg>Accueil</button><button class="tab"><svg class="ic"><use href="#i-map"/></svg>Carte</button><button class="fab" aria-label="Spawter"><svg class="ic f" style="width:28px;height:28px"><use href="#i-paw"/></svg></button><button class="tab"><svg class="ic"><use href="#i-compass"/></svg>La Bande</button><button class="tab"><svg class="ic"><use href="#i-user"/></svg>Palais</button></nav>
+    </div></div>
+    <ul class="notes">
+      <li><strong>La photo d'abord</strong> : 4 coups de cœur à faire glisser, un par type (réveillon, brunch, marché, sortie gratuite), avec le prix d'entrée en or.</li>
+      <li><strong>Mini calendrier en photos</strong> : chaque jour montre l'image de sa meilleure sortie. Liseré or = jour où tu as un plan. Toucher un jour ouvre C.</li>
+      <li>Même emplacement que Wrapped, dans un carrousel commun : les fêtes d'abord jusqu'au 5 janv.</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <div class="lab"><b>B · Je feuillette</b><code>app/vacances/envies.tsx</code></div>
+    <div class="phone" id="pB"><div class="notch"></div><div class="app envie">
+      <div class="status"><span class="num">20:43</span><span>●●● ▮</span></div>
+      <div class="e-top"><button class="round" aria-label="Retour" data-go="pA"><svg class="ic"><use href="#i-back"/></svg></button>
+        <div><h2>Une envie à la fois</h2><p>Garde ce qui te tente, le Chat range le reste.</p></div></div>
+      <div class="hs types" id="types" role="tablist" aria-label="Types de sorties"></div>
+      <div class="deck" id="deck"></div>
+      <div class="actions">
+        <button class="round" id="bNo" aria-label="Pas pour moi"><svg class="ic"><use href="#i-x"/></svg></button>
+        <button class="round big" id="bAdd" aria-label="Ajouter au programme"><svg class="ic" style="width:26px;height:26px"><use href="#i-calp"/></svg></button>
+        <button class="round like" id="bLike" aria-label="Ça me tente"><svg class="ic"><use href="#i-heart"/></svg></button>
+      </div>
+      <div class="act-lab"><span>Pas pour moi</span><span class="big">Au programme</span><span>Ça me tente</span></div>
+      <div class="toast" id="tB"></div>
+    </div></div>
+    <ul class="notes">
+      <li><strong>L'étape qui donne envie</strong> : une carte plein écran par sortie. Photo, type, prix d'entrée, et le lieu SPAWT juste en dessous.</li>
+      <li>Trois gestes : <em>Pas pour moi</em> (réutilise <code>dismiss</code>), <em>Ça me tente</em> (réutilise <code>save</code> des envies), <em>Au programme</em> (ajout à l'agenda).</li>
+      <li>Filtre par type en haut, avec le nombre de sorties. Toucher la photo ouvre D, toucher le lieu ouvre sa fiche.</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <div class="lab"><b>C · Je choisis un jour</b><code>app/vacances/index.tsx</code></div>
+    <div class="phone" id="pC"><div class="notch"></div><div class="app">
+      <div class="status d"><span class="num">20:44</span><span>●●● ▮</span></div>
+      <div class="appbar"><button class="round" aria-label="Retour" data-go="pA"><svg class="ic"><use href="#i-back"/></svg></button><h1>Le calendrier des fêtes</h1><button class="round" aria-label="Partager"><svg class="ic s"><use href="#i-share"/></svg></button></div>
+      <div class="scroll" id="sC">
+        <div class="cal">
+          <div class="cal-h"><b>Déc. 2026 → janv. 2027</b><span>Touche un jour</span></div>
+          <div class="grid7" id="grid"></div>
+          <div class="cal-l"><span><i></i>Ton programme</span><span>Chiffre = nombre de sorties</span></div>
+        </div>
+        <div class="hs chips" id="chips" role="group" aria-label="Types"></div>
+        <div class="dayh"><h3 id="dTitle"></h3><span id="dCount" class="num"></span></div>
+        <div id="dList"></div>
+      </div>
+      <div class="toast" id="tC"></div>
+    </div></div>
+    <ul class="notes">
+      <li><strong>Un calendrier fait d'images</strong> : chaque case porte la photo du jour, on voit d'un coup d'œil les soirs qui brillent (24, 25, 31).</li>
+      <li>Chaque sortie : grande photo, badge de type, heure, <strong>prix « dès »</strong>, lieu avec sa note SPAWT, et le « + » du programme.</li>
+      <li>Sans tarif publié, on n'affiche pas de prix plutôt qu'un « à confirmer » qui refroidit.</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <div class="lab"><b>D · Fiche événement</b><code>app/evenement/[id].tsx</code></div>
+    <div class="phone" id="pD"><div class="notch"></div><div class="app">
+      <div class="scroll" id="sD"></div>
+      <div class="sticky"><div style="line-height:1.15;flex:0 0 auto"><small style="font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--gold-d)" id="stLab">DÈS</small><div class="num" style="font-weight:700;font-size:16px" id="stPrice"></div></div>
+        <button class="btn b-green" id="stAdd"></button></div>
+      <div class="toast" id="tD"></div>
+    </div></div>
+    <ul class="notes">
+      <li><strong>La photo prend la moitié de l'écran.</strong> Type, date et heure sont posés dessus.</li>
+      <li><strong>Prix d'entrée</strong> = le ticket le plus bas (enfant compris), avec le tarif adulte à côté. Gratuit est écrit « Gratuit ».</li>
+      <li><strong>Le lieu sur SPAWT</strong> : la fiche du lieu en carte (photo, note, spawts, compatibilité, trace du Chat), puis les autres sorties du même lieu.</li>
+      <li>Rappel choisi sur place, bouton d'ajout toujours visible en bas.</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <div class="lab"><b>E · Mon programme</b><code>app/agenda.tsx</code></div>
+    <div class="phone" id="pE"><div class="notch"></div><div class="app">
+      <div class="status over"><span class="num">20:46</span><span>●●● ▮</span></div>
+      <div class="scroll">
+        <div class="p-hero" id="pHero"></div>
+        <div class="cat"><img src="../assets/mascots/moka-reservation.png" alt=""><q id="catQ"></q></div>
+        <div id="tl"></div>
+        <div class="p-act"><button class="btn b-line"><svg class="ic s"><use href="#i-crew"/></svg>À la Bande</button><button class="btn b-line"><svg class="ic s"><use href="#i-cal"/></svg>Sur mon tél.</button></div>
+      </div>
+      <nav class="tabbar"><button class="tab"><svg class="ic"><use href="#i-home"/></svg>Accueil</button><button class="tab"><svg class="ic"><use href="#i-map"/></svg>Carte</button><button class="fab" aria-label="Spawter"><svg class="ic f" style="width:28px;height:28px"><use href="#i-paw"/></svg></button><button class="tab"><svg class="ic"><use href="#i-compass"/></svg>La Bande</button><button class="tab on"><svg class="ic"><use href="#i-user"/></svg>Palais</button></nav>
+    </div></div>
+    <ul class="notes">
+      <li>En tête, les photos de tes prochaines sorties : ton programme se regarde avant de se lire.</li>
+      <li>Chaque plan garde sa vignette, son type, son lieu et son prix d'entrée. Deux sorties à la même heure : carte ambre et proposition de plan B.</li>
+      <li>Export vers le calendrier du téléphone et partage à la Bande.</li>
+    </ul>
+  </div>
+  </div>
+
+  <div class="spec">
+    <section class="wide">
+      <h2>Six types qu'on reconnaît d'un coup d'œil</h2>
+      <p>Une icône et une couleur par type, toujours écrites en toutes lettres, posées sur la photo. Les couleurs restent celles de la charte.</p>
+      <div class="kinds" id="kinds"></div>
+    </section>
+    <section class="wide">
+      <h2>Règles d'affichage</h2>
+      <div class="rules">
+        <div><h3>Image</h3><ul><li>Ordre : <code>place_events.image_url</code>, sinon la photo de couverture de la fiche du lieu, sinon une photo du type.</li><li>Format 4:5 dans la découverte, 16:9 dans les listes, jamais de légende sous l'image.</li><li>Dégradé sombre en bas pour lire le texte blanc.</li></ul></div>
+        <div><h3>Prix</h3><ul><li>« Dès » = le ticket le plus bas publié (enfant compris).</li><li>Tarif adulte affiché à côté quand il diffère.</li><li><code>0</code> → « Gratuit » ; « À la carte » reste tel quel ; aucun tarif → pas de prix affiché.</li></ul></div>
+        <div><h3>Lien avec la fiche du lieu</h3><ul><li>Chaque événement porte un <code>place_id</code> obligatoire. Aujourd'hui, 5 lieux sur les 26 de la liste en ont un : les 21 autres sont à relier ou à créer avant la mise en ligne.</li><li>Sur la fiche du lieu, une rangée « Pendant les fêtes » montre ses événements.</li></ul></div>
+      </div>
+    </section>
+    <section>
+      <h2>Code</h2>
+      <ul>
+        <li><code>SeasonalTile</code> remplace <code>WrappedBanner</code> (carrousel Fêtes + Wrapped).</li>
+        <li><code>EventPhotoCard</code>, <code>KindBadge</code>, <code>PriceFrom</code> : briques communes à B, C, D et E.</li>
+        <li><code>EnvieDeck</code> (B) branché sur <code>useOutingsStore.perform('save'|'dismiss')</code>.</li>
+        <li><code>PhotoCalendar</code> : petit (ruban de la tuile) et grand (C).</li>
+        <li><code>PlaceFicheCard</code> : la fiche du lieu en carte, reprise dans D.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Données</h2>
+      <ul>
+        <li><code>place_events</code> : ajouter <code>kind</code>, <code>adult_xof</code>, <code>child_xof</code>, <code>price_label</code>, <code>status</code> (déjà présents dans le <code>agenda.json</code> de la maquette).</li>
+        <li><code>image_url</code> existe déjà : à remplir en priorité pour les sorties mises en avant.</li>
+        <li>Nouvelle table <code>agenda_entries</code> (lecture et écriture par le propriétaire seul), avec rappel et lien vers le calendrier du téléphone.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Mesure</h2>
+      <ul>
+        <li><code>season_tile_slide_viewed</code>, <code>envie_swiped</code> {geste, type}, <code>event_opened</code>, <code>event_place_opened</code>, <code>agenda_entry_added</code>.</li>
+        <li>Indicateur clé : part des personnes qui ajoutent au moins une sortie après avoir feuilleté.</li>
+        <li>Flag <code>vacances-abidjan</code> OFF par défaut, fenêtre 15 déc. → 5 janv.</li>
+      </ul>
+    </section>
+  </div>
+  <footer>Sorties, lieux, horaires et tarifs : données de la maquette « Mes vacances à Abidjan » (64 sorties).<br>Photos : banque d'images SPAWT, en remplacement des photos des lieux. Notes, nombres de spawts, compatibilités et traces du Chat : valeurs d'exemple.</footer>
+</main>
+
+<script>
+{
+const RAW=[["12-20","12-20","brunch","Brunch Africafé","Africafé — Ivoire Trade Center","Cocody","10:00",null,null,null,"Cuisine africaine contemporaine, café de spécialité","7954f9ad"],["12-20","12-20","brunch","Brunch dominical Azalaï","Azalaï Hôtel Abidjan","Marcory","11:00",25000,10000,null,"Buffet, grillades, musique live, piscine enfants","ed6bfec3"],["12-20","12-20","brunch","Lazy Sunday","Parenthèse","Marcory",null,null,null,null,"Brunch dominical","1a494da7"],["12-20","12-22","marche","Marché de Noël de l'ADEM","Patinoire du Sofitel Abidjan Hôtel Ivoire","Cocody","09:00",null,null,null,"Créateurs et restauration sur place",null],["12-20","12-23","marche","Grand Marché de Noël","Mövenpick Hotel Abidjan","Plateau",null,null,null,null,"Stands gourmands.",null],["12-20","12-27","marche","Noël au 7e Ciel","Noom Hotel Abidjan Plateau","Plateau","09:00",null,null,null,"Cinq chalets, chocolats et gourmandises. Marché au 7e étage.",null],["12-20","12-31","marche","Les Jardins enchantés de l'ITC","Ivoire Trade Center","Cocody",null,null,null,null,"Installations de fêtes et restauration au Food Hall",null],["12-20","12-25","popup","Orencha Tea House","Mövenpick Hotel Abidjan","Plateau",null,null,null,null,"Résidence de matchas, thés glacés et gourmandises",null],["12-21","12-27","popup","Suggestions de Noël","Akoula Kan","Assinie",null,null,null,null,"Suggestions festives en supplément de la carte",null],["12-22","12-31","sortie","Foire Internationale de Treichville","Foire Internationale de Treichville","Treichville",null,null,null,null,"Programmation gourmande",null],["12-24","12-24","diner","Menu de Noël","L'Éléphant d'Or · Casino Barrière","Cocody",null,35000,15000,null,"Coupe de champagne, entrée, plat et dessert",null],["12-24","12-24","diner","Menu de Noël","Hôtel Tiama","Plateau","19:30",55000,null,null,"Langouste de San Pedro, chapon farci et bûche.",null],["12-24","12-24","diner","Réveillon de Noël","Parenthèse","Marcory","19:00",75000,null,null,"","1a494da7"],["12-24","12-25","diner","Midnight Christmas","Nola Rooftop","Cocody","19:00",60000,null,null,"Amuse-bouche, entrée, plat, dessert et coupe de Moët & Chandon. Places limitées.",null],["12-24","12-24","diner","Dîner de Noël La Brasserie","Sofitel Abidjan Hôtel Ivoire","Cocody","19:30",60000,null,null,"Menu 4 plats avec vins et softs",null],["12-24","12-24","diner","Noël au Toit d'Abidjan","Sofitel Abidjan Hôtel Ivoire","Cocody","19:30",70000,null,null,"Buffet gastronomique, vins, softs et musique live",null],["12-24","12-24","diner","Dîner enchanté de Noël","Pullman Abidjan","Plateau","20:00",70000,35000,null,"Dîner cinq temps, boissons sélectionnées et musique live",null],["12-24","12-24","diner","El Padrino Christmas Dinner","El Padrino","Plateau",null,90000,null,null,"Lady K & Band et DJ Jaykoff",null],["12-24","12-24","diner","Menu de Noël","Le Grand Large","Marcory",null,95000,null,null,"Cocktail champagne, veau Rossini ou turbot.","90586a0a"],["12-24","12-24","diner","Noël au Cercle","Le Cercle","Cocody",null,120000,40000,null,"Champagne inclus",null],["12-24","12-24","diner","Christmas Edition","Calla Abidjan","Marcory",null,null,null,"À la carte","DJs Meryl, Daryl et Kade","dd0e38cd"],["12-24","12-24","diner","Veillée de Noël","Noom Hotel Abidjan Plateau","Plateau",null,null,null,null,"",null],["12-24","12-24","diner","Bulles & Paillettes","Seen Hotel Abidjan Plateau","Plateau",null,null,null,null,"",null],["12-25","12-25","brunch","Brunch de Noël","Liva · Novotel Abidjan Marcory","Marcory",null,null,null,null,"",null],["12-25","12-25","brunch","Brunch de Noël","Pullman Abidjan","Plateau","12:00",60000,30000,null,"Saumon, foie gras, huîtres, dinde et chapon",null],["12-25","12-25","brunch","Brunch de Noël","Sofitel Abidjan Hôtel Ivoire","Cocody","12:30",70000,null,null,"Champagne, piscine, espace enfants et musique live.",null],["12-25","12-25","brunch","Grand Brunch de Noël","Parenthèse","Marcory",null,70000,null,null,"Trentaine de créations sucrées et salées.","1a494da7"],["12-25","12-25","diner","Menu de Noël","L'Éléphant d'Or · Casino Barrière","Cocody",null,35000,null,null,"Menu de fêtes",null],["12-25","12-25","diner","Déjeuner de Noël","Hôtel Tiama","Plateau","12:00",55000,null,null,"Menu de Noël",null],["12-25","12-25","brunch","Brunch de Noël","Noom Hotel Abidjan Plateau","Plateau",null,null,null,null,"",null],["12-25","12-25","brunch","Brunch de Noël","Seen Hotel Abidjan Plateau","Plateau",null,null,null,null,"",null],["12-25","12-25","diner","Nola Club Art","Nola Rooftop","Cocody",null,null,null,null,"Dîner fusion, danse et performances.",null],["12-27","12-27","brunch","Special Thanks 2026","Pullman Abidjan","Plateau","12:30",40000,20000,null,"",null],["12-27","12-27","brunch","Brunch Africafé","Africafé — Ivoire Trade Center","Cocody","10:00",null,null,null,"Brunch dominical","7954f9ad"],["12-31","12-31","reveillon","Réveillon Villa Alfira","Villa Alfira","Cocody","19:30",35000,null,null,"Plusieurs formules, places limitées.",null],["12-31","01-01","reveillon","Party Time","Sofitel Abidjan Hôtel Ivoire","Cocody","22:00",50000,null,null,"DJ, open bar de 23 h 30 à 1 h 30, tapas à la carte.",null],["12-31","12-31","reveillon","Réveillon Villa Ayaba","Villa Ayaba","Marcory",null,65000,null,null,"Dîner et DJ. Champagne, salade terre-mer, bœuf Wellington et pavlova.",null],["12-31","12-31","reveillon","Grand buffet de la Saint-Sylvestre","L'Éléphant d'Or · Casino Barrière","Cocody",null,75000,15000,null,"Champagne, fruits de mer, kédjénou de pintade et attiéké palmiste.",null],["12-31","01-01","reveillon","Réveillon La Brasserie","Sofitel Abidjan Hôtel Ivoire","Cocody","19:30",100000,null,null,"Buffet français, vins et softs, champagne à minuit et feu d'artifice.",null],["12-31","12-31","reveillon","Réveillon Nola Rooftop","Nola Rooftop","Cocody",null,120000,null,null,"Huîtres Gillardeau, entrée, plat, dessert et coupe de Moët & Chandon.",null],["12-31","12-31","reveillon","Gala El Padrino","El Padrino","Plateau",null,125000,null,null,"Lady K & Band et DJ Passo.",null],["12-31","12-31","reveillon","Une Nuit Tropicale","Hôtel Tiama","Plateau",null,145000,50000,null,"Dîner, DJ et champagne à minuit.",null],["12-31","12-31","reveillon","Réveillon Salle des fêtes","Sofitel Abidjan Hôtel Ivoire","Cocody",null,150000,null,null,"Buffet intercontinental, DJ, piste de danse et feu d'artifice.",null],["12-31","12-31","reveillon","La Nuit des Étoiles","Pullman Abidjan","Plateau",null,160000,80000,null,"Apéritif champagne, buffet Abidjan to the world, spectacle et parade de minuit.",null],["12-31","12-31","reveillon","New Year Celebration","Parenthèse","Marcory","19:00",165000,null,null,"Dîner de gala et passage à 2027.","1a494da7"],["12-31","12-31","reveillon","Réveillon au Toit d'Abidjan","Sofitel Abidjan Hôtel Ivoire","Cocody",null,200000,null,null,"Buffet gastronomique au 24e étage, champagne pendant le dîner et feu d'artifice.",null],["12-31","12-31","reveillon","Dîner de Saint-Sylvestre","Noom Hotel Abidjan Plateau","Plateau",null,null,null,null,"",null],["12-31","12-31","reveillon","Dîner du réveillon","Liva · Novotel Abidjan Marcory","Marcory",null,null,null,null,"",null],["01-01","01-01","sortie","Spectacle de drones et feu d'artifice","Promenade lagunaire","Plateau","00:00",0,null,"Gratuit","Dans la nuit du 31 décembre au 1er janvier.",null],["01-01","01-01","brunch","Brunch du Nouvel An","Pullman Abidjan","Plateau","12:00",60000,30000,null,"Champagne, saumon, foie gras, huîtres, langoustes et gambas.",null],["01-01","01-01","brunch","Brunch du Nouvel An","Sofitel Abidjan Hôtel Ivoire","Cocody","12:30",70000,null,null,"Champagne, piscine, espace enfants et musique live.",null],["01-01","01-01","brunch","Grand Brunch du Nouvel An","Onomo Hôtel Abidjan Airport","Port-Bouët","12:00",30000,20000,null,"Coupe de bulles offerte.",null],["01-01","01-01","brunch","Brunch du Nouvel An","Noom Hotel Abidjan Plateau","Plateau",null,null,null,null,"",null],["01-01","01-01","brunch","Brunch du Nouvel An","Mövenpick Hotel Abidjan","Plateau",null,null,null,null,"",null],["01-01","01-01","brunch","Brunch du Nouvel An","Liva · Novotel Abidjan Marcory","Marcory",null,null,null,null,"",null],["01-01","01-01","brunch","Brunch Akwaba 2027","Seen Hotel Abidjan Plateau","Plateau",null,null,null,null,"",null],["01-01","01-01","diner","Nola Club Art","Nola Rooftop","Cocody",null,null,null,null,"Dîner fusion et performances.",null],["01-01","01-05","popup","Galette des rois","Africafé · Cafés participants","Abidjan",null,null,null,null,"L'offre est annoncée pour tout janvier.",null],["01-02","01-03","sortie","Fresh Touch Assinie","Fresh Touch Assinie","Assinie","21:00",100000,null,null,"Soirée plage et restauration.",null],["01-03","01-03","brunch","Brunch Africafé","Africafé — Ivoire Trade Center","Cocody","10:00",null,null,null,"Brunch dominical","7954f9ad"],["01-03","01-03","brunch","Brunch dominical Azalaï","Azalaï Hôtel Abidjan","Marcory","11:00",25000,10000,null,"Tarif habituel.","ed6bfec3"],["01-03","01-03","brunch","Sunday Brunch","Mövenpick Hotel Abidjan","Plateau","11:30",40000,20000,null,"Tarif habituel, prix enfant de 6 à 12 ans.",null],["01-03","01-03","brunch","Buffet dominical","Liva · Novotel Abidjan Marcory","Marcory",null,null,null,null,"Kids Club et parking.",null],["01-03","01-03","sortie","Dernier jour du programme des fêtes","Pullman Abidjan","Plateau",null,null,null,null,"",null]];
+const toD=s=>(s.startsWith("01")?"2027-":"2026-")+s;
+const EV=RAW.map((r,i)=>({id:i,start:toD(r[0]),end:toD(r[1]),kind:r[2],title:r[3],venue:r[4],area:r[5],time:r[6],adult:r[7],child:r[8],label:r[9],det:r[10],pid:r[11]}));
+const KIND={
+ reveillon:{l:"Réveillon",i:"glass",bg:"#C8A44E",fg:"#0A0A0A",img:["opt-ambiance","opt-romantique","opt-radar-foule","opt-terrasse"],d:"Soirées du 31 : dîner et passage à minuit"},
+ diner:{l:"À table",i:"fork",bg:"#2D6B4F",fg:"#FAFAF8",img:["opt-intime","opt-exigeant","opt-note","table-murmure","opt-romantique"],d:"Dîners et menus de Noël"},
+ brunch:{l:"Brunch",i:"sun",bg:"#E89A39",fg:"#0A0A0A",img:["opt-festive","table-braise","opt-tablee","table-memoire","opt-bonmoment"],d:"Brunchs de fêtes et du dimanche"},
+ marche:{l:"Marché",i:"stall",bg:"#EFE8DC",fg:"#0A0A0A",img:["opt-radar-quartier","opt-radar-inities","opt-maquis"],d:"Marchés de Noël, chalets, créateurs"},
+ popup:{l:"Pop-up",i:"cup",bg:"#E8D5A0",fg:"#0A0A0A",img:["dessert","table-omnivore"],d:"Offres éphémères, thés, galettes"},
+ sortie:{l:"Sortie",i:"fire",bg:"#FFFFFF",fg:"#0A0A0A",img:["opt-radar-foule","opt-terrasse","photo-cheers"],d:"Feux d'artifice, plage, foires"}
+};
+const OVR={39:"opt-terrasse",13:"opt-ambiance",48:"opt-radar-foule",58:"opt-terrasse"};
+const imgOf=e=>`../assets/ev/${OVR[e.id]||KIND[e.kind].img[e.id%KIND[e.kind].img.length]}.jpg`;
+const FICHE=v=>{let h=0;for(const c of v)h=(h*31+c.charCodeAt(0))%997;return{note:(4+(h%9)/10).toFixed(1).replace(".",","),spawts:12+h%70,match:78+h%19,img:`../assets/ev/${["photo-restaurant","opt-ambiance","opt-intime","opt-spots","opt-terrasse","opt-maquis"][h%6]}.jpg`}};
+const TRACE={"Nola Rooftop":"Monte avant 19 h pour le coucher de soleil sur la lagune, la vue vaut la réservation.","Parenthèse":"Le genre d'adresse où on reste pour le dessert. Réserve la terrasse.","Pullman Abidjan":"Le buffet est long : viens avec faim et sans montre."};
+const fmt=n=>n.toLocaleString("fr-FR").replace(/[  ]/g," ")+" F";
+const priceOf=e=>{if(e.adult===0)return{main:"Gratuit",sub:null,free:true};
+  const v=[e.adult,e.child].filter(x=>x>0);if(v.length){const m=Math.min(...v);return{main:fmt(m),kid:!!(e.child&&e.child<e.adult),sub:e.child&&e.child<e.adult?`ticket enfant<br>adulte ${fmt(e.adult)}`:"par adulte"}}
+  if(e.label)return{main:e.label,sub:null,label:true};return null};
+const DAYS=[];for(let d=new Date(Date.UTC(2026,11,20,12));d<=new Date(Date.UTC(2027,0,5,12));d.setUTCDate(d.getUTCDate()+1))DAYS.push(d.toISOString().slice(0,10));
+const on=day=>EV.filter(e=>e.start<=day&&e.end>=day);
+const score=e=>(priceOf(e)?2:0)+(e.time?1:0)+(e.det?1:0)+(e.start===e.end?1:0);
+const best=day=>on(day).sort((a,b)=>score(b)-score(a))[0];
+const DW=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."],DWL=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
+const MO=m=>m===0?"janvier":"décembre",MOS=m=>m===0?"janv.":"déc.";
+const dd=s=>new Date(s+"T12:00:00Z");
+const nice=s=>{const d=dd(s);return `${DWL[d.getUTCDay()]} ${d.getUTCDate()} ${MO(d.getUTCMonth())}`};
+const short=s=>{const d=dd(s);return `${DW[d.getUTCDay()]} ${d.getUTCDate()} ${MOS(d.getUTCMonth())}`};
+const when=e=>(e.start===e.end?short(e.start):`${short(e.start)} → ${short(e.end)}`)+(e.time?` · ${e.time.replace(":","h")}`:"");
+const badge=(k,extra="")=>{const K=KIND[k];return `<span class="kind" style="background:${K.bg};color:${K.fg};${extra}"><svg class="ic xs"><use href="#i-${K.i}"/></svg>${K.l}</span>`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dès=p=>p.free||p.label?"":"<small>dès</small>";
+
+const S={mine:new Set([0,12,13,41]),day:"2026-12-24",kind:"tout",bKind:"tout",ev:13,gone:new Set()};
+const toast=(id,h)=>{const t=document.getElementById(id);t.innerHTML=h;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2000)};
+const go=id=>{const p=document.getElementById(id);p.scrollIntoView({behavior:"smooth",block:"center",inline:"center"});p.animate([{boxShadow:"0 0 0 1px rgba(10,10,10,.14),0 0 0 9px #161616,0 0 0 16px rgba(200,164,78,.8)"},{boxShadow:"0 0 0 1px rgba(10,10,10,.14),0 0 0 9px #161616,0 0 0 16px rgba(200,164,78,0)"}],{duration:900})};
+const mineDays=()=>new Set([...S.mine].flatMap(i=>DAYS.filter(d=>EV[i].start<=d&&EV[i].end>=d)));
+const toggleMine=(i,t)=>{if(S.mine.has(i)){S.mine.delete(i);toast(t,`Retiré : <b>${esc(EV[i].title)}</b>`)}else{S.mine.add(i);toast(t,`<svg class="ic s"><use href="#i-check"/></svg>Au programme : <b>${esc(EV[i].title)}</b>`)}renderAll()};
+
+const PICKS=[39,24,5,48];
+function renderA(){
+  const sl=document.getElementById("slides");
+  if(!sl.children.length){sl.innerHTML=PICKS.map(i=>{const e=EV[i],p=priceOf(e);return `<button class="slide" data-ev="${i}" aria-label="${esc(e.title)}">
+    <img src="${imgOf(e)}" alt=""><span class="scrim"></span>
+    <div class="s-top">${badge(e.kind)}<span class="tag-season">LES FÊTES À ABIDJAN</span></div>
+    <div class="s-bot" style="text-align:left"><h3>${esc(e.title)}</h3><div class="s-meta"><span>${short(e.start)} · ${esc(e.venue)}</span>${p?`<span class="price num">${dès(p)}${p.main}</span>`:""}</div></div></button>`}).join("");
+  document.getElementById("dots").innerHTML=PICKS.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("");}
+  const md=mineDays();
+  document.getElementById("ribbon").innerHTML=DAYS.map(d=>{const b=best(d),n=on(d).length,x=dd(d);return `<button class="rd ${md.has(d)?"mine":""}" data-day="${d}" aria-label="${nice(d)}, ${n} sorties"><img src="${imgOf(b)}" alt=""><span>${DW[x.getUTCDay()]}</span><b class="num">${x.getUTCDate()}</b></button>`}).join("");
+  document.getElementById("total").textContent=EV.length;
+  document.getElementById("progN").textContent=S.mine.size;
+}
+document.getElementById("slides").addEventListener("scroll",e=>{const i=Math.round(e.target.scrollLeft/e.target.clientWidth);document.querySelectorAll("#dots i").forEach((d,j)=>d.classList.toggle("on",j===i))});
+
+const bList=()=>EV.filter(e=>(S.bKind==="tout"||e.kind===S.bKind)&&!S.gone.has(e.id)&&!S.mine.has(e.id)).sort((a,b)=>score(b)-score(a)||a.start.localeCompare(b.start));
+function renderB(){
+  const counts=k=>EV.filter(e=>k==="tout"||e.kind===k).length;
+  document.getElementById("types").innerHTML=["tout",...Object.keys(KIND)].map(k=>`<button class="ty ${S.bKind===k?"on":""}" data-k="${k}" role="tab" aria-selected="${S.bKind===k}">${k==="tout"?"Tout":`<svg class="ic s"><use href="#i-${KIND[k].i}"/></svg>${KIND[k].l}`}<span class="n num">${counts(k)}</span></button>`).join("");
+  const l=bList();
+  document.getElementById("deck").innerHTML=l.slice(0,2).reverse().map((e,j,a)=>{const p=priceOf(e),f=FICHE(e.venue),top=j===a.length-1;return `<article class="card ${top?"":"back"}" data-ev="${e.id}">
+    <img src="${imgOf(e)}" alt=""><span class="scrim"></span>
+    <span class="c-kind">${badge(e.kind,"height:30px;font-size:12.5px")}</span>
+    ${p?`<span class="c-price num"><small>${p.free?"ENTRÉE":p.label?"PRIX":"DÈS"}</small><b>${p.main}</b>${p.kid?`<small style="letter-spacing:0;font-weight:500">enfant · adulte ${fmt(e.adult)}</small>`:""}</span>`:""}
+    <div class="c-info"><div class="c-when">${when(e)}</div><h3>${esc(e.title)}</h3>${e.det?`<div class="c-det">${esc(e.det)}</div>`:""}
+      <button class="c-place" aria-label="Fiche du lieu ${esc(e.venue)}"><img src="${f.img}" alt=""><div><b>${esc(e.venue)}</b><span>${esc(e.area)} · <span style="color:var(--gold-l)">★</span> ${f.note} · ${f.match} % pour toi</span></div><svg class="ic s"><use href="#i-next"/></svg></button></div></article>`}).join("")||`<div style="display:grid;place-items:center;height:100%;text-align:center;color:rgba(255,255,255,.7);padding:24px">Tu as tout vu dans ce type.<br>Le Chat t'en garde d'autres pour demain.</div>`;
+}
+function swipe(dir){const top=document.querySelector("#deck .card:not(.back)");if(!top)return;const i=+top.dataset.ev;
+  top.classList.add(dir>0?"out-r":"out-l");
+  if(dir===2){S.mine.add(i);toast("tB",`<svg class="ic s"><use href="#i-check"/></svg>Au programme : <b>${esc(EV[i].title)}</b>`)}
+  else if(dir===1)toast("tB",`<svg class="ic s"><use href="#i-heart"/></svg>Gardé dans tes envies`);
+  S.gone.add(i);setTimeout(renderAll,280)}
+document.getElementById("bNo").onclick=()=>swipe(-1);
+document.getElementById("bLike").onclick=()=>swipe(1);
+document.getElementById("bAdd").onclick=()=>swipe(2);
+document.getElementById("types").onclick=e=>{const b=e.target.closest(".ty");if(b){S.bKind=b.dataset.k;renderB()}};
+
+function renderC(){
+  const md=mineDays();
+  let h=["L","M","M","J","V","S","D"].map(x=>`<div class="dw">${x}</div>`).join("");
+  const start=new Date(Date.UTC(2026,11,14,12));
+  for(let i=0;i<28;i++){const x=new Date(start);x.setUTCDate(start.getUTCDate()+i);const d=x.toISOString().slice(0,10),n=on(d).length;
+    if(!n){h+=`<div class="cd off"><b class="num">${x.getUTCDate()}</b></div>`;continue}
+    h+=`<button class="cd ${md.has(d)?"mine":""} ${S.day===d?"sel":""}" data-day="${d}" aria-label="${nice(d)}, ${n} sorties"><img src="${imgOf(best(d))}" alt=""><b class="num">${x.getUTCDate()}</b><small class="num">${n}</small></button>`}
+  document.getElementById("grid").innerHTML=h;
+  const list=on(S.day);
+  document.getElementById("chips").innerHTML=["tout",...Object.keys(KIND)].filter(k=>k==="tout"||list.some(e=>e.kind===k)).map(k=>`<button class="chip ${S.kind===k?"on":""}" data-k="${k}">${k==="tout"?"Tout":`<svg class="ic s"><use href="#i-${KIND[k].i}"/></svg>${KIND[k].l}`}</button>`).join("");
+  const f=list.filter(e=>S.kind==="tout"||e.kind===S.kind).sort((a,b)=>score(b)-score(a));
+  document.getElementById("dTitle").textContent=nice(S.day);
+  document.getElementById("dCount").textContent=`${f.length} sortie${f.length>1?"s":""}`;
+  document.getElementById("dList").innerHTML=f.slice(0,6).map(card).join("")+(f.length>6?`<button class="btn b-line more">Voir les ${f.length-6} autres</button>`:"");
+}
+function card(e){const p=priceOf(e),fi=FICHE(e.venue),m=S.mine.has(e.id);return `<div class="evc">
+  <button class="ph" data-open="${e.id}" aria-label="Ouvrir ${esc(e.title)}"><img src="${imgOf(e)}" alt="">${badge(e.kind)}${e.time?`<span class="tm num">${e.time.replace(":","h")}</span>`:""}${p?`<span class="price num">${dès(p)}${p.main}</span>`:""}</button>
+  <div class="bd"><div><h4>${esc(e.title)}</h4><div class="vn"><img src="${fi.img}" alt=""><b>${esc(e.venue)}</b><span>· <span class="star">★</span> ${fi.note}</span></div></div>
+  <button class="add ${m?"on":""}" data-add="${e.id}" aria-pressed="${m}" aria-label="${m?"Retirer du":"Ajouter au"} programme"><svg class="ic s"><use href="#i-${m?"check":"plus"}"/></svg></button></div></div>`}
+document.getElementById("chips").onclick=e=>{const b=e.target.closest(".chip");if(b){S.kind=b.dataset.k;renderC()}};
+
+function renderD(keep){const e=EV[S.ev],p=priceOf(e),fi=FICHE(e.venue),m=S.mine.has(e.id);
+  const others=EV.filter(x=>x.venue===e.venue&&x.id!==e.id).slice(0,6);
+  const sD=document.getElementById("sD"),st=sD.scrollTop;
+  sD.innerHTML=`
+  <div class="hero"><img src="${imgOf(e)}" alt=""><span class="scrim"></span>
+    <div class="status over"><span class="num">20:45</span><span>●●● ▮</span></div>
+    <div class="bar"><button class="round glass" aria-label="Retour" data-go="pC"><svg class="ic"><use href="#i-back"/></svg></button><button class="round glass" aria-label="Ça me tente"><svg class="ic"><use href="#i-heart"/></svg></button><button class="round glass" aria-label="Partager"><svg class="ic"><use href="#i-share"/></svg></button></div>
+    <div class="info">${badge(e.kind,"height:30px;font-size:12.5px")}<h2>${esc(e.title)}</h2><div class="w">${when(e)} · ${esc(e.area)}</div></div></div>
+  ${p?`<div class="f-price"><div><small>${p.free?"ENTRÉE":p.label?"PRIX":"DÈS"}</small><div class="big num">${p.main}</div></div>${p.sub?`<div class="sub num">${p.sub}</div>`:""}</div>`:""}
+  ${e.det?`<div class="f-sec"><h5>AU PROGRAMME</h5><p>${esc(e.det)}</p></div>`:""}
+  <div class="f-sec"><h5>LE LIEU SUR SPAWT</h5>
+    <button class="fiche"><div class="cv"><img src="${fi.img}" alt=""><span class="scrim"></span><div><b>${esc(e.venue)}</b><span>${esc(e.area)}</span></div></div>
+    <div class="st"><span class="pill"><span class="star">★</span> ${fi.note}</span><span class="pill num">${fi.spawts} spawts</span><span class="pill g num">${fi.match} % pour toi</span></div>
+    <q>${esc(TRACE[e.venue]||"Une adresse que la Bande garde pour les grandes occasions.")}</q>
+    <div class="go"><span>Voir la fiche du lieu</span><svg class="ic s"><use href="#i-next"/></svg></div></button></div>
+  ${others.length?`<div class="f-sec"><h5>AUSSI ICI PENDANT LES FÊTES</h5><div class="hs also">${others.map(o=>`<button data-open="${o.id}"><img src="${imgOf(o)}" alt=""><b>${esc(o.title)}</b><span>${short(o.start)}</span></button>`).join("")}</div></div>`:""}
+  <div class="f-sec"><h5>ME RAPPELER</h5><div class="remind" role="radiogroup" aria-label="Rappel"><button class="opt on" role="radio" aria-checked="true"><svg class="ic xs"><use href="#i-bell"/></svg>La veille, 18h</button><button class="opt" role="radio" aria-checked="false">2 h avant</button><button class="opt" role="radio" aria-checked="false">Aucun</button></div></div>
+  <div style="height:100px"></div>`;
+  sD.scrollTop=keep?st:0;
+  document.getElementById("stLab").textContent=p?(p.free?"ENTRÉE":p.label?"PRIX":"DÈS"):"";
+  document.getElementById("stPrice").textContent=p?p.main:"";
+  const b=document.getElementById("stAdd");b.innerHTML=`<svg class="ic s"><use href="#i-${m?"check":"calp"}"/></svg>${m?"Dans ton programme":"Ajouter au programme"}`;b.className="btn "+(m?"b-line":"b-green");
+  sD.querySelectorAll(".opt").forEach(o=>o.onclick=()=>{o.parentElement.querySelectorAll(".opt").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-checked","false")});o.classList.add("on");o.setAttribute("aria-checked","true")});
+}
+document.getElementById("stAdd").onclick=()=>toggleMine(S.ev,"tD");
+
+function renderE(){const l=[...S.mine].map(i=>EV[i]).sort((a,b)=>(a.start+(a.time||"99")).localeCompare(b.start+(b.time||"99")));
+  const pics=[...l,...EV.slice(0,3)].slice(0,3);
+  const nd=new Set(l.map(e=>e.start)).size;
+  document.getElementById("pHero").innerHTML=pics.map(e=>`<img src="${imgOf(e)}" alt="">`).join("")+`<span class="scrim"></span><div><h2>Mon programme des fêtes</h2><span class="num">${l.length} sortie${l.length>1?"s":""} · ${nd} jour${nd>1?"s":""}</span></div>`;
+  const by={};l.forEach(e=>(by[e.start]=by[e.start]||[]).push(e));
+  let clashDay=null;
+  document.getElementById("tl").innerHTML=Object.keys(by).sort().map(d=>{const g=by[d],hs={};g.forEach(e=>e.time&&(hs[e.time]=(hs[e.time]||0)+1));const c=Object.values(hs).some(n=>n>1);if(c&&!clashDay)clashDay=d;
+    return `<div class="tl-d">${nice(d)}</div>${c?`<div class="conflict"><svg class="ic s" style="color:var(--amber)"><use href="#i-alert"/></svg><span><b>Deux sorties à la même heure.</b> Garde-en une, l'autre passe en plan B.</span></div>`:""}`+
+    g.map(e=>{const p=priceOf(e);return `<button class="pl ${c&&hs[e.time]>1?"conf":""}" data-open="${e.id}"><img src="${imgOf(e)}" alt=""><div>${badge(e.kind)}<b>${esc(e.title)}</b><span>${e.time?e.time.replace(":","h")+" · ":""}${esc(e.venue)}${p?` · ${p.free||p.label?"":"dès "}${p.main}`:""}</span></div><svg class="ic s" style="color:var(--gris)"><use href="#i-next"/></svg></button>`}).join("")}).join("")||`<div style="padding:20px 16px;color:var(--graphite)">Rien encore. Feuillette les fêtes et garde ce qui te tente.</div>`;
+  const n=l[0];
+  document.getElementById("catQ").innerHTML=clashDay?`Le <b>${dd(clashDay).getUTCDate()}</b>, deux sorties tombent à la même heure. Garde l'autre en plan B, je te préviens si une place se libère.`:n?`Ta première sortie : <b>${esc(n.title)}</b>, ${short(n.start)}. Je te le rappelle la veille.`:`Commence par feuilleter, je range tout ici.`;
+}
+
+document.addEventListener("click",e=>{
+  const add=e.target.closest("[data-add]");if(add){toggleMine(+add.dataset.add,"tC");return}
+  if(e.target.closest(".c-place")){toast("tB","La fiche du lieu s'ouvre ici (écran fiche lieu existant)");return}
+  const op=e.target.closest("[data-open],.slide[data-ev],#deck .card:not(.back)");if(op){S.ev=+(op.dataset.open??op.dataset.ev);renderD();go("pD");return}
+  const day=e.target.closest("[data-day]");if(day){S.day=day.dataset.day;S.kind="tout";renderC();if(day.classList.contains("rd"))go("pC");return}
+  const g=e.target.closest("[data-go]");if(g)go(g.dataset.go);
+});
+document.getElementById("kinds").innerHTML=Object.entries(KIND).map(([k,K])=>`<figure><img src="../assets/ev/${K.img[0]}.jpg" alt=""><figcaption>${badge(k)}<small>${K.d} · <b class="num">${EV.filter(e=>e.kind===k).length}</b> sorties</small></figcaption></figure>`).join("");
+function renderAll(){renderA();renderB();renderC();renderE();renderD(true)}
+renderAll();
+}
+</script>
+</body>
+</html>
+<script>
+{const m=location.hash.match(/^#solo-(\w+)/);if(m){const p=document.getElementById(m[1]);const s=document.createElement('style');s.textContent='html,body{background:#fff!important;margin:0}body>*{display:none!important}body>.phone{display:block!important;margin:10px;box-shadow:0 0 0 1px rgba(10,10,10,.14),0 0 0 9px #161616!important}';document.head.appendChild(s);document.body.appendChild(p);}}
+</script>
