@@ -96,7 +96,7 @@ export function HolidayEventInfo({ event, full = false, day }: { event: HolidayE
   const { colors, spacing, typography } = useTheme();
   const price = entryPrice(event);
   const priceLabel = event.adult_xof === 0 ? t("holidays.free") : price != null
-    ? t("holidays.price_from", { price: formatXofAmount(price) ?? "0" })
+    ? t(event.child_xof != null ? "holidays.adult_price" : "holidays.price_from", { price: formatXofAmount(price) ?? "0" })
     : event.price_label ?? t("holidays.price_pending");
   return (
     <View style={{ gap: spacing.xs }}>

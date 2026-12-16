@@ -26,12 +26,13 @@ describe("agenda des fêtes", () => {
     expect(HOLIDAY_DAYS.at(-1)).toBe("2027-01-05");
   });
 
-  it("garde un réveillon sur ses deux dates et affiche son prix d'entrée le plus bas", () => {
+  it("garde un réveillon sur ses deux dates et affiche le tarif adulte plutôt que le tarif enfant", () => {
     const parsed = holidayEventSchema.parse(event);
     expect(eventSpansDay(parsed, "2026-12-31")).toBe(true);
     expect(eventSpansDay(parsed, "2027-01-01")).toBe(true);
     expect(eventSpansDay(parsed, "2027-01-02")).toBe(false);
-    expect(entryPrice(parsed)).toBe(8000);
+    expect(entryPrice(parsed)).toBe(12000);
+    expect(entryPrice({ adult_xof: null, child_xof: 8000 })).toBeNull();
     expect(entryPrice({ adult_xof: 0, child_xof: null })).toBe(0);
     expect(entryPrice({ adult_xof: null, child_xof: null })).toBeNull();
   });

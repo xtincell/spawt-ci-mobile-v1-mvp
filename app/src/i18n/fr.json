@@ -1234,6 +1234,7 @@
     "free": "Gratuit",
     "small_prices": "Moins de {{price}} F CFA",
     "price_from": "Dès {{price}} F CFA",
+    "adult_price": "{{price}} F CFA par adulte",
     "price_pending": "Prix à confirmer",
     "day_label_one": "{{day}}, {{count}} sortie",
     "day_label_other": "{{day}}, {{count}} sorties",

@@ -101,7 +101,5 @@ export function holidayEditorialPick(events: readonly HolidayEvent[], now = new 
 }
 
 export function entryPrice(event: Pick<HolidayEvent, "adult_xof" | "child_xof">): number | null {
-  const { adult_xof: adult, child_xof: child } = event;
-  if (adult == null) return child ?? null;
-  return child == null ? adult : Math.min(adult, child);
+  return event.adult_xof ?? null;
 }
