@@ -6,7 +6,7 @@ export const NBSP = " ";
 
 export const PLACE_BUDGET_TIERS = [1, 2, 3, 4] as const;
 export type PlaceBudgetTier = typeof PLACE_BUDGET_TIERS[number];
-const MID_BUDGET_START = 10_000;
+export const MID_BUDGET_START = 10_000;
 const HIGH_BUDGET_START = 15_000;
 /** La liasse, « Budget de suspendu » : 25 000 F CFA et plus par personne (décisions d'Alexandre, 02 et 05/12/2026). */
 const LIASSE_BUDGET_START = 25_000;

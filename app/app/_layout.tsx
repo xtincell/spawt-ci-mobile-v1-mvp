@@ -391,6 +391,8 @@ export default function RootLayout() {
             />
             <Stack.Screen name="search" options={{ presentation: "modal" }} />
             <Stack.Screen name="saved" options={{ presentation: "card" }} />
+            <Stack.Screen name="fetes/index" options={{ presentation: "card" }} />
+            <Stack.Screen name="fetes/[id]" options={{ presentation: "card" }} />
             {/* Sprint 2 — modes plein écran (flags mode-rapide / mode-explore). */}
             <Stack.Screen name="rapide" options={{ presentation: "card" }} />
             <Stack.Screen name="explore" options={{ presentation: "card" }} />

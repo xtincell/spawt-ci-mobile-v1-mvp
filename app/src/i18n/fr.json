@@ -528,7 +528,7 @@
   "share": {
     "button_label": "Partager",
     "dialog_title": "Partager via",
-    "message_template": "🍽️ {{name}} — {{neighborhood}} · {{cuisine}}\n★ {{rating}} pondérée · {{score}}% pour ton Palais\n\nFiche dans l’app SPAWT (à installer) : {{url}}\n\nvia SPAWT — la bande du goût à Abidjan.",
+    "message_template": "🍽️ {{name}} — {{neighborhood}} · {{cuisine}}\n★ {{rating}} pondérée · {{score}} % pour toi\n\nFiche dans l’app SPAWT (à installer) : {{url}}\n\nvia SPAWT — la bande du goût à Abidjan.",
     "fallback_no_phone": "WhatsApp n'a pas pu s'ouvrir. Copie le lien manuellement.",
     "copy_link": "Copier le lien"
   },
@@ -1110,8 +1110,8 @@
     "adn_in_construction": "À toi de le dire : spawte ce lieu pour révéler son ADN.",
     "adn_card_invite": "Son ADN : à toi de le dire",
     "adn_in_construction_hint": "{{reviews}} avis sur les 5 qu'il faut pour révéler les axes.",
-    "match_with_palais": "{{score}}% pour ton Palais",
-    "card_aria_label": "{{name}}, {{score}}% pour ton Palais",
+    "match_with_palais": "{{score}} % pour toi",
+    "card_aria_label": "{{name}}, {{score}} % pour toi",
     "back": "Retour",
     "not_found": "Lieu introuvable",
     "not_found_body": "Cette adresse n’est plus dans SPAWT, ou le lien est incomplet.",
@@ -1222,6 +1222,54 @@
     "heart_removed": "Coup de cœur repris. Il est de nouveau disponible ce mois-ci.",
     "shared_place": "Merci de faire connaître {{name}}.",
     "shared_app": "Merci de faire grandir la Bande."
+  },
+  "holidays": {
+    "title": "Fêtes à Abidjan",
+    "open": "Voir les fêtes",
+    "editorial_title": "Le choix de la rédaction",
+    "editorial_byline": "Par {{author}}",
+    "back": "Retour",
+    "calendar": "Calendrier",
+    "list": "Liste",
+    "free": "Gratuit",
+    "small_prices": "Moins de {{price}} F CFA",
+    "price_from": "Dès {{price}} F CFA",
+    "price_pending": "Prix à confirmer",
+    "day_label_one": "{{day}}, {{count}} sortie",
+    "day_label_other": "{{day}}, {{count}} sorties",
+    "loading": "Le calendrier se charge…",
+    "empty": "Pas de sortie ici pour le moment.",
+    "unavailable": "Le calendrier est indisponible pour le moment.",
+    "out_of_season": "Le calendrier des fêtes est fermé pour le moment.",
+    "event_unavailable": "Cette sortie n’est plus disponible.",
+    "retry": "Réessayer",
+    "offline": "Affichage hors connexion. Confirme les infos avant de partir.",
+    "verified": "Vérifié le {{date}}",
+    "until": "Jusqu’au {{end}}",
+    "includes": "Ce qui est inclus",
+    "child_price": "Enfant · {{price}} F CFA",
+    "call": "Appeler",
+    "directions": "Y aller",
+    "book": "Réserver",
+    "place": "Voir la fiche du lieu",
+    "link_failed": "Ce lien n’a pas pu s’ouvrir.",
+    "save": "Ça me tente",
+    "saving": "Ajout en cours…",
+    "saved_action": "Retirer de mes fêtes",
+    "saved_list": "Mes fêtes {{year}}",
+    "open_saved": "Voir dans mes envies",
+    "saved_events": "Sorties des fêtes",
+    "period": {
+      "before": "Avant Noël", "christmas": "Noël", "between": "Entre-deux",
+      "new_year": "Nouvel An", "after": "Après"
+    },
+    "kind": {
+      "brunch": "Brunch", "table": "À table", "reveillon": "Réveillon",
+      "marche": "Marché", "offre": "Offre", "sortie": "Sortie"
+    },
+    "status": {
+      "confirmed": "Confirmé", "tentative": "À confirmer", "cancelled": "Annulé", "sold_out": "Complet"
+    }
   },
   "place_activity": {
     "section_title": "En ce moment",

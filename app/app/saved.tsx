@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -15,6 +15,7 @@ import { DataLoadNotice } from "../src/components/DataLoadNotice";
 import { FullScreenModal } from "../src/components/primitives/FullScreenModal";
 import { DishRatingButton } from "../src/components/DishRatingButton";
 import { OutingActions } from "../src/components/OutingActions";
+import { holidayTimeLabel } from "../src/components/HolidayCalendar";
 import { SavedItemRow } from "../src/components/SavedItemRow";
 import { EmptyState } from "../src/components/EmptyState";
 import { Ico } from "../src/components/primitives/Ico";
@@ -22,19 +23,21 @@ import { Ico } from "../src/components/primitives/Ico";
 const occasions: Occasion[] = ["date", "anniversaire", "vendredi", "brunch", "autre"];
 export default function SavedScreen() {
   const theme = useTheme(); const { t } = useTranslation(); const router = useRouter();
-  const params = useLocalSearchParams<{ addPlace?: string; addDish?: string }>();
+  const params = useLocalSearchParams<{ addPlace?: string; addDish?: string; list?: string }>();
   const owner = useSpawterStore(s => s.spawter);
   const savedUnavailable = useSpawterStore(s => s.savedUnavailable);
   const refreshSaved = useSpawterStore(s => s.refreshSaved);
   const savedIds = useSpawterStore(s => s.savedPlaceIds);
   const { places, loading, failed, reload } = usePlaces();
   const menu = useMenuItems(); const outings = useOutings();
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(params.list ?? null);
+  useEffect(() => { if (params.list) setSelected(params.list); }, [params.list]);
   const [editor, setEditor] = useState(false); const [editing, setEditing] = useState<string | null>(null);
   const [title, setTitle] = useState(""); const [occasion, setOccasion] = useState<Occasion>("autre");
   const [busy, setBusy] = useState(false);
   const activeList = outings.snapshot.lists.find(l => l.id === selected);
   const listItems = outings.snapshot.items.filter(i => i.list_id === selected);
+  const savedEvents = (selected ? listItems : outings.snapshot.items).filter(item => item.event_id);
   const saved = places.filter(p => selected ? listItems.some(i => i.place_id === p.id) : (outings.pendingPlaces[p.id] ?? (savedIds.has(p.id) || outings.snapshot.items.some(i => i.place_id === p.id))));
   const dishes = outings.snapshot.dishes.filter(d => !selected || listItems.some(i => i.menu_item_id === d.id));
   const adding = Boolean(params.addPlace || params.addDish);
@@ -61,7 +64,8 @@ export default function SavedScreen() {
   }
   async function sendToCrew() {
     if (!owner) return;
-    const ids = new Set([...saved.map(p => p.id), ...dishes.map(d => d.place_id)]);
+    const ids = new Set([...saved.map(p => p.id), ...dishes.map(d => d.place_id),
+      ...savedEvents.flatMap(event => event.event_place_id ? [event.event_place_id] : [])]);
     if (!ids.size) return;
     const self = { id: owner.id, display_name: owner.display_name ?? "", avatar_url: owner.avatar_url ?? null };
     const crew = useCrewStore.getState();
@@ -76,7 +80,7 @@ export default function SavedScreen() {
     router.push(`/crew/${ref.session_id}` as never);
   }
   const sectionTitle = { ...theme.typography.preset.h2, color: theme.colors.text.primary };
-  const hasItems = saved.length > 0 || dishes.length > 0;
+  const hasItems = saved.length > 0 || dishes.length > 0 || savedEvents.length > 0;
   const empty = !hasItems && !loading && !outings.loading && !failed && !outings.failed && !savedUnavailable;
   return <SafeAreaView testID="saved-screen" edges={["top"]} style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
     <ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.base, paddingBottom: theme.spacing["2xl"] }}>
@@ -110,6 +114,19 @@ export default function SavedScreen() {
         <EmptyState title={t(activeList ? "outings.empty_list" : "outings.empty")} body={t(activeList ? "outings.empty_list_hint" : "outings.empty_saved_hint")}
           cta={{label: t("outings.discover"), onPress: () => router.push("/search")}} />
       </View> : null}
+      {savedEvents.length > 0 ? <Text accessibilityRole="header" style={sectionTitle}>{t("holidays.saved_events")}</Text> : null}
+      {savedEvents.map(event => (
+        <SavedItemRow key={event.id} testID={"saved-event-" + event.event_id} kind="place" title={event.event_title ?? t("holidays.event_unavailable")}
+          context={event.event_starts_at && Number.isFinite(Date.parse(event.event_starts_at)) ? holidayTimeLabel(event.event_starts_at) : null}
+          photo={event.event_image_url ?? null}
+          open={() => router.push({ pathname: "/fetes/[id]", params: { id: event.event_id } } as never)}>
+          <Pressable accessibilityRole="button" style={button} onPress={() => void run(async () => {
+            const list = outings.snapshot.lists.find(item => item.id === event.list_id);
+            if (list?.holiday_season == null) return;
+            await outings.perform("holiday_remove", { list_id: list.id, holiday_season: list.holiday_season, event_id: event.event_id });
+          })}><Text style={ink}>{t("outings.remove_from_list")}</Text></Pressable>
+        </SavedItemRow>
+      ))}
       {saved.length > 0 ? <Text accessibilityRole="header" style={sectionTitle}>{t("outings.saved_addresses")}</Text> : null}
       {saved.map(place => <SavedItemRow key={place.id} testID={`saved-place-${place.id}`} kind="place"
         title={place.name} context={place.location.neighborhood} photo={place.cover_photo_url}
