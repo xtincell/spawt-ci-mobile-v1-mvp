@@ -1,13 +1,21 @@
 # Numeric Products · « On sort où ? » — analyse et intégration
 
-> Statut au 16 décembre 2026 : **analysé, rien d'importé ni de publié.** Bloqué par l'accord écrit (voir plus bas).
-> Le PDF n'est pas versé dans ce dépôt : c'est une copie sous licence personnelle.
+> Statut au 16 décembre 2026 : **tableur source reçu et traité, import prêt, rien d'écrit en base ni de publié.**
+> Ce dépôt est **public** : aucune donnée de Numeric Products n'y est versée. Le tableur, le JSON normalisé et l'import SQL sont dans le dossier Drive privé « SPAWT 1.3 — Partenaires (privé) » (https://drive.google.com/drive/folders/19mw211-LQfwdhyWQo3qgqKYZRraXai5z).
 
-## Le document
+## Le tableur source (reçu le 16 décembre)
+
+Numeric Products a fourni `Sorties_Cote_Ivoire.xlsx` : c'est le maximum qu'ils peuvent donner. Leur guide se vend aujourd'hui sur Chariow, avec une expérience faible ; leur audience est chez SPAWT. Six feuilles : **Fiches** (181 lignes, 19 colonnes, dont « Page PDF »), **Répertoire** (248 adresses par zone), **Index** (398 lieux de A à Z), **Parcours** (45 sélections par budget et moment), **Calendrier** (9 périodes), **Texte du guide** (texte par page). Les liens « Itinéraire » sont des recherches Google Maps, sans coordonnées : les fiches entrent en brouillon sans GPS (migration 0076).
+
+Traitement : `../outils/numeric_products_import.py <xlsx> <dossier>` (sans dépendance). Résultat au 16 décembre : 181 fiches, dont 141 dans le périmètre et 38 coups de cœur ; 248 adresses de répertoire ; 45 parcours ; 610 lignes pour `research_records`, de trois types : `np_fiche_publique` (faits), `np_selection` (rubrique, coup de cœur, textes de Numeric Products), `np_repertoire`. Import idempotent (`ON CONFLICT … DO UPDATE`) ; retrait : `np_research_records.down.sql`.
+
+Répartition des fiches par chapitre : Manger 29, Shopping et vie pratique 25 (hors périmètre), En amoureux 23, Entre amis 20, En famille 17, Les soirées 15, Beauté 15 (hors périmètre), Plages et nature 14, Culture et découverte 13, Détente 10.
+
+## Le document PDF
 
 - « Pack de +300 sorties en Côte d'Ivoire en fonction de ton envie et de ton budget », première édition, 2026, format A5 numérique, 375 pages.
 - Informations relevées en **novembre 2026** à partir des sites officiels des lieux, de la liste du ministère du Tourisme, de guides et des réseaux sociaux des établissements (avertissement page 4 du guide).
-- Copie reçue : achetée le 15 décembre 2026 sur Chariow au nom de Stéphanie, filigranée à son adresse sur chaque page. Licence : usage personnel ; revente, redistribution et usage commercial interdits sans autorisation écrite de Numeric Products.
+- La copie PDF reçue d'abord était un achat Chariow filigrané : le tableur source la remplace pour l'import.
 - Le guide précise qu'aucun lieu n'a payé pour y figurer.
 
 ## Ce qu'il contient
@@ -49,20 +57,20 @@ Brouillon : `../sql/brouillon_carnets_partenaires.sql` (non numéroté, non appl
 
 ## Import de la couche publique
 
-1. Préférer le tableur source de Numeric Products (CSV ou Google Sheets) : l'extraction du PDF mélange les colonnes de la mise en page (titres, encadrés « Infos pratiques » et filigrane entrelacés).
-2. À défaut : `../outils/extraire_texte_pdf.js` (PDFKit, macOS) donne le texte brut ; une extraction par blocs positionnés (PyMuPDF `page.get_text("dict")`) est nécessaire pour séparer proprement les champs. Retirer les lignes de filigrane (adresse de l'acheteur, ID de commande).
+1. Le tableur source est reçu ; le PDF n'est plus nécessaire (`../outils/extraire_texte_pdf.js` reste pour mémoire).
+2. Générer l'import avec `../outils/numeric_products_import.py`, ou reprendre `np_research_records.sql` sur le Drive privé.
 3. Charger en `research_records` (0075) avec la source « Numeric Products, On sort où ?, 1re éd. » et la date du relevé, puis rapprocher des 155 fiches existantes avant de créer des brouillons (0076 autorise GPS et prix inconnus en brouillon).
 4. Publier une fiche seulement après vérification SPAWT (règle de la cohorte : date et source obligatoires).
 
-## Blocages
+## Ce qui reste
 
-1. **Accord écrit** de Numeric Products : fourniture des données, vente de leurs carnets dans SPAWT, partage des revenus, mention de la source sur les fiches. Sans lui, rien n'est importé.
-2. **Décision 14** (sélections payantes) et **décision 15** (carnets signés) à arbitrer.
-3. **Accès à la base de production** et état réel des migrations (voir le README).
+1. **Accès à la base de production** et état réel des migrations (voir le README) : rien n'est écrit tant qu'il manque.
+2. **Paiement** : décision 14 validée le 16 décembre ; le déblocage par consultation est en construction. Les carnets payants restent en brouillon d'ici là.
+3. **Décision 15** (carnets signés) à arbitrer.
+4. Garder une trace écrite du partage des revenus avec Numeric Products.
 
 ## Questions à poser à Numeric Products
 
-- Peuvent-ils fournir leur base (tableur) avec, pour chaque lieu, la date du relevé ?
 - Quel prix par carnet, ou un forfait pour tout le guide ? Quelle part pour eux ?
 - Quelles rubriques veulent-ils vendre en premier pendant les fêtes ?
 - Acceptent-ils que les faits publics (adresse, horaires, prix) restent gratuits dans SPAWT avec la mention de leur source ?

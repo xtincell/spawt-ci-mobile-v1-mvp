@@ -1,4 +1,4 @@
-> Copie datée du plan (rev 128, 16 décembre 2026). Source de vérité : le document Claude Docs https://claude.ai/artifact/1WnqEfw9TU6TSLWb7pkZck — ce fichier peut avoir pris du retard.
+> Copie datée du plan (rev 134, 16 décembre 2026). Source de vérité : le document Claude Docs https://claude.ai/artifact/1WnqEfw9TU6TSLWb7pkZck — ce fichier peut avoir pris du retard.
 
 # SPAWT 1.3 · Plan d'intégration fêtes, calendrier et agenda
 
@@ -11,9 +11,9 @@ Le plan réintègre tout ce que la v3 avait perdu, et bouche 30 trous d'UX propr
 - **Pour le 20 décembre (lot express, build Android le 19)** : tuile avec un vrai mini calendrier au jour, calendrier et agenda, fiche événement complète (statut, source, Appeler, Y aller, fiche du lieu), « Ça me tente » rangé dans une liste « Mes fêtes 2026 » de l'écran Envies existant, données réelles et vérifiées. Le tout sous le flag `vacances-abidjan`.
 - **Pendant et après les fêtes** : sélection de 10 envies, Crew, rappels, suivi des réservations, partage, retour après la sortie, fin de saison ; premiers boosts d'événement vendus aux lieux, étiquetés « Sponsorisé ».
 - **Avant la Saint-Valentin** : mode Pro complet, widget agenda à l'année, temps forts réutilisables (Saint-Valentin, Ramadan, Tabaski, CAN), rapport de trafic Gold pour les lieux, régie Google Ad Manager avec la programmatique en complément.
-- **15 décisions recommandées t'attendent en fin de document : 3 sont validées, 12 attendent ton arbitrage**.
+- **15 décisions recommandées t'attendent en fin de document : 4 sont validées, 11 attendent ton arbitrage**.
 
-**Reprendre ce travail.** Tout est sur la branche GitHub `feat/1.3-fetes-agenda-partenaires` du dépôt `xtincell/spawt-ci-mobile-v1-mvp`, dans `docs/maj-1.3-fetes/`. Lis d'abord `README.md` (l'état, ce qui est fait, ce qui bloque, la prochaine action), puis ce plan. Ce document reste la source de vérité ; `plan-integration.md` en est une copie datée. La maquette se lance avec `python3 -m http.server --directory docs/maj-1.3-fetes/maquette` (les polices exigent http, pas file://).
+**Reprendre ce travail.** Tout est sur la branche GitHub `feat/1.3-fetes-agenda-partenaires` du dépôt `xtincell/spawt-ci-mobile-v1-mvp`, dans `docs/maj-1.3-fetes/`. Lis d'abord `README.md` (l'état, ce qui est fait, ce qui bloque, la prochaine action), puis ce plan. Ce document reste la source de vérité ; `plan-integration.md` en est une copie datée. La maquette se lance avec `python3 -m http.server --directory docs/maj-1.3-fetes/maquette` (les polices exigent http, pas file://). Le dépôt GitHub est public : les données des partenaires n'y vont jamais, elles sont dans le [dossier Drive privé](https://drive.google.com/drive/folders/19mw211-LQfwdhyWQo3qgqKYZRraXai5z).
 
 ## La boucle SPAWT : tout commence par l'envie
 
@@ -394,6 +394,8 @@ Deux nouvelles sources de carnets arrivent pendant les fêtes : un partenaire qu
 
 Le document reçu est un guide de 375 pages, « Pack de +300 sorties en Côte d'Ivoire en fonction de ton envie et de ton budget », première édition, informations relevées en novembre 2026. Il compte 181 fiches détaillées, 38 « coups de cœur » et 96 rubriques. Une bonne part sort du champ de SPAWT : shopping, santé, laveries, lieux de culte, hébergement, autres villes du pays.
 
+Le 16 décembre, Numeric Products a fourni son tableur. Il est traité : 141 des 181 fiches entrent dans le périmètre de SPAWT, dont 38 coups de cœur, plus 248 adresses de répertoire et 45 parcours. Les 610 lignes sont prêtes pour `research_records` (lecture réservée à l'équipe, rien de publié), avec un script de retrait ; les deux sont sur le Drive privé. Le générateur, sans aucune donnée, est sur la branche : `docs/maj-1.3-fetes/outils/numeric_products_import.py`.
+
 | Couche | Ce qu'elle contient | Ce qu'elle devient dans SPAWT | Accès |
 | --- | --- | --- | --- |
 | **Publique** | Nom, type, adresse et repère, contacts, horaires, budget (F, FF, FFF), prix relevés en novembre 2026 | Des fiches brouillons dans la base, avec la source « Numeric Products » et la date du relevé. Une fiche ne se publie qu'après vérification par SPAWT, comme toutes les autres | Gratuit pour tous |
@@ -403,17 +405,17 @@ Périmètre proposé : les sorties à Abidjan et alentour (En amoureux, En famil
 
 Ce qu'il faut construire : un compte partenaire distinct des comptes équipe et lieu ; des carnets avec un propriétaire, un accès gratuit ou payant et un prix ; un déblocage par consultation, payé par demande manuelle (le circuit des lieux) tant que CinetPay n'est pas branché ; un relevé des consultations pour le partenaire. L'aperçu gratuit montre le titre, la photo, le nombre d'adresses et la première adresse.
 
-Trois points bloquent l'import et la publication :
+Où en sont l'import et la publication :
 
-- **La licence.** Le fichier reçu est une copie achetée le 15 décembre sur Chariow, au nom de Stéphanie, pour un usage personnel. Ses conditions interdisent la revente et l'usage commercial sans autorisation écrite de Numeric Products. Rien n'est importé ni publié avant un accord écrit : fourniture des données, vente des carnets, partage des revenus.
-- **Le paiement des spawters.** Jusqu'ici, les spawters ne paient jamais (décision de la cohorte). Une sélection payante est une règle nouvelle (décision 14), et aucun circuit de paiement côté spawter n'existe encore.
+- **La source.** Numeric Products a fourni son tableur source (« Sorties\_Cote\_Ivoire.xlsx », six feuilles : fiches, répertoire, index, parcours, calendrier, texte du guide) ; c'est le maximum qu'ils peuvent donner. Leur guide se vend aujourd'hui sur Chariow, avec une expérience faible, alors que leur audience est chez SPAWT. Garder une trace écrite du partage des revenus. Leurs données sont privées : elles vivent dans le [dossier Drive « SPAWT 1.3 — Partenaires (privé) »](https://drive.google.com/drive/folders/19mw211-LQfwdhyWQo3qgqKYZRraXai5z), jamais dans le dépôt GitHub, qui est public.
+- **Le paiement des spawters.** Le déblocage d'un carnet par consultation est une fonction en cours de construction pour Numeric Products (décision 14, validée). Tant qu'elle n'est pas en service, leurs carnets restent en brouillon.
 - **L'accès à la base.** La production est un Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`). On y écrit avec `supabase/migrator/migrate-http.mjs` et la clé de service, absente de cette session. `main` s'arrête à 0089 (plus 0108, non appliquée) ; 0090 à 0107 vivent sur d'autres branches : lire l'état réel de `schema_migrations` avant de numéroter une migration.
 
 ### Les bûches de Noël de Stéphanie
 
 Une sélection gratuite, signée « Le choix de Stéphanie », qui sert le pilier média critique. Son ordre : 1. Maison Kayser, 2. DGDP, 3. Pistache et Chocolat, 4. Pikado, 5. Nael Taan.
 
-État : le guide de Numeric Products cite Pistache et Chocolat et Pikado (Zone 4) et Nael Tan (Riviera Golf) ; Maison Kayser et DGDP n'y figurent pas. Pour publier, chaque pâtisserie doit avoir une fiche vérifiée (adresse, quartier, GPS, gamme de prix, date) et, pour la sélection, le nom et le prix de sa bûche. À confirmer avec Stéphanie : le nom complet de DGDP, l'orthographe « Nael Taan » ou « Nael Tan », et le prix de chaque bûche. Une fois publiée, elle peut tenir la Une de saison les 22 et 23 décembre (décision 13).
+État : DGDP est Des Gâteaux et du Pain. Le tableur de Numeric Products ne cite que Pistache et Chocolat, Pikado et La Cerise (Zone 4) et Nael Tan (Riviera Golf), dans une fiche groupée sans adresse précise. Stéphanie conseille Glovo pour les produits. Maison Kayser et Des Gâteaux et du Pain y ont une boutique, et Pikado y apparaît comme partenaire ; Pistache et Chocolat et Nael Taan n'y ont pas été trouvés. Le 16 décembre, la recherche « bûche » ne donnait rien chez Des Gâteaux et du Pain (Abidjan Nord) : sa catégorie « Produits Festifs » ne s'affichait pas sans adresse de livraison, puis Glovo a refusé l'accès automatisé. Reste à relever, depuis l'app Glovo ou sur place : le nom, la taille et le prix de chaque bûche, avec la date. Une fois publiée, la sélection peut tenir la Une de saison les 22 et 23 décembre (décision 13).
 
 ## Lots de livraison
 
@@ -470,7 +472,7 @@ Une règle tranche les quinze décisions : ce qui donne envie passe en premier, 
 | 11. Zones sans publicité | Composer, programme, vote du Crew, après la sortie et l'avis, traces et note, Wrapped, photo principale de la tuile ; aucune publicité d'un autre lieu sur une fiche Gold | C'est là que naissent l'envie et la confiance : les louer ferait douter de la sélection | Moins d'inventaire publicitaire | À valider |
 | 12. Le chip « % pour ton Palais » | Au lot 1, il devient « X % pour toi », avec une ligne « Pourquoi pour toi » au lot 2. Au lot 3, la part du Palais dans le score remonte après mesure, avec Kidam | « La recommandation suit ton Palais » : écrire « pour ton Palais » sur un score qui en dépend à 15 % fragilise la promesse dès qu'un spawter le remarque | Un libellé et une ligne d'explication ; la repondération touche des poids figés par le PRD §8.1 | À valider |
 | 13. La Une de la saison | Du 20 décembre au 5 janvier, une sortie par jour choisie et signée par la rédaction, posée à côté des trois suggestions du Palais ; chacune porte son nom (« Le choix de la rédaction », « Pour toi ») | Un média critique assume ses choix ; aujourd'hui « À la une » recopie le score de matching et ne dit rien du regard de SPAWT | Une saisie console par jour pendant la saison ; jamais vendue | À valider |
-| 14. Sélections payantes des partenaires | Oui pour Numeric Products, à trois conditions : un accord écrit, un aperçu gratuit (titre, photo, nombre d'adresses, première adresse), et la couche publique gratuite pour tous. Paiement par demande manuelle jusqu'à CinetPay | Le spawter ne paie toujours rien à SPAWT : il paie, s'il le veut, le travail signé d'un partenaire. L'adresse, le prix et l'horaire restent gratuits, donc la promesse tient | Une table d'accès, un écran d'aperçu, un circuit de paiement et un relevé pour le partenaire | À valider |
+| 14. Sélections payantes des partenaires | Oui, validé le 16 décembre : un aperçu gratuit (titre, photo, nombre d'adresses, première adresse), la couche publique gratuite pour tous, et le déblocage payant en construction pour eux. Leur guide se vend aujourd'hui sur Chariow ; leur audience est chez SPAWT | Le spawter ne paie toujours rien à SPAWT : il paie, s'il le veut, le travail signé d'un partenaire. L'adresse, le prix et l'horaire restent gratuits, donc la promesse tient | Une table d'accès, un écran d'aperçu, un circuit de paiement et un relevé pour le partenaire | Validé |
 | 15. Carnets signés hors rédaction | Chaque carnet porte la signature de son auteur (« Le choix de Stéphanie », « La sélection Numeric Products ») ; un carnet partenaire n'est jamais présenté comme le regard de SPAWT ni placé dans la Une | Le média critique tient parce qu'on sait qui parle. Un carnet vendu par un partenaire ne doit pas emprunter la voix de la rédaction | Un champ auteur et une étiquette sur la carte du carnet | À valider |
 
 ### Recommandations transverses

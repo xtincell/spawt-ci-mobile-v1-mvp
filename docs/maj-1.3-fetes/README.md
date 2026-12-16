@@ -1,6 +1,6 @@
 # SPAWT 1.3 · Fêtes, mini calendrier, agenda et partenaires — passation
 
-> État au **16 décembre 2026**. Ce fichier sert à reprendre le travail sans réinspecter ce qui a déjà été vu.
+> État au **16 décembre 2026, 12 h 30**. Ce fichier sert à reprendre le travail sans réinspecter ce qui a déjà été vu.
 > Source de vérité du plan : le document Claude Docs « SPAWT 1.3 · Plan d'intégration fêtes, calendrier et agenda »
 > (https://claude.ai/artifact/1WnqEfw9TU6TSLWb7pkZck). `plan-integration.md` en est une copie datée (rev 128).
 
@@ -14,7 +14,10 @@
 | `partenaires/numeric-products.md` | Analyse du guide Numeric Products, modèle de données, blocages |
 | `partenaires/buches-stephanie.md` | La sélection gratuite des bûches de Noël de Stéphanie |
 | `sql/` | Brouillons SQL **non numérotés, non appliqués** (carnets signés et payants, sélection bûches) |
+| `outils/numeric_products_import.py` | Normalise le tableur de Numeric Products et génère l'import `research_records` (sans dépendance) |
 | `outils/extraire_texte_pdf.js` | Extraction du texte d'un PDF avec PDFKit (macOS, sans dépendance) |
+
+**Ce dépôt est public.** Les données des partenaires n'y vont jamais : elles sont dans le dossier Drive privé « SPAWT 1.3 — Partenaires (privé) » (https://drive.google.com/drive/folders/19mw211-LQfwdhyWQo3qgqKYZRraXai5z) : tableur source, `np_normalise.json`, `np_research_records.sql` et son `.down.sql`.
 
 Lancer la maquette (les polices exigent http, pas `file://`) :
 
@@ -33,7 +36,7 @@ La maquette est aussi publiée en artefact privé (lien réservé à Alexandre) 
 5. Modèles publicitaires : boost d'événement « Sponsorisé », visibilité contextuelle, champs pour Google Ad Manager, zones sans publicité.
 6. Audit du triple positionnement (média critique, communauté, Palais) dans le code de `main`.
 7. v3.1 de la planche : Grâce au centre, budget renvoyé au mode Pro, prix « dès … » vérifié et daté, les trois piliers sur la fiche, un emplacement « Sponsorisé » par jour dans le calendrier.
-8. Partenaires : analyse du guide Numeric Products et cadrage de la sélection bûches de Stéphanie (rien n'est encore en base).
+8. Partenaires : tableur source de Numeric Products reçu et traité (181 fiches, 141 dans le périmètre, 610 lignes d'import prêtes sur le Drive privé) ; sélection bûches de Stéphanie cadrée, relevé Glovo partiel. Rien n'est encore en base.
 
 ## Règles à ne pas casser
 
@@ -47,24 +50,22 @@ La maquette est aussi publiée en artefact privé (lien réservé à Alexandre) 
 
 ## Décisions
 
-15 décisions dans le plan : 3 validées (2 mode Pro gratuit, 3 Wrapped ouvert à tous, 5 publicité native), 12 à arbitrer par Alexandre (1, 4, 6–15). Les nouvelles :
+15 décisions dans le plan : 4 validées (2 mode Pro gratuit, 3 Wrapped ouvert à tous, 5 publicité native, 14 sélections payantes des partenaires), 11 à arbitrer par Alexandre (1, 4, 6–13, 15). Les nouvelles :
 12 chip « % pour toi », 13 Une de saison signée par la rédaction, 14 sélections payantes des partenaires, 15 carnets signés hors rédaction.
 
 ## Ce qui bloque, et qui le débloque
 
 | Blocage | Pourquoi | Qui |
 |---|---|---|
-| Accord écrit de Numeric Products | Le PDF reçu est une copie achetée le 15 décembre au nom de Stéphanie, sous licence personnelle : revente et usage commercial interdits sans autorisation écrite | Alexandre, Stéphanie |
 | Accès en écriture à la base de production | Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`) ; écriture via `supabase/migrator/migrate-http.mjs` avec `SUPABASE_URL` et `SERVICE_ROLE_KEY`, absents de la session qui a produit ce dossier | Alexandre |
 | Numérotation des migrations | `main` s'arrête à 0089 (plus 0108, non appliquée) ; 0090–0107 vivent sur d'autres branches. Lire `public.schema_migrations` en production avant de numéroter les brouillons de `sql/` | Agent suivant |
-| Paiement côté spawter | CinetPay n'est pas branché ; seules les demandes manuelles (`payment_requests`, 0063) existent, pour les lieux | Décision 14 |
-| Infos des bûches | Nom et prix de chaque bûche, nom complet de « DGDP », orthographe « Nael Taan » / « Nael Tan » | Stéphanie |
+| Paiement côté spawter | Décision 14 validée : le déblocage par consultation est en construction pour Numeric Products. CinetPay n'est pas branché ; seules les demandes manuelles (`payment_requests`, 0063) existent | Équipe produit |
+| Infos des bûches | Nom, taille et prix de chaque bûche (Glovo a bloqué le relevé automatisé), orthographe « Nael Taan » / « Nael Tan ». DGDP = Des Gâteaux et du Pain | Stéphanie |
 
 ## Prochaines actions, dans l'ordre
 
-1. Alexandre arbitre les décisions 1, 4, 12, 13, 14 et 15 (celles qui touchent le lot express et les partenaires).
-2. Demander à Numeric Products **leur tableur source** (CSV ou Google Sheets) plutôt que de reparser le PDF : le texte extrait du PDF mélange les colonnes (voir `partenaires/numeric-products.md`).
-3. Une fois l'accord signé : importer la couche publique en références privées (`research_records`, migration 0075) puis en fiches brouillons, avec la source et la date du relevé ; ne publier qu'après vérification.
+1. Alexandre arbitre les décisions 1, 4, 12, 13 et 15 (celles qui touchent le lot express et les partenaires).
+2. Avec l'accès en écriture : jouer `np_research_records.sql` (Drive privé) dans `research_records` (migration 0075), rapprocher des fiches existantes, puis créer les brouillons, avec la source et la date du relevé ; ne publier qu'après vérification.
 4. Appliquer le brouillon `sql/brouillon_carnets_partenaires.sql` (numéroté, avec son `.down.sql` et des tests dans `supabase/tests/`), créer le partenaire et ses carnets payants.
 5. Créer ou vérifier les cinq fiches pâtisseries, puis jouer `sql/brouillon_selection_buches_stephanie.sql`.
 6. Lot express du 20 décembre : voir la section « Lots de livraison » du plan.

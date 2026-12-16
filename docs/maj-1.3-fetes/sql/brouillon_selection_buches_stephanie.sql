@@ -4,13 +4,13 @@
 -- Prérequis : les colonnes author_kind / author_label de
 -- brouillon_carnets_partenaires.sql, et les cinq fiches pâtisseries publiées.
 -- Remplacer les noms ci-dessous par les noms exacts des fiches une fois
--- vérifiés avec Stéphanie (DGDP, Nael Taan / Nael Tan).
+-- vérifiés avec Stéphanie (Nael Taan / Nael Tan).
 -- Les textes (280 caractères max) restent NULL tant que Stéphanie ne les a pas
 -- fournis : nom de la bûche, prix, taille, date du relevé.
 -- =============================================================================
 DO $$
 DECLARE
-  wanted text[] := ARRAY['Maison Kayser','DGDP','Pistache et Chocolat','Pikado','Nael Taan'];
+  wanted text[] := ARRAY['Maison Kayser','Des Gâteaux et du Pain','Pistache et Chocolat','Pikado','Nael Taan'];
   found  int;
   coll   uuid;
 BEGIN
