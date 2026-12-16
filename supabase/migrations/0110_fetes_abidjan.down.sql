@@ -22,13 +22,17 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$
 $$;
 
 DROP FUNCTION public.mutate_holiday_outing(uuid, text, jsonb, uuid);
+DROP FUNCTION public.holiday_agenda(integer);
+DROP FUNCTION public.holiday_featured_until(public.place_events);
+ALTER POLICY place_events_select_published ON public.place_events
+  USING (is_published AND coalesce(ends_at, starts_at) >= now());
 
 ALTER TABLE public.personal_list_items
   DROP CONSTRAINT personal_list_items_event_unique,
   DROP CONSTRAINT personal_list_items_event_snapshot_check,
   DROP CONSTRAINT personal_list_items_target_check,
   DROP COLUMN event_id, DROP COLUMN event_title, DROP COLUMN event_starts_at,
-  DROP COLUMN event_place_id, DROP COLUMN event_image_url,
+  DROP COLUMN event_place_id, DROP COLUMN event_image_url, DROP COLUMN event_selected_on,
   ADD CONSTRAINT personal_list_items_check CHECK (num_nonnulls(place_id, menu_item_id) = 1);
 DROP INDEX public.personal_lists_holiday_season_idx;
 ALTER TABLE public.personal_lists DROP COLUMN holiday_season;

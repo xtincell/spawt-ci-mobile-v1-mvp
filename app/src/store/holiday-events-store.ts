@@ -5,9 +5,7 @@ import { useContentRevision } from "../lib/content-sync";
 import { dataSourceMode } from "../lib/data-source";
 import { withReadTimeout } from "../lib/data-read-error";
 import {
-  HOLIDAY_END,
   HOLIDAY_FLAG,
-  HOLIDAY_START,
   HOLIDAY_YEAR,
   isHolidaySeason,
   parseHolidayEvents,
@@ -22,6 +20,7 @@ type Status = "idle" | "loading" | "ready" | "offline" | "unavailable";
 interface HolidayState {
   owner: string | null;
   events: HolidayEvent[];
+  fetchedAt: number | null;
   status: Status;
   load: (owner: string, revision: number, retry?: boolean) => Promise<void>;
 }
@@ -33,40 +32,29 @@ let requestId = 0;
 
 async function readEvents(): Promise<HolidayEvent[]> {
   if (dataSourceMode !== "supabase") return [];
-  const query = supabase
-    .from("place_events")
-    .select(`
-      id, place_id, title, description, starts_at, ends_at, image_url, kind, status,
-      verified_at, source, commune, editorial_on, editorial_byline, adult_xof, child_xof, price_label, phone, booking_url, includes,
-      places!inner(name, neighborhood, city)
-    `)
-    .eq("holiday_season", HOLIDAY_YEAR)
-    .eq("is_published", true)
-    .eq("places.is_published", true)
-    .not("verified_at", "is", null)
-    .gte("starts_at", HOLIDAY_START)
-    .lt("starts_at", HOLIDAY_END)
-    .order("starts_at");
-  const { data, error } = await withReadTimeout("holiday_events", (signal) => query.abortSignal(signal));
-  if (error || !data) throw error ?? new Error("holiday_events_unavailable");
+  const { data, error } = await withReadTimeout("holiday_events", signal =>
+    supabase.rpc("holiday_agenda", { p_year: HOLIDAY_YEAR }).abortSignal(signal)
+  );
+  if (error || !Array.isArray(data)) throw error ?? new Error("holiday_events_unavailable");
   return parseHolidayEvents(data);
 }
 
-async function readCache(owner: string): Promise<HolidayEvent[]> {
+async function readCache(owner: string): Promise<{ events: HolidayEvent[]; fetchedAt: number } | null> {
   const raw = await AsyncStorage.getItem(cacheKey(owner));
-  if (!raw) return [];
+  if (!raw) return null;
   const cache = JSON.parse(raw) as { fetchedAt?: unknown; events?: unknown };
   if (
     typeof cache.fetchedAt !== "number" ||
-    Date.now() - cache.fetchedAt > CACHE_TTL_MS ||
+    Date.now() - cache.fetchedAt > CACHE_TTL_MS || cache.fetchedAt > Date.now() ||
     !Array.isArray(cache.events)
-  ) return [];
-  return parseHolidayEvents(cache.events);
+  ) return null;
+  return { events: parseHolidayEvents(cache.events), fetchedAt: cache.fetchedAt };
 }
 
 const useHolidayEventsStore = create<HolidayState>((set, get) => ({
   owner: null,
   events: [],
+  fetchedAt: null,
   status: "idle",
   async load(owner, revision, retry = false) {
     if (!retry && get().owner === owner && requestedRevision === revision) return;
@@ -75,19 +63,20 @@ const useHolidayEventsStore = create<HolidayState>((set, get) => ({
     requestedRevision = revision;
     const current = () => request === requestId;
     const sameOwner = get().owner === owner;
-    set({ owner, status: "loading", events: sameOwner ? get().events : [] });
+    set({ owner, status: "loading", events: sameOwner ? get().events : [], fetchedAt: sameOwner ? get().fetchedAt : null });
 
-    const cached = await readCache(owner).catch(() => []);
+    const cached = await readCache(owner).catch(() => null);
     if (!current()) return;
-    if (cached.length > 0) set({ events: cached, status: "offline" });
+    if (cached?.events.length) set({ ...cached, status: "offline" });
 
     try {
       const events = await readEvents();
       if (!current()) return;
-      set({ events, status: "ready" });
-      void AsyncStorage.setItem(cacheKey(owner), JSON.stringify({ fetchedAt: Date.now(), events })).catch(() => {});
+      const fetchedAt = Date.now();
+      set({ events, fetchedAt, status: "ready" });
+      void AsyncStorage.setItem(cacheKey(owner), JSON.stringify({ fetchedAt, events })).catch(() => {});
     } catch {
-      if (current()) set({ events: cached, status: cached.length > 0 ? "offline" : "unavailable" });
+      if (current()) set({ events: cached?.events ?? [], fetchedAt: cached?.fetchedAt ?? null, status: cached?.events.length ? "offline" : "unavailable" });
     }
   },
 }));
@@ -97,7 +86,7 @@ const NO_EVENTS: HolidayEvent[] = [];
 export function useHolidayEvents() {
   const enabled = useFlag(HOLIDAY_FLAG) && isHolidaySeason();
   const owner = useSpawterStore((state) => state.spawter?.id ?? null);
-  const { events, status, owner: storedOwner, load } = useHolidayEventsStore();
+  const { events, status, fetchedAt, owner: storedOwner, load } = useHolidayEventsStore();
   const revision = useContentRevision();
 
   useEffect(() => {
@@ -109,6 +98,7 @@ export function useHolidayEvents() {
     enabled,
     events: ownEvents ? events : NO_EVENTS,
     status: ownEvents ? status : "idle",
+    fetchedAt: ownEvents ? fetchedAt : null,
     retry: () => {
       if (enabled && owner) void load(owner, revision, true);
     },

@@ -11,9 +11,11 @@ import { OutingActions } from "../../src/components/OutingActions";
 import { MenuItemCard } from "../../src/components/MenuItemCard";
 import { PlaceCover } from "../../src/components/PlaceCover";
 import { useOutings } from "../../src/store/outings-store";
-import { holidayTimeLabel } from "../../src/components/HolidayCalendar";
+import { holidayDateLabel, holidayTimeLabel } from "../../src/components/HolidayCalendar";
+import { holidayDay } from "../../src/lib/holiday-season";
 import { DataLoadNotice } from "../../src/components/DataLoadNotice";
-interface Item { place_id: string; place_name: string; neighborhood: string; photo_url: string | null; menu_item_id: string | null; dish_name: string | null; price_xof: number | null; observed_on: string | null; event_id?: string | null; event_title?: string | null; event_starts_at?: string | null; }
+interface Item { place_id: string; place_name: string; neighborhood: string; photo_url: string | null; menu_item_id: string | null; dish_name: string | null; price_xof: number | null; observed_on: string | null; event_id?: string | null; event_title?: string | null; event_starts_at?: string | null; event_selected_on?: string | null; event_adult_xof?: number | null;
+  event_status?: "confirmed" | "tentative" | "cancelled" | "sold_out" | null; event_date_changed?: boolean | null; }
 interface List { title: string; items: Item[]; }
 export default function SharedListScreen() {
   const { token } = useLocalSearchParams<{ token: string }>(); const router = useRouter();
@@ -35,11 +37,22 @@ export default function SharedListScreen() {
     <DataLoadNotice loading={loading} failed={failed} onRetry={() => setAttempt(n => n + 1)} />
     {!loading && !failed && !list ? <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{t("outings.link_unavailable")}</Text> : null}
     {list?.items.map((item, index) => item.event_id ? (
-      <Pressable key={item.event_id} accessibilityRole="button" onPress={() => router.push({ pathname: "/fetes/[id]", params: { id: item.event_id } } as never)}>
+      <Pressable key={item.event_id} accessibilityRole="button" onPress={() => router.push({ pathname: "/fetes/[id]", params: { id: item.event_id, ...(item.event_selected_on ? { day: item.event_selected_on } : {}) } } as never)}>
         <PlaceCover uri={item.photo_url} style={{ height: 180, borderRadius: theme.radius.lg }} />
         <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{item.event_title}</Text>
         <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>
-          {item.event_starts_at && Number.isFinite(Date.parse(item.event_starts_at)) ? holidayTimeLabel(item.event_starts_at) : null} · {item.place_name}
+          {[
+            item.event_selected_on && (item.event_date_changed || !item.event_starts_at || holidayDay(item.event_starts_at) !== item.event_selected_on)
+              ? holidayDateLabel(item.event_selected_on)
+              : item.event_starts_at ? holidayTimeLabel(item.event_starts_at) : null,
+            item.place_name,
+            item.event_status ? t("holidays.status." + item.event_status) : null,
+          ].filter(Boolean).join(" · ")}
+        </Text>
+        {item.event_date_changed ? <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{t("holidays.date_changed")}</Text> : null}
+        <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.primary }}>
+          {item.event_adult_xof == null ? t("holidays.price_pending") : item.event_adult_xof === 0 ? t("holidays.free")
+            : t("outings.price", { price: item.event_adult_xof.toLocaleString("fr-CI") })}
         </Text>
       </Pressable>
     ) : item.menu_item_id ? <MenuItemCard key={`${item.place_id}-${index}`} item={{ id: item.menu_item_id, name: item.dish_name ?? "", place_id: item.place_id, place_name: item.place_name, photo_url: item.photo_url, price_xof: item.price_xof, observed_on: item.observed_on ?? "", is_published: true }} visual /> : <View key={`${item.place_id}-${index}`} style={{ gap: theme.spacing.sm }}>

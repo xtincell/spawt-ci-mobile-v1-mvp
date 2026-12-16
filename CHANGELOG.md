@@ -1,3 +1,9 @@
+## 2026-12-16 — Recette du partage et des mises en avant Fêtes
+
+- La date choisie dans Envies arrive dans les listes partagées sur Android et sur SPAWT.online, avec statut et avis de modification.
+- La tuile et la Une utilisent la date de validité calculée par le serveur. Les événements classiques restent disponibles sur les versions antérieures.
+- 0110 et le rendu web ont été vérifiés sur données de recette. Migration cible, données validées et réception de l’APK restent à faire.
+
 ## 2026-12-16 — Préparation de Fêtes à Abidjan
 
 - Accueil saisonnier sous le drapeau vacances-abidjan, calendrier et liste filtrés, fiche avec prix, source et date de vérification.

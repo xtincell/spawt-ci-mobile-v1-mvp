@@ -30,6 +30,43 @@ ALTER TABLE public.place_events
     )
   );
 
+-- Date limite de mise en avant, calculée par le serveur au moment de la lecture.
+CREATE FUNCTION public.holiday_featured_until(event public.place_events)
+RETURNS timestamptz LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+  SELECT CASE WHEN event.holiday_season IS NOT NULL
+    AND event.is_published AND event.status = 'confirmed'
+    AND event.adult_xof IS NOT NULL
+    AND event.verified_at <= now()
+    AND EXISTS (SELECT 1 FROM public.places p WHERE p.id = event.place_id AND p.is_published)
+  THEN least(event.verified_at + interval '168 hours', coalesce(event.ends_at, event.starts_at))
+  END;
+$$;
+REVOKE ALL ON FUNCTION public.holiday_featured_until(public.place_events) FROM PUBLIC, anon, authenticated, service_role;
+-- The legacy widgets read place_events without knowing about seasonal status.
+-- Only the new agenda gets seasonal rows, with publication and place guards.
+ALTER POLICY place_events_select_published ON public.place_events
+  USING (holiday_season IS NULL AND is_published AND coalesce(ends_at, starts_at) >= now());
+
+CREATE FUNCTION public.holiday_agenda(p_year integer)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', e.id, 'place_id', p.id, 'title', e.title, 'description', e.description,
+    'starts_at', e.starts_at, 'ends_at', e.ends_at, 'image_url', e.image_url,
+    'kind', e.kind, 'status', e.status, 'verified_at', e.verified_at, 'source', e.source,
+    'commune', e.commune, 'editorial_on', e.editorial_on, 'editorial_byline', e.editorial_byline,
+    'holiday_featured_until', public.holiday_featured_until(e),
+    'adult_xof', e.adult_xof, 'child_xof', e.child_xof, 'price_label', e.price_label,
+    'phone', e.phone, 'booking_url', CASE WHEN e.status = 'confirmed' THEN e.booking_url END, 'includes', e.includes,
+    'places', jsonb_build_object('name', p.name, 'neighborhood', p.neighborhood, 'city', p.city)
+  ) ORDER BY e.starts_at, e.id), '[]'::jsonb)
+  FROM public.place_events e
+  JOIN public.places p ON p.id = e.place_id AND p.is_published
+  WHERE p_year BETWEEN 2000 AND 2100 AND e.holiday_season = p_year
+    AND e.is_published AND e.verified_at <= now() AND coalesce(e.ends_at, e.starts_at) >= now();
+$$;
+REVOKE ALL ON FUNCTION public.holiday_agenda(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.holiday_agenda(integer) TO authenticated;
+
 CREATE INDEX place_events_holiday_calendar_idx ON public.place_events(holiday_season, starts_at)
   WHERE holiday_season IS NOT NULL AND is_published;
 CREATE UNIQUE INDEX place_events_holiday_editorial_day_idx ON public.place_events(editorial_on)
@@ -49,11 +86,13 @@ ALTER TABLE public.personal_list_items
   ADD COLUMN event_id uuid REFERENCES public.place_events(id) ON DELETE CASCADE,
   ADD COLUMN event_title text,
   ADD COLUMN event_starts_at timestamptz,
+  ADD COLUMN event_selected_on date,
   ADD COLUMN event_place_id uuid REFERENCES public.places(id) ON DELETE CASCADE,
   ADD COLUMN event_image_url text,
   ADD CONSTRAINT personal_list_items_target_check CHECK (num_nonnulls(place_id, menu_item_id, event_id) = 1),
   ADD CONSTRAINT personal_list_items_event_snapshot_check CHECK (
-    event_id IS NULL OR (event_title IS NOT NULL AND event_starts_at IS NOT NULL AND event_place_id IS NOT NULL)
+    event_id IS NULL OR (event_title IS NOT NULL AND event_starts_at IS NOT NULL
+      AND event_selected_on IS NOT NULL AND event_place_id IS NOT NULL)
   ),
   ADD CONSTRAINT personal_list_items_event_unique UNIQUE (list_id, event_id);
 
@@ -65,6 +104,8 @@ DECLARE
   target_event public.place_events;
   event_key uuid;
   season_year integer;
+  selected_day date;
+  added integer;
   list_key uuid;
   result jsonb := '{}'::jsonb;
 BEGIN
@@ -97,9 +138,29 @@ BEGIN
   IF p_action = 'holiday_save' THEN
     SELECT e.* INTO target_event FROM public.place_events e JOIN public.places p ON p.id = e.place_id
     WHERE e.id = event_key AND e.holiday_season = season_year AND e.is_published AND p.is_published
-      AND e.status <> 'cancelled' AND e.verified_at <= now() AND coalesce(e.ends_at, e.starts_at) >= now();
+      AND e.status IN ('confirmed', 'tentative')
+      AND e.verified_at <= now() AND coalesce(e.ends_at, e.starts_at) >= now();
     IF NOT FOUND THEN
       RAISE EXCEPTION 'event_unavailable' USING ERRCODE = '22023';
+    END IF;
+
+    IF p_payload ? 'event_selected_on' AND p_payload ->> 'event_selected_on' IS NOT NULL THEN
+      IF (p_payload ->> 'event_selected_on') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN
+        RAISE EXCEPTION 'invalid_event_day' USING ERRCODE = '22023';
+      END IF;
+      BEGIN
+        selected_day := (p_payload ->> 'event_selected_on')::date;
+      EXCEPTION WHEN datetime_field_overflow OR invalid_datetime_format THEN
+        RAISE EXCEPTION 'invalid_event_day' USING ERRCODE = '22023';
+      END;
+    ELSE
+      selected_day := greatest((target_event.starts_at AT TIME ZONE 'Africa/Abidjan')::date,
+                               (now() AT TIME ZONE 'Africa/Abidjan')::date);
+    END IF;
+    IF selected_day < greatest((target_event.starts_at AT TIME ZONE 'Africa/Abidjan')::date,
+                               (now() AT TIME ZONE 'Africa/Abidjan')::date)
+      OR selected_day > (coalesce(target_event.ends_at, target_event.starts_at) AT TIME ZONE 'Africa/Abidjan')::date THEN
+      RAISE EXCEPTION 'invalid_event_day' USING ERRCODE = '22023';
     END IF;
 
     IF list_key IS NULL THEN
@@ -109,21 +170,32 @@ BEGIN
     END IF;
 
     INSERT INTO public.personal_list_items(
-      list_id, event_id, event_title, event_starts_at, event_place_id, event_image_url
+      list_id, event_id, event_title, event_starts_at, event_selected_on, event_place_id, event_image_url
     ) VALUES (
-      list_key, target_event.id, target_event.title, target_event.starts_at, target_event.place_id, target_event.image_url
+      list_key, target_event.id, target_event.title, target_event.starts_at, selected_day,
+      target_event.place_id, target_event.image_url
     ) ON CONFLICT (list_id, event_id) DO NOTHING;
+    GET DIAGNOSTICS added = ROW_COUNT;
+    IF added = 1 THEN
+      INSERT INTO public.outing_intent_events(spawter_id, place_id, kind)
+      VALUES (owner_id, target_event.place_id, 'save');
+    ELSE
+      UPDATE public.personal_list_items SET event_selected_on = selected_day,
+        event_title = target_event.title, event_starts_at = target_event.starts_at,
+        event_place_id = target_event.place_id, event_image_url = target_event.image_url
+      WHERE list_id = list_key AND event_id = event_key;
+    END IF;
   ELSIF list_key IS NOT NULL THEN
     DELETE FROM public.personal_list_items WHERE list_id = list_key AND event_id = event_key;
   END IF;
 
-  result := jsonb_build_object('list_id', list_key);
+  result := jsonb_build_object('list_id', list_key, 'event_selected_on', selected_day);
   INSERT INTO public.outing_mutations(spawter_id, id, action, payload, result)
   VALUES (owner_id, p_id, p_action, p_payload, result);
   RETURN result;
 END $$;
 
-REVOKE ALL ON FUNCTION public.mutate_holiday_outing(uuid, text, jsonb, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.mutate_holiday_outing(uuid, text, jsonb, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.mutate_holiday_outing(uuid, text, jsonb, uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.public_outing_list(p_token uuid)
@@ -136,7 +208,15 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_
         'photo_url', CASE WHEN e.id IS NOT NULL THEN e.image_url
                          WHEN i.menu_item_id IS NOT NULL THEN m.photo_url ELSE p.cover_photo_url END,
         'menu_item_id', m.id, 'dish_name', m.name, 'price_xof', m.price_xof, 'observed_on', m.observed_on,
-        'event_id', e.id, 'event_title', e.title, 'event_starts_at', e.starts_at
+        'event_id', e.id, 'event_title', e.title, 'event_starts_at', e.starts_at,
+        'event_selected_on', i.event_selected_on, 'event_status', e.status,
+        'event_adult_xof', e.adult_xof,
+        'event_date_changed', CASE WHEN e.id IS NOT NULL THEN
+          i.event_selected_on NOT BETWEEN (e.starts_at AT TIME ZONE 'Africa/Abidjan')::date
+            AND (coalesce(e.ends_at, e.starts_at) AT TIME ZONE 'Africa/Abidjan')::date
+          OR (i.event_selected_on = (i.event_starts_at AT TIME ZONE 'Africa/Abidjan')::date
+            AND e.starts_at IS DISTINCT FROM i.event_starts_at)
+        END
       ) ORDER BY i.created_at, i.id)
       FROM public.personal_list_items i
       LEFT JOIN public.menu_items m ON m.id = i.menu_item_id

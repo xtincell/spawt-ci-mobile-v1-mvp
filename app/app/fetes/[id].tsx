@@ -6,22 +6,29 @@ import { useTranslation } from "react-i18next";
 import * as Crypto from "expo-crypto";
 import { HolidayButton, HolidayEventInfo, holidayDateLabel, holidayTimeLabel } from "../../src/components/HolidayCalendar";
 import { PlaceReviews } from "../../src/components/PlaceReviews";
-import { HOLIDAY_YEAR } from "../../src/lib/holiday-season";
+import { availableHolidayDays, holidayDay, HOLIDAY_YEAR } from "../../src/lib/holiday-season";
 import { useHolidayEvents } from "../../src/store/holiday-events-store";
 import { useOutings } from "../../src/store/outings-store";
 import { useTheme } from "../../src/theme/ThemeProvider";
 
 export default function HolidayEventScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, day } = useLocalSearchParams<{ id: string; day?: string }>();
   const router = useRouter();
   const { t } = useTranslation();
   const { colors, spacing, typography } = useTheme();
-  const { enabled, events, status, retry } = useHolidayEvents();
-  const { snapshot, perform } = useOutings();
+  const { enabled, events, status, fetchedAt, retry } = useHolidayEvents();
+  const { snapshot, perform, pending } = useOutings();
   const [saving, setSaving] = useState(false);
+  const [selection, setSelection] = useState<{ id: string; day: string }>();
   const event = events.find((item) => item.id === id);
   const list = snapshot.lists.find((item) => item.holiday_season === HOLIDAY_YEAR);
-  const saved = snapshot.items.some((item) => item.list_id === list?.id && item.event_id === id);
+  const saved = snapshot.items.find((item) => item.list_id === list?.id && item.event_id === id);
+  const savedDay = saved?.event_selected_on ?? (saved?.event_starts_at ? holidayDay(saved.event_starts_at) : null);
+  const days = event ? availableHolidayDays(event) : [];
+  const selectedDay = [selection?.id === id ? selection?.day : undefined, day, savedDay]
+    .find((value): value is string => !!value && days.includes(value)) ?? days[0];
+  const canSave = !!selectedDay && (event?.status === "confirmed" || event?.status === "tentative");
+  const changeDay = !!saved && canSave && selectedDay !== savedDay;
   const phone = event?.phone?.replace(/[^\d+]/g, "");
   const caption = { ...typography.preset.small, color: colors.text.secondary };
   const body = { ...typography.preset.body, color: colors.text.primary };
@@ -34,16 +41,18 @@ export default function HolidayEventScreen() {
   }
 
   async function toggleSaved() {
-    if (!event || saving) return;
+    if (!event || saving || (!saved && !canSave)) return;
+    const removing = !!saved && !changeDay;
     setSaving(true);
     try {
-      await perform(saved ? "holiday_remove" : "holiday_save", {
+      await perform(removing ? "holiday_remove" : "holiday_save", {
         list_id: list?.id ?? Crypto.randomUUID(),
         event_id: event.id,
         holiday_season: HOLIDAY_YEAR,
         title: t("holidays.saved_list", { year: HOLIDAY_YEAR }),
         event_title: event.title,
         event_starts_at: event.starts_at,
+        event_selected_on: selectedDay,
         event_place_id: event.place_id,
         event_image_url: event.image_url,
       });
@@ -65,15 +74,34 @@ export default function HolidayEventScreen() {
         {enabled && event ? (
           <>
             <Image source={{ uri: event.image_url }} style={{ width: "100%", height: 244, backgroundColor: colors.surface.subtle }} />
-            <HolidayEventInfo event={event} full />
+            <HolidayEventInfo event={event} full day={selectedDay} />
             {event.ends_at ? <Text style={caption}>{t("holidays.until", { end: holidayTimeLabel(event.ends_at) })}</Text> : null}
             <Text style={caption}>{t("holidays.verified", { date: holidayDateLabel(event.verified_at) })} · {event.source}</Text>
-            {status === "offline" ? <Text style={caption}>{t("holidays.offline")}</Text> : null}
-            {event.status !== "cancelled" || saved ? (
+            {status === "offline" ? (
+              <Text style={caption}>{fetchedAt ? t("holidays.offline_since", { date: holidayTimeLabel(new Date(fetchedAt).toISOString()) }) : t("holidays.offline")}</Text>
+            ) : null}
+            {canSave && days.length > 1 ? (
+              <View style={{ gap: spacing.xs }}>
+                <Text accessibilityRole="header" style={caption}>{t("holidays.choose_day")}</Text>
+                <ScrollView horizontal contentContainerStyle={{ gap: spacing.xs }}>
+                  {days.map(value => (
+                    <HolidayButton key={value} selected={selectedDay === value}
+                      onPress={() => setSelection({ id: event.id, day: value })}>
+                      {holidayDateLabel(value)}
+                    </HolidayButton>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+            {savedDay && saved && (changeDay || !days.includes(savedDay)) ? (
+              <Text style={caption}>{t("holidays.saved_on", { day: holidayDateLabel(savedDay) })}</Text>
+            ) : null}
+            {canSave || saved ? (
               <HolidayButton primary onPress={() => void toggleSaved()}>
-                {t(saving ? "holidays.saving" : saved ? "holidays.saved_action" : "holidays.save")}
+                {t(saving ? "holidays.saving" : changeDay ? "holidays.change_day" : saved ? "holidays.saved_action" : "holidays.save")}
               </HolidayButton>
             ) : null}
+            {saved && pending > 0 ? <Text style={caption}>{t("outings.pending")}</Text> : null}
             {saved ? (
               <HolidayButton onPress={() => router.push({ pathname: "/saved", params: { list: list?.id } } as never)}>
                 {t("holidays.open_saved")}
@@ -94,10 +122,12 @@ export default function HolidayEventScreen() {
               {phone && /^\+?\d{6,15}$/.test(phone) ? (
                 <HolidayButton onPress={() => void openLink(`tel:${phone}`)}>{t("holidays.call")}</HolidayButton>
               ) : null}
-              <HolidayButton onPress={() => void openLink(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lookup)}`)}>
-                {t("holidays.directions")}
-              </HolidayButton>
-              {event.booking_url && event.status === "confirmed" ? (
+              {event.status === "confirmed" || event.status === "tentative" ? (
+                <HolidayButton onPress={() => void openLink(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lookup)}`)}>
+                  {t("holidays.directions")}
+                </HolidayButton>
+              ) : null}
+              {event.booking_url && event.status === "confirmed" && status === "ready" ? (
                 <HolidayButton onPress={() => void openLink(event.booking_url!)}>{t("holidays.book")}</HolidayButton>
               ) : null}
               <HolidayButton onPress={() => router.push({ pathname: "/place/[id]", params: { id: event.place_id } } as never)}>

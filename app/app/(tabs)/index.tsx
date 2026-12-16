@@ -226,8 +226,8 @@ export default function HomeD() {
   const wrappedYearSpawts = useMemo(() => wrappedTeaser(spawts, wrappedYear), [spawts, wrappedYear]);
   // Sur l'accueil, le Wrapped n'apparaît que s'il a quelque chose à raconter, et tant qu'on ne l'a pas fermé.
   const holidays = useHolidayEvents();
-  const holidayPick = holidayEditorialPick(holidays.events);
-  const holidayTileOnHome = holidays.enabled && holidays.events.some((event) => event.status === "confirmed");
+  const holidayPick = holidays.status === "ready" ? holidayEditorialPick(holidays.events) : undefined;
+  const holidayTileOnHome = holidays.enabled && holidays.events.length > 0;
   const wrappedOnHome = !holidays.enabled && wrappedEnabled && isWrappedSeason() && wrappedHidden === false && wrappedYearSpawts.tables > 0;
 
   // Événements & promos (0049/0050) — pastilles de cartes chargées par LOT :
@@ -458,7 +458,7 @@ export default function HomeD() {
                       </View>
                     ) : null}
                     {holidayTileOnHome ? (
-                      <HolidayHomeTile events={holidays.events} editorialPick={holidayPick}
+                      <HolidayHomeTile events={holidays.events} editorialPick={holidayPick} allowFeatured={holidays.status === "ready"}
                         onCalendar={(day) => router.push({ pathname: "/fetes", params: { day } } as never)}
                         onEvent={(id) => router.push({ pathname: "/fetes/[id]", params: { id } } as never)}
                       />

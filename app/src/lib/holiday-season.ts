@@ -29,6 +29,11 @@ export function eventSpansDay(event: HolidayEvent, day: string): boolean {
 }
 
 
+export function availableHolidayDays(event: HolidayEvent, now = new Date()): string[] {
+  const today = holidayDay(now);
+  return HOLIDAY_DAYS.filter(day => day >= today && eventSpansDay(event, day));
+}
+
 const instant = z.string().refine((value) => Number.isFinite(Date.parse(value)));
 const httpsUrl = z.string().url().refine((value) => value.startsWith("https://"));
 const place = z.object({
@@ -52,6 +57,7 @@ export const holidayEventSchema = z.object({
   commune: z.string().nullish(),
   editorial_on: z.string().nullish(),
   editorial_byline: z.string().trim().min(1).nullish(),
+  holiday_featured_until: instant.nullish(),
   adult_xof: z.number().int().nonnegative().nullish(),
   child_xof: z.number().int().nonnegative().nullish(),
   price_label: z.string().nullish(),
@@ -80,9 +86,18 @@ export function parseHolidayEvents(rows: unknown[], now = new Date()): HolidayEv
   return events.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
 
+export function isHolidayFeatured(event: HolidayEvent, now = new Date()): boolean {
+  return event.status === "confirmed" && !!event.holiday_featured_until && Date.parse(event.holiday_featured_until) > now.getTime();
+}
+
+export function holidaySelectionChanged(event: HolidayEvent, day: string, previousStart?: string | null): boolean {
+  return !eventSpansDay(event, day) || !!previousStart && holidayDay(previousStart) === day
+    && Date.parse(previousStart) !== Date.parse(event.starts_at);
+}
+
 export function holidayEditorialPick(events: readonly HolidayEvent[], now = new Date()): HolidayEvent | undefined {
   const today = holidayDay(now);
-  return events.find((event) => event.status === "confirmed" && event.editorial_on === today && event.editorial_byline);
+  return events.find((event) => isHolidayFeatured(event, now) && event.editorial_on === today && event.editorial_byline);
 }
 
 export function entryPrice(event: Pick<HolidayEvent, "adult_xof" | "child_xof">): number | null {

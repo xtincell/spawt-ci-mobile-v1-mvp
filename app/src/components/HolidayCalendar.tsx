@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { entryPrice, eventSpansDay, HOLIDAY_DAYS, HOLIDAY_PERIODS, holidayDay, type HolidayEvent } from "../lib/holiday-season";
+import { entryPrice, eventSpansDay, HOLIDAY_DAYS, HOLIDAY_PERIODS, holidayDay, isHolidayFeatured, type HolidayEvent } from "../lib/holiday-season";
 import { formatXofAmount } from "../lib/format-price";
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -91,7 +91,7 @@ export function HolidayDayPicker({ day, events, onDay, onPeriodDay = onDay }: {
   );
 }
 
-export function HolidayEventInfo({ event, full = false }: { event: HolidayEvent; full?: boolean }) {
+export function HolidayEventInfo({ event, full = false, day }: { event: HolidayEvent; full?: boolean; day?: string | undefined }) {
   const { t } = useTranslation();
   const { colors, spacing, typography } = useTheme();
   const price = entryPrice(event);
@@ -106,17 +106,18 @@ export function HolidayEventInfo({ event, full = false }: { event: HolidayEvent;
       </Text>
       <Text style={{ ...(full ? typography.preset.h1 : typography.preset.h3), color: colors.text.primary }}>{event.title}</Text>
       <Text style={{ ...typography.preset.small, color: colors.text.secondary }}>
-        {holidayTimeLabel(event.starts_at)} · {event.places.name}
+        {day && day !== holidayDay(event.starts_at) ? holidayDateLabel(day) : holidayTimeLabel(event.starts_at)} · {event.places.name}
       </Text>
       <Text style={{ ...typography.preset.body, color: colors.text.primary }}>{priceLabel}</Text>
     </View>
   );
 }
 
-export function HolidayEventCard({ event, onOpen, height = 124 }: {
+export function HolidayEventCard({ event, onOpen, height = 124, day }: {
   event: HolidayEvent;
   onOpen: () => void;
   height?: number;
+  day?: string | undefined;
 }) {
   const { colors, radius, spacing } = useTheme();
   return (
@@ -130,22 +131,23 @@ export function HolidayEventCard({ event, onOpen, height = 124 }: {
       }}
     >
       <Image source={{ uri: event.image_url }} style={{ width: "100%", height, backgroundColor: colors.surface.subtle }} />
-      <View style={{ paddingHorizontal: spacing.sm }}><HolidayEventInfo event={event} /></View>
+      <View style={{ paddingHorizontal: spacing.sm }}><HolidayEventInfo event={event} day={day} /></View>
     </Pressable>
   );
 }
 
-export function HolidayHomeTile({ events, editorialPick, onCalendar, onEvent }: {
+export function HolidayHomeTile({ events, editorialPick, allowFeatured, onCalendar, onEvent }: {
   editorialPick?: HolidayEvent | undefined;
+  allowFeatured: boolean;
   events: readonly HolidayEvent[];
   onCalendar: (day: string) => void;
   onEvent: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const { colors, spacing, typography } = useTheme();
-  const featured = events.find((event) => event.status === "confirmed" && event.id !== editorialPick?.id);
+  const featured = allowFeatured ? events.find((event) => isHolidayFeatured(event) && event.id !== editorialPick?.id) : undefined;
   const [day, setDay] = useState(() => holidayDay(new Date()));
-  if (!featured && !editorialPick) return null;
+  if (!events.length) return null;
   return (
     <View style={{ marginTop: spacing.lg, paddingHorizontal: spacing.base, gap: spacing.sm }} testID="holiday-home-tile">
       <Text style={{ ...typography.preset.h2, color: colors.text.primary }}>{t("holidays.title")}</Text>

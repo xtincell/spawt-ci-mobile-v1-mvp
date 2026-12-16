@@ -22,6 +22,7 @@ export interface PersonalListItem {
   id: string; list_id: string; place_id: string | null; menu_item_id: string | null;
   event_id?: string | null; event_title?: string | null; event_starts_at?: string | null;
   event_place_id?: string | null; event_image_url?: string | null;
+  event_selected_on?: string | null;
 }
 export interface OutingsSnapshot {
   lists: PersonalList[]; items: PersonalListItem[]; dishes: MenuItem[];
@@ -50,12 +51,16 @@ export function applyOuting(state: OutingsSnapshot, mutation: OutingMutation): O
         id: listId, title: String(p.title), occasion: "autre", share_token: null,
         holiday_season: Number(p.holiday_season),
       });
-      if (!s.items.some(matchesEvent)) s.items.push({
-        id: mutation.id, list_id: listId, place_id: null, menu_item_id: null,
+      const previous = s.items.find(matchesEvent);
+      const next: PersonalListItem = {
+        id: previous?.id ?? mutation.id, list_id: listId, place_id: null, menu_item_id: null,
         event_id: String(p.event_id), event_title: String(p.event_title),
         event_starts_at: String(p.event_starts_at), event_place_id: String(p.event_place_id),
         event_image_url: typeof p.event_image_url === "string" ? p.event_image_url : null,
-      });
+        event_selected_on: typeof p.event_selected_on === "string" ? p.event_selected_on : previous?.event_selected_on ?? null,
+      };
+      if (previous) s.items = s.items.map(item => item.id === previous.id ? next : item);
+      else s.items.push(next);
     }
     return s;
   }
@@ -130,7 +135,7 @@ export async function syncOutings(owner: string, isCurrent: () => boolean): Prom
         if (error) current.pending = current.pending.map(p => p.id === mutation.id ? { ...p, failed: true } : p);
         else {
           const saved = rpc === "mutate_holiday_outing" && typeof result?.list_id === "string"
-            ? { ...mutation, payload: { ...mutation.payload, list_id: result.list_id } }
+            ? { ...mutation, payload: { ...mutation.payload, list_id: result.list_id, event_selected_on: result.event_selected_on } }
             : mutation;
           current.snapshot = applyOuting(current.snapshot, saved);
           current.pending = current.pending.filter(p => p.id !== mutation.id);

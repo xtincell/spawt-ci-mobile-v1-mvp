@@ -25,6 +25,14 @@ it("garde deux sorties d'un même lieu dans la même liste, même après une nou
   expect(snapshot.items.every((item) => item.event_place_id === "same-venue")).toBe(true);
 });
 
+it("change le jour gardé sans dupliquer la sortie, y compris après une reprise", () => {
+  const first = save("outing-1");
+  const changed = { ...first, id: "change", payload: { ...first.payload, event_selected_on: "2026-12-21" } };
+  const snapshot = [first, changed, changed].reduce(applyOuting, emptyOutings());
+  expect(snapshot.items).toHaveLength(1);
+  expect(snapshot.items[0]).toMatchObject({ id: first.id, event_selected_on: "2026-12-21" });
+});
+
 it("retire une sortie sans supprimer l'autre sortie du lieu", () => {
   const snapshot = [save("outing-1"), save("outing-2")].reduce(applyOuting, emptyOutings());
   const removed = applyOuting(snapshot, {

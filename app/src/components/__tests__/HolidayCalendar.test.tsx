@@ -31,7 +31,7 @@ it("change de période sur l’accueil, puis ouvre le jour choisi dans le calend
   try {
     await TestRenderer.act(async () => {
       rendered = TestRenderer.create(
-        <ThemeProvider><HolidayHomeTile events={[event]} onCalendar={openCalendar} onEvent={openEvent} /></ThemeProvider>,
+        <ThemeProvider><HolidayHomeTile events={[event]} allowFeatured onCalendar={openCalendar} onEvent={openEvent} /></ThemeProvider>,
       );
     });
     const christmas = rendered.root.findAllByType(HolidayButton).filter((node: { props: { children?: string; onPress?: unknown } }) =>

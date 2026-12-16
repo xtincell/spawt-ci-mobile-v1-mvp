@@ -1,4 +1,4 @@
-import { entryPrice, eventSpansDay, holidayEditorialPick, HOLIDAY_DAYS, holidayEventSchema, isHolidaySeason, parseHolidayEvents } from "../holiday-season";
+import { availableHolidayDays, entryPrice, eventSpansDay, holidayEditorialPick, HOLIDAY_DAYS, holidayEventSchema, holidaySelectionChanged, isHolidayFeatured, isHolidaySeason, parseHolidayEvents } from "../holiday-season";
 
 const event = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -38,9 +38,19 @@ describe("agenda des fêtes", () => {
 
   it("montre uniquement le choix confirmé et signé à la date du jour", () => {
     const today = new Date("2026-12-22T18:00:00Z");
-    const pick = holidayEventSchema.parse({ ...event, editorial_on: "2026-12-22", editorial_byline: "Rédaction SPAWT" });
+    const pick = holidayEventSchema.parse({ ...event, holiday_featured_until: "2026-12-23T11:00:00Z", editorial_on: "2026-12-22", editorial_byline: "Rédaction SPAWT" });
     expect(holidayEditorialPick([{ ...pick, status: "cancelled" }, { ...pick, editorial_on: "2026-12-23" }, pick], today)).toBe(pick);
     expect(holidayEditorialPick([{ ...pick, editorial_byline: null }], today)).toBeUndefined();
+    expect(holidayEditorialPick([{ ...pick, holiday_featured_until: null }], today)).toBeUndefined();
+    expect(isHolidayFeatured(pick, new Date("2026-12-23T11:00:00Z"))).toBe(false);
+  });
+
+  it("propose les jours restants et signale un changement de date ou d'heure", () => {
+    const parsed = holidayEventSchema.parse(event);
+    expect(availableHolidayDays(parsed, new Date("2027-01-01T00:30:00Z"))).toEqual(["2027-01-01"]);
+    expect(holidaySelectionChanged(parsed, "2026-12-31", "2026-12-31T19:00:00Z")).toBe(true);
+    expect(holidaySelectionChanged(parsed, "2027-01-01", event.starts_at)).toBe(false);
+    expect(holidaySelectionChanged(parsed, "2027-01-02", event.starts_at)).toBe(true);
   });
 
   it("rejette les événements périmés, les images non sûres et les vérifications manquantes", () => {

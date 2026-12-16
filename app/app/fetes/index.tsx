@@ -3,7 +3,7 @@ import { FlatList, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { HolidayButton, HolidayDayPicker, HolidayEventCard } from "../../src/components/HolidayCalendar";
+import { HolidayButton, HolidayDayPicker, HolidayEventCard, holidayTimeLabel } from "../../src/components/HolidayCalendar";
 import { entryPrice, eventSpansDay, HOLIDAY_DAYS, HOLIDAY_KINDS, holidayDay, type HolidayEvent } from "../../src/lib/holiday-season";
 import { useHolidayEvents } from "../../src/store/holiday-events-store";
 import { formatXofAmount, MID_BUDGET_START } from "../../src/lib/format-price";
@@ -14,7 +14,7 @@ export default function HolidayAgendaScreen() {
   const params = useLocalSearchParams<{ day?: string }>();
   const { t } = useTranslation();
   const { colors, spacing, typography } = useTheme();
-  const { enabled, events, status, retry } = useHolidayEvents();
+  const { enabled, events, status, fetchedAt, retry } = useHolidayEvents();
   const [day, setDay] = useState(() => params.day && HOLIDAY_DAYS.includes(params.day)
     ? params.day : holidayDay(new Date()));
   const [calendar, setCalendar] = useState(true);
@@ -40,8 +40,8 @@ export default function HolidayAgendaScreen() {
         initialNumToRender={5}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.base }}
         renderItem={({ item }) => (
-          <HolidayEventCard event={item} onOpen={() =>
-            router.push({ pathname: "/fetes/[id]", params: { id: item.id } } as never)
+          <HolidayEventCard event={item} day={calendar ? day : undefined} onOpen={() =>
+            router.push({ pathname: "/fetes/[id]", params: { id: item.id, ...(calendar ? { day } : {}) } } as never)
           } />
         )}
         ListHeaderComponent={<View style={{ gap: spacing.base }}>
@@ -80,7 +80,7 @@ export default function HolidayAgendaScreen() {
             </>
           ) : null}
           {status === "offline" ? (
-            <Text accessibilityLiveRegion="polite" style={{ ...typography.preset.small, color: colors.text.secondary }}>{t("holidays.offline")}</Text>
+            <Text accessibilityLiveRegion="polite" style={{ ...typography.preset.small, color: colors.text.secondary }}>{fetchedAt ? t("holidays.offline_since", { date: holidayTimeLabel(new Date(fetchedAt).toISOString()) }) : t("holidays.offline")}</Text>
           ) : null}
           {visible.length === 0 ? (
             <Text accessibilityLiveRegion="polite" style={{ ...typography.preset.body, color: colors.text.secondary }}>
