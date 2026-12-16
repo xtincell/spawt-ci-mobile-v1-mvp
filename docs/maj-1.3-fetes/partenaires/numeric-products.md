@@ -1,6 +1,6 @@
 # Numeric Products · « On sort où ? » — analyse et intégration
 
-> Statut au 16 décembre 2026 : **tableur source reçu et traité, import prêt, rien d'écrit en base ni de publié.**
+> Statut au 16 décembre 2026 : **import fait en production** (181 fiches publiques, 181 sélections, 248 adresses dans `research_records`, toutes en attente de relecture). **Rien n'est publié.** Restent : le compte Numeric Products, leurs carnets payants. Suite : session « Lancer l'import Numeric Products dans la base SPAWT ».
 > Ce dépôt est **public** : aucune donnée de Numeric Products n'y est versée. Le tableur, le JSON normalisé et l'import SQL sont dans le dossier Drive privé « SPAWT 1.3 — Partenaires (privé) » (https://drive.google.com/drive/folders/19mw211-LQfwdhyWQo3qgqKYZRraXai5z).
 
 ## Le tableur source (reçu le 16 décembre)
@@ -64,7 +64,7 @@ Brouillon : `../sql/brouillon_carnets_partenaires.sql` (non numéroté, non appl
 
 ## Ce qui reste
 
-1. **Accès à la base de production** et état réel des migrations (voir le README) : rien n'est écrit tant qu'il manque.
+1. **Compte et carnets** : numéroter et appliquer `../sql/brouillon_carnets_partenaires.sql` après lecture de `schema_migrations`, puis créer le partenaire et ses carnets à partir des références `np_selection`.
 2. **Paiement** : décision 14 validée le 16 décembre ; le déblocage par consultation est en construction. Les carnets payants restent en brouillon d'ici là.
 3. **Décision 15** (carnets signés) à arbitrer.
 4. Garder une trace écrite du partage des revenus avec Numeric Products.

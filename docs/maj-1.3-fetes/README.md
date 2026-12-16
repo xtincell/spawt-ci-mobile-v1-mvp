@@ -1,6 +1,6 @@
 # SPAWT 1.3 · Fêtes, mini calendrier, agenda et partenaires — passation
 
-> État au **16 décembre 2026, 12 h 30**. Ce fichier sert à reprendre le travail sans réinspecter ce qui a déjà été vu.
+> État au **16 décembre 2026, après l'import Numeric Products**. Ce fichier sert à reprendre le travail sans réinspecter ce qui a déjà été vu.
 > Source de vérité du plan : le document Claude Docs « SPAWT 1.3 · Plan d'intégration fêtes, calendrier et agenda »
 > (https://claude.ai/artifact/1WnqEfw9TU6TSLWb7pkZck). `plan-integration.md` en est une copie datée (rev 128).
 
@@ -36,7 +36,8 @@ La maquette est aussi publiée en artefact privé (lien réservé à Alexandre) 
 5. Modèles publicitaires : boost d'événement « Sponsorisé », visibilité contextuelle, champs pour Google Ad Manager, zones sans publicité.
 6. Audit du triple positionnement (média critique, communauté, Palais) dans le code de `main`.
 7. v3.1 de la planche : Grâce au centre, budget renvoyé au mode Pro, prix « dès … » vérifié et daté, les trois piliers sur la fiche, un emplacement « Sponsorisé » par jour dans le calendrier.
-8. Partenaires : tableur source de Numeric Products reçu et traité (181 fiches, 141 dans le périmètre, 610 lignes d'import prêtes sur le Drive privé) ; sélection bûches de Stéphanie cadrée, relevé Glovo partiel. Rien n'est encore en base.
+8. Partenaires : tableur source de Numeric Products reçu et traité (181 fiches, 141 dans le périmètre, 610 lignes d'import prêtes sur le Drive privé) ; sélection bûches de Stéphanie cadrée, relevé Glovo partiel.
+9. **Import Numeric Products fait en production** : 181 fiches publiques, 181 sélections et 248 adresses dans `research_records`, toutes en attente de relecture ; rien n'est publié. La tâche temporaire et le fichier déposé sur le serveur pour l'import sont supprimés. La suite (compte, carnets, bûches) se trouve dans la session « Lancer l'import Numeric Products dans la base SPAWT ».
 
 ## Règles à ne pas casser
 
@@ -57,7 +58,7 @@ La maquette est aussi publiée en artefact privé (lien réservé à Alexandre) 
 
 | Blocage | Pourquoi | Qui |
 |---|---|---|
-| Accès en écriture à la base de production | Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`) ; écriture via `supabase/migrator/migrate-http.mjs` avec `SUPABASE_URL` et `SERVICE_ROLE_KEY`, absents de la session qui a produit ce dossier | Alexandre |
+| Accès en écriture à la base de production | Import fait le 16 décembre. Pour la suite : Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`), via le terminal du conteneur `supabase-db` ou `supabase/migrator/migrate-http.mjs` ; la clé de service n'est sur aucun fichier du poste qui a produit ce dossier | Alexandre |
 | Numérotation des migrations | `main` s'arrête à 0089 (plus 0108, non appliquée) ; 0090–0107 vivent sur d'autres branches. Lire `public.schema_migrations` en production avant de numéroter les brouillons de `sql/` | Agent suivant |
 | Paiement côté spawter | Décision 14 validée : le déblocage par consultation est en construction pour Numeric Products. CinetPay n'est pas branché ; seules les demandes manuelles (`payment_requests`, 0063) existent | Équipe produit |
 | Infos des bûches | Nom, taille et prix de chaque bûche (Glovo a bloqué le relevé automatisé), orthographe « Nael Taan » / « Nael Tan ». DGDP = Des Gâteaux et du Pain | Stéphanie |
@@ -65,7 +66,7 @@ La maquette est aussi publiée en artefact privé (lien réservé à Alexandre) 
 ## Prochaines actions, dans l'ordre
 
 1. Alexandre arbitre les décisions 1, 4, 12, 13 et 15 (celles qui touchent le lot express et les partenaires).
-2. Avec l'accès en écriture : jouer `np_research_records.sql` (Drive privé) dans `research_records` (migration 0075), rapprocher des fiches existantes, puis créer les brouillons, avec la source et la date du relevé ; ne publier qu'après vérification.
+2. Relire les 610 références Numeric Products (`research_records`, `source_id = 'numeric_products_on_sort_ou_2026'`, en attente) : rapprocher des fiches existantes, puis créer les brouillons avec la source et la date du relevé ; ne publier qu'après vérification.
 4. Appliquer le brouillon `sql/brouillon_carnets_partenaires.sql` (numéroté, avec son `.down.sql` et des tests dans `supabase/tests/`), créer le partenaire et ses carnets payants.
 5. Créer ou vérifier les cinq fiches pâtisseries, puis jouer `sql/brouillon_selection_buches_stephanie.sql`.
 6. Lot express du 20 décembre : voir la section « Lots de livraison » du plan.
