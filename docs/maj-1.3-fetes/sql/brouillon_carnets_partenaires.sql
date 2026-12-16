@@ -6,7 +6,8 @@
 -- Avant d'en faire une migration :
 --   1. Lire public.schema_migrations en production : le code de production
 --      est sur release/1.2.0, dont les migrations vont jusqu'à 0109
---      (main : 0089 + 0108 non appliquée). Numéro probable : 0110.
+--      (main : 0089 ; 0108 est un brouillon non appliqué, à ne pas
+--      réutiliser). Numéro probable : 0110.
 --   2. Décisions 14 et 15 du plan validées ; accord écrit de Numeric Products.
 --   3. Écrire le .down.sql apparié et les tests dans supabase/tests/.
 -- =============================================================================

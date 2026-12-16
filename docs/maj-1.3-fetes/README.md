@@ -8,7 +8,9 @@
 
 1. Lire `CLAUDE.md` à la racine du dépôt : vocabulaire interdit (`lint:vocab`), couleurs et polices seulement via `app/src/theme/tokens.ts`, migrations numérotées avec leur `.down.sql` et des tests, « triple gate » vert avant tout commit.
 2. **Partir de `release/1.2.0`** pour tout code : c'est SPAWT 1.2.0 (build 64), en production. `main` a 225 commits de retard. Cette branche-ci est posée sur `release/1.2.0` et n'ajoute que de la documentation.
-3. **Migrations** : `release/1.2.0` va jusqu'à 0109 (`main` : 0089, plus une 0108 non appliquée). Lire `public.schema_migrations` en production avant de numéroter ; le prochain numéro est probablement 0110.
+3. **Migrations** : `release/1.2.0` va jusqu'à 0109 et n'a pas de 0108 ; `main` s'arrête à 0089. Le numéro 0108 est pris par un brouillon non appliqué (notifications de l'équipe, retiré de `main` le 14 décembre) : ne pas le réutiliser. Le prochain numéro est probablement 0110. Le faire confirmer en production avant de numéroter :
+   `psql -U supabase_admin -d postgres -At -c "SELECT version FROM public.schema_migrations WHERE version >= '0085' ORDER BY version;"`
+   (les versions sont stockées sous le nom du fichier sans `.sql`, par exemple `0109_numero_a_verifier`).
 4. **Données partenaires** : jamais dans ce dépôt, qui est public. Elles sont en base (`research_records`, `source_id = 'numeric_products_on_sort_ou_2026'`) et dans le dossier Drive privé.
 5. **Ce qu'un agent ne fait pas seul** : écrire en production (accès à demander à Alexandre), arbitrer les décisions « À valider » du plan, relever les bûches.
 6. L'audit du triple positionnement a été fait sur `main`, puis vérifié sur `release/1.2.0` : les poids du score (`app/src/lib/matching.ts`, Palais à 15 %) et le calcul de la Une (`app/src/lib/home-editorial.ts`) y sont identiques.
@@ -68,7 +70,7 @@ La maquette est aussi publiée en artefact privé (lien réservé à Alexandre) 
 | Blocage | Pourquoi | Qui |
 |---|---|---|
 | Accès en écriture à la base de production | Import fait le 16 décembre. Pour la suite : Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`), via le terminal du conteneur `supabase-db` ou `supabase/migrator/migrate-http.mjs` ; la clé de service n'est sur aucun fichier du poste qui a produit ce dossier | Alexandre |
-| Numérotation des migrations | `release/1.2.0` (production) va jusqu'à 0109 ; `main` s'arrête à 0089 (plus 0108, non appliquée). Lire `public.schema_migrations` en production avant de numéroter les brouillons de `sql/` | Agent suivant |
+| Numérotation des migrations | `release/1.2.0` (production) va jusqu'à 0109, sans 0108 (brouillon non appliqué, à ne pas réutiliser) ; `main` s'arrête à 0089. Faire confirmer le dernier numéro appliqué par `supabase_admin` avant de numéroter les brouillons de `sql/` | Alexandre (accès), puis l'agent |
 | Paiement côté spawter | Décision 14 validée : le déblocage par consultation est en construction pour Numeric Products. CinetPay n'est pas branché ; seules les demandes manuelles (`payment_requests`, 0063) existent | Équipe produit |
 | Infos des bûches | Nom, taille et prix de chaque bûche (Glovo a bloqué le relevé automatisé), orthographe « Nael Taan » / « Nael Tan ». DGDP = Des Gâteaux et du Pain | Stéphanie |
 

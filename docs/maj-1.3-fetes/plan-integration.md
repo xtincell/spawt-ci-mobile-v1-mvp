@@ -411,7 +411,7 @@ Où en sont l'import et la publication :
 
 - **La source.** Numeric Products a fourni son tableur source (« Sorties\_Cote\_Ivoire.xlsx », six feuilles : fiches, répertoire, index, parcours, calendrier, texte du guide) ; c'est le maximum qu'ils peuvent donner. Leur guide se vend aujourd'hui sur Chariow, avec une expérience faible, alors que leur audience est chez SPAWT. Garder une trace écrite du partage des revenus. Leurs données sont privées : elles vivent dans le [dossier Drive « SPAWT 1.3 — Partenaires (privé) »](https://drive.google.com/drive/folders/19mw211-LQfwdhyWQo3qgqKYZRraXai5z), jamais dans le dépôt GitHub, qui est public.
 - **Le paiement des spawters.** Le déblocage d'un carnet par consultation est une fonction en cours de construction pour Numeric Products (décision 14, validée). Tant qu'elle n'est pas en service, leurs carnets restent en brouillon.
-- **La base.** L'import est fait (voir plus haut). La production est un Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`). Avant de numéroter la migration des carnets signés et payants, lire l'état réel de `schema_migrations` : `main` s'arrête à 0089 (plus 0108, non appliquée) ; le code de production est sur `release/1.2.0`, dont les migrations vont jusqu'à 0109.
+- **La base.** L'import est fait (voir plus haut). La production est un Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`). Avant de numéroter la migration des carnets signés et payants, lire l'état réel de `schema_migrations` : `main` s'arrête à 0089 ; 0108 est un brouillon non appliqué, retiré de main, à ne pas réutiliser ; le code de production est sur `release/1.2.0`, dont les migrations vont jusqu'à 0109.
 
 ### Les bûches de Noël de Stéphanie
 
