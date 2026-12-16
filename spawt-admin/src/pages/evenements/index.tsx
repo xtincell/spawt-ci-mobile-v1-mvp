@@ -4,11 +4,14 @@
 // Query directe Supabase, même voie que fonctionnalites/index.tsx.
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { HOLIDAY_KINDS, HOLIDAY_STATUSES, HOLIDAY_YEAR } from "../../../../shared/holiday-events";
 import { supabaseClient } from "../../utility/supabaseClient";
 import { logAuditActionBestEffort } from "../../lib/audit";
 import { usePlaces, placeLabel } from "../../lib/usePlaces";
 import {
   EMPTY_EVENT_FORM,
+  EMPTY_HOLIDAY_FORM,
+  type HolidayForm,
   eventRowToForm,
   filterEvents,
   isUpcoming,
@@ -18,8 +21,11 @@ import {
   type PlaceEventRow,
 } from "./logic";
 
-const EVENT_COLUMNS =
-  "id, place_id, title, description, starts_at, ends_at, image_url, is_published, created_at, updated_at, places(name)";
+const EVENT_COLUMNS = "*, places(name)";
+const HOLIDAY_KIND_LABELS = {
+  brunch: "Brunch", table: "À table", reveillon: "Réveillon", marche: "Marché", offre: "Offre", sortie: "Sortie",
+};
+const HOLIDAY_STATUS_LABELS = { confirmed: "Confirmé", tentative: "À confirmer", cancelled: "Annulé", sold_out: "Complet" };
 
 interface Toast {
   kind: "success" | "error";
@@ -58,6 +64,10 @@ export const EvenementsList = () => {
   function showToast(t: Toast) {
     setToast(t);
     setTimeout(() => setToast((cur) => (cur === t ? null : cur)), 4000);
+  }
+
+  function updateHoliday<Key extends keyof HolidayForm>(key: Key, value: HolidayForm[Key]) {
+    setForm(current => current.holiday ? { ...current, holiday: { ...current.holiday, [key]: value } } : current);
   }
 
   function resetForm() {
@@ -123,6 +133,13 @@ export const EvenementsList = () => {
 
   /** Bascule publication — auditée en event_update (payload ciblé). */
   async function onTogglePublish(row: PlaceEventRow) {
+    if (row.holiday_season === HOLIDAY_YEAR && !row.is_published) {
+      const validated = validateEventForm({ ...eventRowToForm(row), is_published: true });
+      if (!validated.ok) {
+        showToast({ kind: "error", message: validated.errors.join(" ") });
+        return;
+      }
+    }
     setBusy(true);
     try {
       const { data, error } = await supabaseClient
@@ -244,16 +261,68 @@ export const EvenementsList = () => {
           <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} style={{ width: "100%" }} />
         </label>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <label>Début
+          <label>{form.holiday ? "Début (heure d’Abidjan)" : "Début"}
             <input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} />
           </label>
-          <label>Fin (optionnelle)
+          <label>{form.holiday ? "Fin (heure d’Abidjan)" : "Fin (optionnelle)"}
             <input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} />
           </label>
         </div>
         <label>Image (URL)
           <input value={form.image_url} placeholder="https://…" onChange={(e) => setForm({ ...form, image_url: e.target.value })} style={{ width: "100%" }} />
         </label>
+        <label>
+          <input type="checkbox" checked={Boolean(form.holiday)} onChange={(event) => {
+            const enabled = event.target.checked;
+            const wasHoliday = rows.find(row => row.id === editingId)?.holiday_season === HOLIDAY_YEAR;
+            setForm(current => ({ ...current, holiday: enabled ? EMPTY_HOLIDAY_FORM : wasHoliday ? null : undefined }));
+          }} />{" "}Fêtes à Abidjan {HOLIDAY_YEAR}
+        </label>
+        {form.holiday ? (
+          <fieldset style={{ display: "grid", gap: 8 }}>
+            <legend>Vérification de la sortie</legend>
+            <label>Type
+              <select value={form.holiday.kind} onChange={e => updateHoliday("kind", e.target.value as HolidayForm["kind"])}>
+                <option value="">Choisir un type</option>
+                {HOLIDAY_KINDS.map(kind => <option key={kind} value={kind}>{HOLIDAY_KIND_LABELS[kind]}</option>)}
+              </select>
+            </label>
+            <label>Statut
+              <select value={form.holiday.status} onChange={e => updateHoliday("status", e.target.value as HolidayForm["status"])}>
+                {HOLIDAY_STATUSES.map(status => <option key={status} value={status}>{HOLIDAY_STATUS_LABELS[status]}</option>)}
+              </select>
+            </label>
+            <label>Source du relevé <input value={form.holiday.source} onChange={e => updateHoliday("source", e.target.value)} /></label>
+            <label>Vérifié le (heure d’Abidjan)
+              <input type="datetime-local" value={form.holiday.verified_at} onChange={e => updateHoliday("verified_at", e.target.value)} />
+            </label>
+            <label>Commune <input value={form.holiday.commune} onChange={e => updateHoliday("commune", e.target.value)} /></label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <label>Tarif adulte (F CFA)
+                <input type="number" min={0} step={1} value={form.holiday.adult_xof} onChange={e => updateHoliday("adult_xof", e.target.value)} />
+              </label>
+              <label>Tarif enfant (F CFA)
+                <input type="number" min={0} step={1} value={form.holiday.child_xof} onChange={e => updateHoliday("child_xof", e.target.value)} />
+              </label>
+            </div>
+            <label>Précision tarifaire <input value={form.holiday.price_label} onChange={e => updateHoliday("price_label", e.target.value)} /></label>
+            <label>Téléphone <input type="tel" value={form.holiday.phone} onChange={e => updateHoliday("phone", e.target.value)} /></label>
+            <label>Lien de réservation <input type="url" value={form.holiday.booking_url} onChange={e => updateHoliday("booking_url", e.target.value)} /></label>
+            <label>Ce qui est inclus, une ligne par élément
+              <textarea rows={3} value={form.holiday.includes} onChange={e => updateHoliday("includes", e.target.value)} />
+            </label>
+            <label>Étiquettes, séparées par des virgules
+              <input value={form.holiday.tags} onChange={e => updateHoliday("tags", e.target.value)} />
+            </label>
+            <label>Date de la Une de saison (facultative)
+              <input type="date" min="2026-12-20" max="2027-01-05" value={form.holiday.editorial_on}
+                onChange={e => updateHoliday("editorial_on", e.target.value)} />
+            </label>
+            <label>Signature de la rédaction
+              <input value={form.holiday.editorial_byline} onChange={e => updateHoliday("editorial_byline", e.target.value)} />
+            </label>
+          </fieldset>
+        ) : null}
         <label>
           <input type="checkbox" checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} />{" "}
           Publié (visible côté app)
@@ -299,7 +368,7 @@ export const EvenementsList = () => {
           {visible.map((row) => (
             <tr key={row.id}>
               <td>{row.places?.name ?? row.place_id.slice(0, 8)}</td>
-              <td>{row.title}</td>
+              <td>{row.title}{row.holiday_season === HOLIDAY_YEAR ? " · Fêtes" : ""}</td>
               <td>{new Date(row.starts_at).toLocaleString("fr-FR")}</td>
               <td>{row.ends_at ? new Date(row.ends_at).toLocaleString("fr-FR") : "—"}</td>
               <td>{isUpcoming(row) ? "À venir / en cours" : "Passé"}</td>
