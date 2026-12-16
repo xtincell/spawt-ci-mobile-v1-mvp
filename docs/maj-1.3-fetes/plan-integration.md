@@ -1,4 +1,4 @@
-> Copie datée du plan (rev 137, 16 décembre 2026). Source de vérité : le document Claude Docs https://claude.ai/artifact/1WnqEfw9TU6TSLWb7pkZck (accès réservé à Alexandre) — ce fichier peut avoir pris du retard.
+> Plan mobile de référence, révisé le 16 décembre 2026 à partir de la rev 137. Les autres chantiers et le registre comme les dates communes figurent dans le [plan directeur](plan-directeur.md).
 
 # SPAWT 1.3 · Plan d'intégration fêtes, calendrier et agenda
 
@@ -10,10 +10,10 @@ Le plan réintègre tout ce que la v3 avait perdu, et bouche 30 trous d'UX propr
 
 - **Pour le 20 décembre (lot express, build Android le 19)** : tuile avec un vrai mini calendrier au jour, calendrier et agenda, fiche événement complète (statut, source, Appeler, Y aller, fiche du lieu), « Ça me tente » rangé dans une liste « Mes fêtes 2026 » de l'écran Envies existant, données réelles et vérifiées. Le tout sous le flag `vacances-abidjan`.
 - **Pendant et après les fêtes** : sélection de 10 envies, Crew, rappels, suivi des réservations, partage, retour après la sortie, fin de saison ; premiers boosts d'événement vendus aux lieux, étiquetés « Sponsorisé ».
-- **Avant la Saint-Valentin** : mode Pro complet, widget agenda à l'année, temps forts réutilisables (Saint-Valentin, Ramadan, Tabaski, CAN), rapport de trafic Gold pour les lieux, régie Google Ad Manager avec la programmatique en complément.
-- **15 décisions recommandées t'attendent en fin de document : 4 sont validées, 11 attendent ton arbitrage**.
+- **Avant la Saint-Valentin** : mode Pro complet, widget agenda à l'année, temps forts réutilisables (Saint-Valentin, Ramadan, Tabaski, CAN), rapport de trafic Gold et visibilité contextuelle. Google Ad Manager reste soumis à la décision 9.
+- **Neuf décisions sont validées.** Les décisions 6 à 11 restent ouvertes. Consulter le [registre](plan-directeur.md#registre-des-décisions).
 
-**Reprendre ce travail.** Tout est sur la branche GitHub `feat/1.3-fetes-passation` du dépôt `xtincell/spawt-ci-mobile-v1-mvp`, dans `docs/maj-1.3-fetes/`. Lis d'abord `README.md` (l'état, ce qui est fait, ce qui bloque, la prochaine action), puis ce plan. Ce document reste la source de vérité ; `plan-integration.md` en est une copie datée. La maquette se lance avec `python3 -m http.server --directory docs/maj-1.3-fetes/maquette` (les polices exigent http, pas file://). Tout développement part de `release/1.2.0` (SPAWT 1.2.0, build 64), pas de `main`, qui a 225 commits de retard. Le dépôt GitHub est public : les données des partenaires n'y vont jamais, elles sont dans le [dossier Drive privé](https://drive.google.com/drive/folders/19mw211-LQfwdhyWQo3qgqKYZRraXai5z).
+**Reprise.** Lire la [passation](README.md) puis ce plan. Le code part de la branche production release/1.2.0 (build 64).
 
 ## La boucle SPAWT : tout commence par l'envie
 
@@ -41,7 +41,7 @@ SPAWT tient sur trois piliers à la fois : un média critique spécialisé, une 
 | --- | --- | --- | --- | --- |
 | **Média critique spécialisé** | Un regard indépendant, signé et daté : où aller, quoi y goûter, conforme ou non à la vidéo | « Le regard de SPAWT » sur la fiche : identité, À goûter, occasion, budget, service, « Informations vérifiées le… », « Les visites de la rédaction » signées et datées. Masthead « Édition du jour ». Carnets | Sur la fiche, le regard de SPAWT arrive sous les onglets Médias, Menu et Avis, et sous les événements et promos des lieux : ce qu'un lieu peut payer passe avant le jugement indépendant. « À la une » n'est pas un choix de la rédaction : ce sont les trois premiers lieux du score de matching. Les carnets affichent « en préparation ». Aucun verdict court ne résume le regard | **Lot 1** : le regard remonte juste sous le bouton principal, en version courte (verdict d'une ligne, signature, date) qui ouvre la version longue ; événements et promos passent dessous. **Lot 2** : une Une de saison choisie et signée par la rédaction (décision 13). **Lot 3** : une charte publique « Comment on juge », liée depuis chaque verdict |
 | **Communauté foodie** | Des expériences partagées par des gens comme toi, crédibles parce que pondérées | La bande (avis, Coups de cœur, filtres), Crew et vote, note pondérée par stade (Touriste ×1 à Guide ×3), badges, Coups de cœur rares, « Ce qu'en dit la bande », traces | La pondération ne se voit pas : des étoiles, sans dire qu'un Djidji pèse plus qu'un Touriste. Le fil de la bande annonce « X a laissé un avis » au lieu de montrer la photo et la phrase qui donnent envie. Les deux questions du Guet (prix payé, conforme à la vidéo) ne sont pas encore posées. « Selon votre Palais » et « vous attendent » vouvoient, alors que la marque tutoie | **Lot express** : « Selon ton Palais », « t'attendent ». **Lot 1** : « Ce qu'en dit la bande » ouvre sur la meilleure phrase positive, avec photo, stade et date de son auteur, et la mention « note pondérée par la bande » qui s'explique d'un geste. **Lot 2** : le fil montre photo et extrait ; Le Guet pose ses deux questions |
-| **Le Palais, compagnon de goût** | Une recommandation qui te parle de toi, et qui ne s'achète pas | Quiz et révélation du Palais, 13 archétypes, 5 stades, titres à collectionner, radar, « X % pour ton Palais », Wrapped « ton Palais dans le temps » | Le chip dit « pour ton Palais », mais le Palais ne pèse que 15 % du score (distance 30 %, note 30 %, récence 10 %, nouveauté 15 %) : il mesure surtout la proximité et la note. Rien ne dit pourquoi un lieu est proposé. Les sorties des fêtes ne passent pas par le Palais | **Lot 1** : le chip devient « X % pour toi » (décision 12). **Lot 2** : une ligne « Pourquoi pour toi » sous chaque suggestion : l'axe du Palais qui colle, la distance, ce qu'en dit la bande. La tuile des fêtes trie les sorties par affinité avec le Palais quand le lieu a un ADN. **Lot 3** : remonter la part du Palais après mesure, avec Kidam |
+| **Le Palais, compagnon de goût** | Une recommandation qui te parle de toi, et qui ne s'achète pas | Quiz et révélation du Palais, 13 archétypes, 5 stades, titres à collectionner, radar, « X % pour ton Palais », Wrapped « ton Palais dans le temps » | Le chip dit « pour ton Palais », mais le Palais ne pèse que 15 % du score (distance 30 %, note 30 %, récence 10 %, nouveauté 15 %) : il mesure surtout la proximité et la note. Rien ne dit pourquoi un lieu est proposé. Les sorties des fêtes ne passent pas par le Palais | **Lot 1** : le chip devient « X % pour toi » (décision 12). **Lot 2** : une ligne « Pourquoi pour toi » sous chaque suggestion : l'axe du Palais qui colle, la distance, ce qu'en dit la bande. L’affinité des sorties pourra être testée séparément en bêta après qualification de la donnée. **Lot 3** : remonter la part du Palais après mesure, avec Kidam |
 
 ### Ce que la publicité ne touche jamais
 
@@ -123,7 +123,7 @@ Règle n°1 : chaque écran donne envie d'essayer avant de demander quoi que ce 
 - Pas de FOMO, pas de compteur public, pas de classement.
 - Votes du Crew anonymes : un nombre, jamais des noms.
 - Une promotion est un affichage étiqueté : elle n'entre jamais dans la note ni dans le classement.
-- Les spawters ne paient jamais. Les lieux paient (Gold, missions, visibilité) ; toute visibilité payée porte l'étiquette « Sponsorisé » et n'entre jamais dans la note, les traces, les verdicts ni le classement.
+- Les fonctionnalités SPAWT restent gratuites. Les lieux financent Gold, missions et visibilité. Chaque affichage payé porte « Sponsorisé » et reste hors de la note, des traces, des verdicts et du classement.
 - 3 à 4 notifications par semaine au maximum, hors Le Guet (FR-019).
 - Honnêteté : ce qui n'est pas confirmé est écrit (« Détails à venir », « Prix pas encore publié »).
 - Test Tantie Rose sur chaque écran : un seul « non » et l'écran repart en atelier.
@@ -138,7 +138,7 @@ Chaque loi devient une règle vérifiable en revue : si un écran la viole, il n
 | Esthétique-utilisabilité | La photo occupe au moins 40 % de chaque carte et la moitié de la fiche ; une belle sortie paraît plus facile à vivre | Tuile, Composer, calendrier, fiche |
 | Hick | Au plus 5 options par choix visible ; les filtres vont dans une feuille, les filtres actifs restent visibles en puces | Filtres, temps forts, activation du Pro |
 | Fitts | Cibles de 44 px au moins, 48 dp sur Android ; action principale large et en bas, sous le pouce | Toutes |
-| Miller | Les 17 jours sont regroupés en 5 temps forts ; une carte affiche 6 informations au plus | Tuile, calendrier, cartes |
+| Miller | Le calendrier couvre 22 jours répartis en 5 temps forts. La Une couvre 17 jours à partir du 20 décembre ; une carte affiche 6 informations au plus | Tuile, calendrier, cartes |
 | Jakob | Calendrier mensuel, liste par jour, bouton retour : les formes qu'on connaît ailleurs ; pas de carrousel qui cache du contenu | Calendrier, navigation |
 | Tesler | L'app porte la complexité : conflits, trajets, jours à choisir ; en Pro, budget et total du groupe | Ajout, programme, Pro |
 | Von Restorff | Une seule touche d'or par écran ; une seule tuile sombre sur l'accueil | Tuile, boutons |
@@ -200,7 +200,7 @@ L'accueil garde tous ses widgets actuels ; la saison ajoute un seul emplacement,
    2. **Wrapped**, du 1er au 14 décembre puis du 6 au 15 janvier (sa fenêtre actuelle va du 1er décembre au 15 janvier).
    3. **Widget agenda**, le reste de l'année, seulement s'il y a au moins un plan dans les 7 jours.
    4. Rien sinon.
-5. **Une du jour** (existant, inchangé).
+5. **Une de saison** signée par la rédaction du 20 décembre au 5 janvier, distincte des trois suggestions « Pour toi ». Sans choix confirmé et fraîchement vérifié, le bloc de saison disparaît.
 6. **« Ça bouge cette semaine »** (existant). Masqué pendant la saison, car il montre les mêmes `place_events` que la tuile. Hors saison, il revient, avec un « + » agenda sur chaque carte.
 7. **Carnets, plats et fil personnalisé** (existants), avec leurs pastilles Événement et PROMO.
 8. **Emplacement sponsorisé** (un seul, dans le fil) : un lieu ou une sortie vendus en visibilité contextuelle (voir Publicité). Jamais en tête de l'accueil, jamais dans la tuile des fêtes.
@@ -215,7 +215,7 @@ Hors saison, l'emplacement montre « Cette semaine » : les 7 prochains jours, e
 
 ## Écran par écran
 
-15 écrans ou feuilles, chacun avec une seule action principale. Les écrans 1 à 7 suivent la boucle pour tout le monde ; 8 à 10 forment le mode Pro ; 11 à 15 relient la Bande, le web, les lieux et la fin de saison.
+15 écrans ou feuilles cibles. La fiche du lot express propose « Ça me tente » dans Envies. Le Programme et ses actions datées arrivent au lot 2. Les écrans 1 à 7 suivent la boucle pour tout le monde ; 8 à 10 forment le mode Pro ; 11 à 15 relient la Bande, le web, les lieux et la fin de saison.
 
 1. **Tuile des fêtes** (accueil, étape Désirer). Action : Voir les fêtes.
    - Contenu : une grande photo d'une sortie qui donne envie, son type, son prix dès, la meilleure trace de la Meute sur ce lieu ; mini calendrier (temps forts + jours) ; prochaine sortie si un programme existe. Phrase du Chat selon le stade (`chat-voice.ts`).
@@ -246,8 +246,8 @@ Hors saison, l'emplacement montre « Cette semaine » : les 7 prochains jours, e
 8. **Activation du Pro** (feuille, une fois). Action : Continuer. Trois questions : avec qui (à deux, en Bande, en famille, avec le nombre d'adultes et d'enfants), budget par personne, enveloppe totale (facultative). « Passer » active le Pro sans budget.
 9. **Comparateur** (Pro). Action : Garder celle-ci. Jusqu'à 4 sorties en cartes alignées ligne à ligne ; la moins chère, la plus proche et la mieux notée sont signalées.
 10. **Réservations** (Pro). Réutilise `app/reservations.tsx`. Statuts Retenu, Demande envoyée, Confirmée, Annulée ; question « C'est confirmé ? » le lendemain d'une demande.
-11. **Proposer à la Bande** (Crew existant). Action : Lancer le vote. Jusqu'à 4 sorties, code à 5 caractères, votes anonymes ; la sortie gagnante entre dans le programme de chacun.
-12. **Page partagée** (web, sans compte). Action : Ouvrir dans SPAWT. Photos, dates, lieux, traces ; installation de l'app pour voter.
+11. **Proposer à la Bande** (Crew existant). Action : Lancer le vote. Jusqu'à 4 sorties, code à 5 caractères, votes anonymes ; le résultat conserve l’événement et le jour choisi. Au lot 2, proposer au participant l’ajout au Programme.
+12. **Page partagée** (web, sans compte). Action : Ouvrir dans SPAWT. Photos, dates, lieux, traces ; vote dans l’app tant que la décision 6 reste ouverte.
 13. **Fiche lieu** : rangée « Pendant les fêtes » (puis « À venir ici » toute l'année), avec le « + » agenda, sous les traces.
 14. **Fin de saison** : le programme devient « Mes fêtes 2026 » dans le Palais, les rappels s'arrêtent le 5 janvier, Wrapped reprend l'emplacement.
 15. **Console** (équipe et lieux) : formulaire d'événement avec tous les nouveaux champs ; mise en avant seulement avec une photo et un lieu relié ; boost d'événement saisi avec ses dates et son contexte, refusé si la sortie n'est pas vérifiée ; le lieu voit un retour agrégé (« ajouté à N programmes », « N spawts après la sortie »), jamais de noms.
@@ -277,21 +277,21 @@ Relu dans le code de `main`, le parcours de l'app sert mal l'encouragement et la
 
 ## Trous d'UX bouchés
 
-30 trous repérés dans la v3 et la maquette Vacances ; 13 doivent être bouchés avant le 20 décembre. Les 3 premiers touchent directement l'envie.
+La revue initiale recense 13 priorités P0. Valider leur traitement dans les gestes livrés. Les contrôles propres au Programme, à Composer ou aux notifications continuent au lot 2 et conditionnent l’ouverture de ces fonctions. L’express couvre les sorties datées dans Envies et le statut visible lors de la consultation.
 
 | Trou | Risque | Solution | Loi ou principe | Priorité |
 | --- | --- | --- | --- | --- |
 | Sortie sans photo | Elle ne donne pas envie et abîme la vitrine du lieu | Photo de l'événement, sinon celle de la fiche du lieu ; sans les deux, jamais mise en avant | Esthétique-utilisabilité, pas de fiche fantôme | P0 · avant le 20 déc. |
 | Lieu sans aucune trace | Rien n'encourage à essayer | « Pas encore de trace ici : sois le premier à raconter » ; le lieu reste visible | Honnêteté, boucle | P0 · avant le 20 déc. |
 | Choix de la trace mise en avant | Soupçon de trace achetée ou choisie par le lieu | SPAWT choisit la plus utile parmi les mieux notées ; « Voir toutes les traces » toujours là ; jamais contre paiement | Contrat SPAWT, confiance | P0 · avant le 20 déc. |
-| Sortie sur plusieurs jours (marchés du 20 au 31) | Impossible à placer dans le programme | L'ajout demande le jour, parmi les jours possibles | Tesler | P0 · avant le 20 déc. |
-| Heure à confirmer | Conflits indétectables | L'ajout demande midi ou soir ; « à confirmer » reste écrit | Tesler, honnêteté | P0 · avant le 20 déc. |
-| Sortie annulée ou modifiée après l'ajout | Elle se déplace pour rien | Bandeau sur le plan, notification prioritaire, alternative proposée sur le même créneau | Tesler, confiance | P0 · avant le 20 déc. |
-| Aucun retour arrière sur Passer ou Retirer | Perte d'une envie par erreur | Barre « Annuler » pendant 5 secondes | Tolérance à l'erreur | P0 · avant le 20 déc. |
+| Sortie sur plusieurs jours (marchés du 20 au 31) | Impossible à placer dans le programme | L'ajout demande le jour, parmi les jours possibles | Tesler | P0 · express pour les gestes livrés, puis recette du lot 2 |
+| Heure à confirmer | Conflits indétectables | L'ajout demande midi ou soir ; « à confirmer » reste écrit | Tesler, honnêteté | P0 · express pour les gestes livrés, puis recette du lot 2 |
+| Sortie annulée ou modifiée après l'ajout | Elle se déplace pour rien | Bandeau sur le plan, notification prioritaire, alternative proposée sur le même créneau | Tesler, confiance | P0 · express pour les gestes livrés, puis recette du lot 2 |
+| Aucun retour arrière sur Passer ou Retirer | Perte d'une envie par erreur | Barre « Annuler » pendant 5 secondes | Tolérance à l'erreur | P0 · express pour les gestes livrés, puis recette du lot 2 |
 | Hors ligne, 3G | Programme vide au moment d'y aller | Programme lisible hors ligne ; ajouts en file d'attente, marqués « en attente » | Doherty, Stéphanie | P0 · avant le 20 déc. |
 | Images lourdes sur un Tecno | Écrans lents, forfait mangé | Vignettes de 400 px, chargement progressif, place réservée sans saut | Doherty | P0 · avant le 20 déc. |
 | Lieu sans fiche SPAWT (21 lieux sur 26) | « Voir la fiche » cassé | Lieu affiché sans lien, avec « Suggérer ce lieu » (écran existant) ; jamais mis en avant avant d'être relié | Pas de fiche fantôme | P0 · avant le 20 déc. |
-| Plafond de 3 à 4 notifications par semaine | Rappels, annulations et retours dépassent le plafond | Priorité : annulation, puis rappel, puis après la sortie, puis prix publié ; regroupés en un message | FR-019, sérénité | P0 · avant le 20 déc. |
+| Plafond de 3 à 4 notifications par semaine | Rappels, annulations et retours dépassent le plafond | Priorité : annulation, puis rappel, puis après la sortie, puis prix publié ; regroupés en un message | FR-019, sérénité | P0 · express pour les gestes livrés, puis recette du lot 2 |
 | Accessibilité | Exclusion, refus en recette | Tout geste de glissement a son bouton ; ordre de lecture ; texte agrandi ; dégradé sous tout texte sur photo | WCAG, Fitts | P0 · avant le 20 déc. |
 | Premier contact avec la tuile | On ne sait pas ce qu'on y gagne | Une photo qui donne envie et une phrase du Chat ; aucun réglage demandé | Désirer d'abord, Hick | P0 · avant le 20 déc. |
 | Deux sorties trop proches dans des communes éloignées | Assinie à 21 h après un dîner à Cocody à 19 h | Conflit « trop serré » si moins de 3 h entre deux communes à plus de 30 km | Tesler | P1 · pendant les fêtes |
@@ -314,7 +314,7 @@ Relu dans le code de `main`, le parcours de l'app sert mal l'encouragement et la
 
 ## Modèle économique et Contrat SPAWT
 
-Les spawters ne paient jamais ; les lieux financent SPAWT. Gold lieu coûte 60 000 FCFA par mois, prix final. S'y ajoutent les missions sponsorisées et la visibilité vendue aux lieux. Toute visibilité payée est étiquetée « Sponsorisé », séparée du classement éditorial et des verdicts (dossier cohorte v6.2).
+Les fonctionnalités SPAWT sont gratuites pour les Spawters. Les lieux financent SPAWT. La décision 14 autorise une sélection payante optionnelle présentée et signée par son partenaire, avec faits et aperçu gratuits. Gold lieu coûte 60 000 FCFA par mois, prix final. S'y ajoutent les missions sponsorisées et la visibilité vendue aux lieux. Toute visibilité payée est étiquetée « Sponsorisé », séparée du classement éditorial et des verdicts (dossier cohorte v6.2).
 
 | Fonction | Spawters | Lieux | Règle |
 | --- | --- | --- | --- |
@@ -331,7 +331,7 @@ Les spawters ne paient jamais ; les lieux financent SPAWT. Gold lieu coûte 60 0
 | Promotion d'un lieu | Pastille PROMO | Saisie dans la console | Affichage étiqueté, hors note et hors classement |
 | Plus tard : marques sponsors, indice des prix, fonctions partenaires | Sans objet | À définir | Jamais d'effet sur la sélection ni sur la note |
 
-Dans le code, le Gold côté spawters n'a plus d'objet : `spawter-gold.ts`, `GoldUpsellSheet` et le paywall géographique restent éteints, et leur retrait est prévu au lot 4. Le Gold lieu reste l'offre B2B : le code l'affichait le 18 octobre à 65 000 FCFA HT (76 700 TTC), à aligner sur 60 000 FCFA prix final. Fiscalité, tarif des missions et prix des boosts restent à arbitrer.
+Dans le code, le Gold côté spawters n'a plus d'objet : `spawter-gold.ts`, `GoldUpsellSheet` et le paywall géographique restent éteints, et leur retrait est prévu au lot 4. Le Gold lieu reste l’offre B2B à 60 000 F CFA TTC par mois, référence portée par la migration 0079. Vérifier le tarif publié au moment de sa mise en avant. Fiscalité, tarif des missions et prix des boosts restent à arbitrer.
 
 ## Publicité : boosts d'événement, visibilité contextuelle et programmatique Google
 
@@ -355,7 +355,7 @@ La publicité a deux étages dans une seule régie. SPAWT vend en direct aux lie
 
 ### Champs pour la programmatique Google
 
-Les champs se posent au lot 0, même si la régie n'arrive qu'au lot 4 : ils coûtent peu maintenant et évitent de reprendre le code ensuite. Le ciblage passe par des clés de contexte, les key-values de Google Ad Manager.
+Prévoir les champs avec l’inventaire de campagnes du lot 2. L’intégration de Google Ad Manager dépend de la décision 9. Le ciblage passe par des clés de contexte, les key-values de Google Ad Manager.
 
 | Clé | Valeurs | Source |
 | --- | --- | --- |
@@ -386,61 +386,31 @@ Le lieu reçoit un rapport par campagne : affichages, fiches ouvertes, ajouts, a
 
 À l'échelle du pré-lancement (cible de 150 utilisateurs actifs par semaine), la programmatique rapporterait très peu. La vente directe aux lieux porte le revenu ; la régie Google prend le relais quand l'audience grandit.
 
-## Partenaires : Numeric Products et la sélection de Stéphanie
+## Carnets et sélection de saison
 
-Deux nouvelles sources de carnets arrivent pendant les fêtes : un partenaire qui vend sa sélection, et une sélection gratuite de l'équipe. Les deux suivent la même règle que le reste de l'app : chaque carnet est signé par son auteur, et seul le regard de la rédaction s'appelle « Le regard de SPAWT ».
+La décision 15 impose une signature cohérente sur la carte, le détail et les entrées partagées. La Une met en avant des choix signés par la rédaction. Un carnet partenaire reste dans Explorer et les sélections identifiées. La sélection gratuite de Stéphanie peut être publiée séparément quand le relevé est prêt. La programmation d'une Une portant sur un carnet de l’équipe demande une extension de la console, qui rattache actuellement la Une à un événement.
 
-### Numeric Products, « On sort où ? »
-
-Le document reçu est un guide de 375 pages, « Pack de +300 sorties en Côte d'Ivoire en fonction de ton envie et de ton budget », première édition, informations relevées en novembre 2026. Il compte 181 fiches détaillées, 38 « coups de cœur » et 96 rubriques. Une bonne part sort du champ de SPAWT : shopping, santé, laveries, lieux de culte, hébergement, autres villes du pays.
-
-Le 16 décembre, Numeric Products a fourni son tableur. Il est traité : 141 des 181 fiches entrent dans le périmètre de SPAWT, dont 38 coups de cœur, plus 248 adresses de répertoire et 45 parcours. Les 610 lignes sont prêtes pour `research_records` (lecture réservée à l'équipe, rien de publié), avec un script de retrait ; les deux sont sur le Drive privé. Le générateur, sans aucune donnée, est sur la branche : `docs/maj-1.3-fetes/outils/numeric_products_import.py`.
-
-**Import fait le 16 décembre.** 181 fiches publiques, 181 sélections et 248 adresses sont dans `research_records`, toutes en attente de relecture : rien n'est publié. La tâche temporaire et le fichier déposé sur le serveur pour l'import sont supprimés. Restent à faire : le compte Numeric Products, leurs carnets payants et la sélection des bûches de Stéphanie. La suite se trouve dans la session « Lancer l'import Numeric Products dans la base SPAWT ».
-
-| Couche | Ce qu'elle contient | Ce qu'elle devient dans SPAWT | Accès |
-| --- | --- | --- | --- |
-| **Publique** | Nom, type, adresse et repère, contacts, horaires, budget (F, FF, FFF), prix relevés en novembre 2026 | Des fiches brouillons dans la base, avec la source « Numeric Products » et la date du relevé. Une fiche ne se publie qu'après vérification par SPAWT, comme toutes les autres | Gratuit pour tous |
-| **Sélection** | Les rubriques (« Premier rendez-vous », « Maquis et grillades »…), les coups de cœur, « Pourquoi on aime », « À goûter », l'ambiance, « Bon à savoir », les sorties clés en main | Des carnets signés « La sélection Numeric Products », jamais présentés comme le regard de SPAWT | Payant à la consultation, avec un aperçu gratuit |
-
-Périmètre proposé : les sorties à Abidjan et alentour (En amoureux, En famille, Entre amis, Les soirées, Manger, Plages et nature, Culture et découverte, Détente). Le reste attend une décision.
-
-Ce qu'il faut construire : un compte partenaire distinct des comptes équipe et lieu ; des carnets avec un propriétaire, un accès gratuit ou payant et un prix ; un déblocage par consultation, payé par demande manuelle (le circuit des lieux) tant que CinetPay n'est pas branché ; un relevé des consultations pour le partenaire. L'aperçu gratuit montre le titre, la photo, le nombre d'adresses et la première adresse.
-
-Où en sont l'import et la publication :
-
-- **La source.** Numeric Products a fourni son tableur source (« Sorties\_Cote\_Ivoire.xlsx », six feuilles : fiches, répertoire, index, parcours, calendrier, texte du guide) ; c'est le maximum qu'ils peuvent donner. Leur guide se vend aujourd'hui sur Chariow, avec une expérience faible, alors que leur audience est chez SPAWT. Garder une trace écrite du partage des revenus. Leurs données sont privées : elles vivent dans le [dossier Drive « SPAWT 1.3 — Partenaires (privé) »](https://drive.google.com/drive/folders/19mw211-LQfwdhyWQo3qgqKYZRraXai5z), jamais dans le dépôt GitHub, qui est public.
-- **Le paiement des spawters.** Le déblocage d'un carnet par consultation est une fonction en cours de construction pour Numeric Products (décision 14, validée). Tant qu'elle n'est pas en service, leurs carnets restent en brouillon.
-- **La base.** L'import est fait (voir plus haut). La production est un Supabase auto-hébergé sur le VPS (Coolify, `api.spawt.online`). Avant de numéroter la migration des carnets signés et payants, lire l'état réel de `schema_migrations` : `main` s'arrête à 0089 ; 0108 est un brouillon non appliqué, retiré de main, à ne pas réutiliser ; le code de production est sur `release/1.2.0`, dont les migrations vont jusqu'à 0109.
-
-### Les bûches de Noël de Stéphanie
-
-Une sélection gratuite, signée « Le choix de Stéphanie », qui sert le pilier média critique. Son ordre : 1. Maison Kayser, 2. DGDP, 3. Pistache et Chocolat, 4. Pikado, 5. Nael Taan.
-
-État : DGDP est Des Gâteaux et du Pain. Le tableur de Numeric Products ne cite que Pistache et Chocolat, Pikado et La Cerise (Zone 4) et Nael Tan (Riviera Golf), dans une fiche groupée sans adresse précise. Stéphanie conseille Glovo pour les produits. Maison Kayser et Des Gâteaux et du Pain y ont une boutique, et Pikado y apparaît comme partenaire ; Pistache et Chocolat et Nael Taan n'y ont pas été trouvés. Le 16 décembre, la recherche « bûche » ne donnait rien chez Des Gâteaux et du Pain (Abidjan Nord) : sa catégorie « Produits Festifs » ne s'affichait pas sans adresse de livraison, puis Glovo a refusé l'accès automatisé. Reste à relever, depuis l'app Glovo ou sur place : le nom, la taille et le prix de chaque bûche, avec la date. Une fois publiée, la sélection peut tenir la Une de saison les 22 et 23 décembre (décision 13).
+L’aperçu gratuit d’un carnet payant comprend le titre, la photo, le nombre d’entrées et la première adresse. Les données factuelles vérifiées (adresse, prix et horaires) restent gratuites dans les fiches de lieux. Le lot express affiche les carnets gratuits signés. Le paiement, le déblocage et la protection serveur des sélections payantes avancent en parallèle. [Procédure carnets](partenaires/numeric-products.md) · [Sélection de Stéphanie](partenaires/buches-stephanie.md) · [Contrats serveur](plan-backend.md).
 
 ## Lots de livraison
 
-Cinq lots, du plus urgent au plus durable. Le lot express ne garde que ce qui fait désirer et essayer, plus les 13 trous P0 ; tout le reste attend la recette du lot précédent.
+| Lot | Périmètre mobile | Réception |
+| --- | --- | --- |
+| **0 · Préparation, 16–17 décembre** | Reprendre les sorties de la maquette comme candidats, raccorder les lieux et vérifier les sources, prix, horaires et photos. Inspecter les flags Rapide, Événements et promos, Progression et Wrapped. | Chaque fiche mise en avant remplit les critères serveur. Les campagnes publicitaires peuvent attendre le lot 2. Aucun impératif de publier les 64 candidats. |
+| **1 · Express, APK le 19 et ouverture le 20** | Tuile, mini calendrier, calendrier/liste/filtres, preuve sociale et fiche avec statut, prix vérifié, Appeler, Y aller et lieu. « Ça me tente » garde la sortie dans « Mes fêtes 2026 ». Utiliser la liste partageable et le Crew existant pour un choix de lieu. L’identité de sortie et le jour doivent survivre au partage de liste. Conserver le score, changer le libellé, distinguer la Une et les suggestions. Remonter les traces et les infos utiles et masquer les modules de curation vides. | Quatre personas, Stéphanie sur Tecno en 3G, réponse visuelle sous 400 ms, cache de 24 h, reprise d’un ajout, statut à jour en ligne, texte agrandi, aucun prix ou horaire inventé. Vérifier signature et mise à jour du build 64. Le public reçoit l’APK direct avant Play, sous réserve de recette. |
+| **2 · Programme, 22–30 décembre** | Programme et plan B, gestes de Rapide pour Composer, Crew à durée choisie et propositions datées, partage web et carte 9:16, rappels et annulations, Pro gratuit avec budget et groupe. Ajouter « Pourquoi pour toi », fil de la Bande enrichi et premiers boosts directs signalés. | Un vote entre deux sorties dans le même lieu conserve deux propositions distinctes. Un événement sur plusieurs jours conserve le jour choisi. Vote sans compte seulement après décision 6. Reconfirmer les sorties les plus ajoutées avant les 24 et 31. |
+| **3 · Clôture, 31 décembre–10 janvier** | Réutiliser l’après-sortie du Guet, ajouter trace et « J’y étais », mesurer l’activation, archiver et rendre son emplacement à Wrapped. Préparer la charte « Comment on juge ». | Sortie décevante pouvant recevoir un avis sans invitation à partager. Tester l’accès manuel avec permission de localisation refusée. Veteran et nouveau bouton principal conditionnés aux décisions 7 et 8. |
+| **4 · Agenda permanent, avant le 14 février** | Widget agenda, « À venir ici », Pro complet, comparateur et réservations, saisons réutilisables, rapport Gold, visibilité contextuelle, « Quand ? », carte, entrée « Mes sorties » et retrait des anciens accès Gold B2C. | Partager les composants et données validés aux Fêtes. La programmatique dépend de la décision 9 et d’une recette dédiée. |
 
-1. **Lot 0 · Données et console (16 et 17 décembre).**
-   - Migration `place_events` : `kind`, `adult_xof`, `child_xof`, `price_label`, `ends_at`, `status`, `source`, `phone`, `booking_url`, `includes`, `tags`, `image_url` rempli.
-   - Import des 64 sorties ; liaison des lieux des sorties mises en avant (5 lieux reliés sur 26 aujourd'hui) ; photos.
-   - Critère : aucune sortie mise en avant sans photo ni lieu relié. Relevé de l'état des flags en prod (Rapide, Événements et promos, Progression, Wrapped). Tables ad\_campaigns et ad\_slots posées, sans écran.
-2. **Lot 1 · Express fêtes (17 au 19 décembre, build Android le 19).**
-   - Tuile avec mini calendrier ; calendrier et liste avec filtres ; fiche événement avec « Ce qu'en dit la bande », Appeler, Y aller, Suggérer ce lieu ; « Ça me tente » qui range dans la liste « Mes fêtes 2026 » de l'écran Envies existant ; hors ligne. Seules les sorties vérifiées sont mises en avant. Fiche lieu réordonnée (la bande en haut), accueil au tu, modes Sélections et En duo remplis par les carnets des fêtes. Sous le flag `vacances-abidjan`.
-   - Critères : les 4 tests personas, test terrain de Stéphanie (Tecno, 3G), contrôle du vocabulaire, réponse de chaque geste sous 400 ms.
-   - Risque : la revue Google Play peut prendre plusieurs jours ; l'APK direct sur spawt.online sert de filet.
-3. **Lot 2 · Pendant les fêtes (22 au 30 décembre).**
-   - Programme complet (ajout, conflits, moments perso, plan B), Composer (sur le paquet de Rapide), Crew à durée choisie et vote web sans compte, partage (lien de liste et carte 9:16), pages web publiques qui donnent envie, message de partage centré sur le lieu, rappels dans le plafond, annulations.
-   - Mode Pro, première version, gratuite : activation, budget appliqué, total du groupe. Confirmation des 10 sorties les plus ajoutées 48 h avant le 24 et le 31. Boost d'événement vendu en direct : saisie dans la console, étiquette « Sponsorisé », règle de position, rapport simple au lieu.
-4. **Lot 3 · Clôture (31 décembre au 10 janvier).**
-   - Après la sortie, via Le Guet : spawt, trace, écran « J'y étais » à partager, aussi à la fin de tout avis ; badge Veteran. Bouton de la fiche lieu selon l'étape, mesuré avec Kidam. Fin de saison, archive, retour de Wrapped. Premières mesures de la boucle.
-5. **Lot 4 · À l'année (avant le 14 février, Saint-Valentin).**
-   - Widget agenda sur l'accueil, « Ça bouge cette semaine » avec le « + », fiche lieu « À venir ici ».
-   - Mode Pro complet : comparateur, réservations, enveloppe. Temps forts réutilisables (Saint-Valentin, Ramadan, Tabaski, CAN). Gold lieu aligné sur 60 000 FCFA, avec son rapport de trafic. Régie Google Ad Manager : visibilité contextuelle, format natif, consentement, app-ads.txt, programmatique en complément. Retrait du Gold côté spawters (paywall géographique, GoldUpsellSheet). « Quand ? » sur un choix d'envie, lieux de l'agenda sur la carte, entrée unique « Mes sorties » dans le Palais.
+### Conditions d’ouverture et état local
 
-Risque principal pour l'envie : peu de lieux de la liste ont aujourd'hui des traces dans SPAWT. Sans traces, l'étape « Être encouragé » est vide ; le lot 0 doit donc relier en priorité les lieux qui en ont, et le lot 3 en produira pour l'an prochain.
+L’entrée saisonnière existe du 15 décembre au 5 janvier avec le flag actif et un contenu admissible. Le 20 décembre ouvre la programmation de la Une signée. Par défaut, la saison revient à l’accueil habituel si le flag est éteint. Wrapped reprend le 6 janvier selon ses règles existantes.
+
+Deux commits locaux couvrent une partie de l’express. La mise en avant actuelle filtre la confirmation et la publication. Elle doit encore vérifier le prix et la fraîcheur de la vérification selon la même règle sur toutes les surfaces. Le Crew actuel propose des lieux et regroupe les événements d’un même lieu. La page web sait déjà ouvrir une liste, mais doit rendre les titres, statuts et dates des événements. La signature des carnets gratuits est codée localement. Les réservations, le vote de sorties datées, la remontée complète des annulations, la qualification physique et la publication restent à recevoir.
+
+Pour une sortie sans heure exacte, afficher « Heure à confirmer » tant qu’une date et aucune heure ne peuvent être attestées. Un événement sans fiche reliée n’entre pas en mise en avant. Le montrer sans lien uniquement si le parcours calendrier « Suggérer ce lieu » est qualifié, sinon le garder en revue. Une sortie dépubliée ou annulée quitte la mise en avant et reste signalée aux personnes qui l’ont gardée. En cas de cache hors ligne, indiquer la dernière synchronisation et écarter un statut présenté comme actuel lorsqu’il ne peut pas être confirmé.
+
+[Chemin de livraison et repli](plan-directeur.md#calendrier-et-dépendances) · [Contrats de données](plan-backend.md#contrat-commun-des-sorties) · [Partage et téléchargement](plan-site.md).
 
 ## Mesure
 
@@ -457,31 +427,31 @@ On mesure la boucle étape par étape. Chaque étape alimente un indicateur exis
 
 ## Décisions recommandées
 
-Une règle tranche les quinze décisions : ce qui donne envie passe en premier, et rien ne sort qui puisse causer une mauvaise surprise. Il te reste à valider ou refuser chaque ligne « À valider ».
+Une règle tranche les quinze décisions : ce qui donne envie passe en premier, et rien ne sort qui puisse causer une mauvaise surprise. Les lignes « À arbitrer » restent ouvertes. Le registre du plan directeur précise le comportement en attendant.
 
 | Décision | Recommandation | Pourquoi, au regard de la promesse | Ce que ça coûte | Statut |
 | --- | --- | --- | --- | --- |
-| 1. Lot express pour le 20 décembre | Livrer le 19 un lot natif réduit : tuile, calendrier, fiche événement, et « Ça me tente » qui range dans une liste « Mes fêtes 2026 » de l'écran Envies existant (partage et « Choisir avec la bande » inclus). APK direct le 19, Play ensuite ; la maquette web reste le filet, liée depuis l'annonce | L'envie est là dès l'ouverture de la saison, et aucun écran neuf ne risque de décevoir en plein pic | Conflits, budget et moments perso attendent le lot 2 | À valider |
-| 2. Mode Pro | Gratuit, pour tous : les spawters ne paient jamais | Organiser fait partie de l'envie de sortir : c'est offert à tous, comme le reste de l'app | Aucun : le revenu vient des lieux | Validé |
+| 1. Lot express pour le 20 décembre | Livrer le 19 un lot natif réduit : tuile, calendrier, fiche événement, et « Ça me tente » qui range dans une liste « Mes fêtes 2026 » de l'écran Envies existant (partage et « Choisir avec la bande » inclus). APK direct le 19, Play ensuite ; une page web avec contenu vérifié sert de repli depuis l’annonce | L'envie est là dès l'ouverture de la saison, et aucun écran neuf ne risque de décevoir en plein pic | Conflits, budget et moments perso attendent le lot 2 | Validé |
+| 2. Mode Pro | Gratuit pour tous, y compris les outils d’organisation | Organiser fait partie de l'envie de sortir : c'est offert à tous, comme le reste de l'app | Aucun : le revenu vient des lieux | Validé |
 | 3. Wrapped | Ouvert à tous et complet, avec « ton Palais dans le temps » et sa carte de partage | Partager sa satisfaction est l'étape 4 : rien ne doit la freiner, c'est le bouche-à-oreille de SPAWT | Aucun | Validé |
-| 4. « Ça bouge cette semaine » pendant la saison | Masqué du 15 décembre au 5 janvier ; il revient ensuite avec le « + » agenda | Montrer deux fois les mêmes sorties alourdit l'accueil et dilue l'envie | Aucun | À valider |
+| 4. « Ça bouge cette semaine » pendant la saison | Masqué lorsque la saison est activée du 15 décembre au 5 janvier. La rangée reprend ensuite son état habituel. Le « + » arrive avec l’agenda permanent. | Montrer deux fois les mêmes sorties alourdit l'accueil et dilue l'envie | Aucun | Validé |
 | 5. Publicité native et visibilité contextuelle | Oui, vendue aux lieux et toujours étiquetée « Sponsorisé » : boost d'événement dès le lot 2, visibilité contextuelle au lot 4 ; jamais dans la note, les traces, les verdicts ni le classement | Les lieux paient déjà leur visibilité sur TikTok et Meta, sans preuve de visite. Chez SPAWT, une sortie boostée reste vérifiée, et l'étiquette garde la confiance | Saisie console, étiquette, règle de position, rapport ; prix à fixer | Validé |
-| 6. Vote du Crew sans compte | Oui, pour les votes longs des fêtes : voter depuis la page partagée avec un prénom, sans compte, un vote par appareil, résultats en nombres | Le groupe de Grâce vit sur WhatsApp ; exiger l'installation bloque la décision. Chaque votant voit photos et traces, donc l'envie | Une page web et un contrôle anti-abus | À valider |
-| 7. Rituel de décembre | Cette année : le badge Veteran de la bible, donné au premier spawt d'une sortie des fêtes, visible sur le Palais, sans classement. Le Spawters Gala attend 2027 | Célébrer celles et ceux qui partagent leur expérience referme la boucle, sans compétition (Contrat) | Un badge dans le moteur de progression existant | À valider |
-| 8. Bouton principal de la fiche lieu | Selon l'étape : « Y aller » avant la visite (horaires, itinéraire, Appeler) ; « Spawt le ! » quand Le Guet détecte la présence ou le lendemain d'une sortie prévue ; un lien « J'y suis déjà allé·e » garde le spawt à un geste. Au lot 3, après le pic, avec retour en arrière si le taux de spawt baisse de plus de 10 % | On ne demande pas de raconter une expérience pas encore vécue ; la spec fait de « Y aller » le seul bouton de visite | Risque sur l'activation, mesuré avec Kidam | À valider |
-| 9. Programmatique Google | Champs posés au lot 0, régie Google Ad Manager au lot 4. La programmatique ne remplit que les emplacements invendus : natif, annonces non personnalisées, catégories bloquées | La vente directe garde la main sur ce qu'on montre ; un annonceur tiers mal filtré ferait douter de tout le reste | Consentement, app-ads.txt, revue Play ; revenu faible tant que l'audience reste petite | À valider |
-| 10. Notifications payantes | Non : aucun boost ne s'achète une notification ; le plafond de 3 à 4 par semaine reste aux rappels demandés | Une notification payante casse la sérénité promise et use le plafond FR-019 | Un levier de vente en moins | À valider |
-| 11. Zones sans publicité | Composer, programme, vote du Crew, après la sortie et l'avis, traces et note, Wrapped, photo principale de la tuile ; aucune publicité d'un autre lieu sur une fiche Gold | C'est là que naissent l'envie et la confiance : les louer ferait douter de la sélection | Moins d'inventaire publicitaire | À valider |
-| 12. Le chip « % pour ton Palais » | Au lot 1, il devient « X % pour toi », avec une ligne « Pourquoi pour toi » au lot 2. Au lot 3, la part du Palais dans le score remonte après mesure, avec Kidam | « La recommandation suit ton Palais » : écrire « pour ton Palais » sur un score qui en dépend à 15 % fragilise la promesse dès qu'un spawter le remarque | Un libellé et une ligne d'explication ; la repondération touche des poids figés par le PRD §8.1 | À valider |
-| 13. La Une de la saison | Du 20 décembre au 5 janvier, une sortie par jour choisie et signée par la rédaction, posée à côté des trois suggestions du Palais ; chacune porte son nom (« Le choix de la rédaction », « Pour toi ») | Un média critique assume ses choix ; aujourd'hui « À la une » recopie le score de matching et ne dit rien du regard de SPAWT | Une saisie console par jour pendant la saison ; jamais vendue | À valider |
-| 14. Sélections payantes des partenaires | Oui, validé le 16 décembre : un aperçu gratuit (titre, photo, nombre d'adresses, première adresse), la couche publique gratuite pour tous, et le déblocage payant en construction pour eux. Leur guide se vend aujourd'hui sur Chariow ; leur audience est chez SPAWT | Le spawter ne paie toujours rien à SPAWT : il paie, s'il le veut, le travail signé d'un partenaire. L'adresse, le prix et l'horaire restent gratuits, donc la promesse tient | Une table d'accès, un écran d'aperçu, un circuit de paiement et un relevé pour le partenaire | Validé |
-| 15. Carnets signés hors rédaction | Chaque carnet porte la signature de son auteur (« Le choix de Stéphanie », « La sélection Numeric Products ») ; un carnet partenaire n'est jamais présenté comme le regard de SPAWT ni placé dans la Une | Le média critique tient parce qu'on sait qui parle. Un carnet vendu par un partenaire ne doit pas emprunter la voix de la rédaction | Un champ auteur et une étiquette sur la carte du carnet | À valider |
+| 6. Vote du Crew sans compte | Proposition pour les votes longs. Voter depuis un lien temporaire, avec résultats en nombres. Vérifier le contrôle des doublons et la modération avant activation. | Le groupe de Grâce vit sur WhatsApp ; exiger l'installation bloque la décision. Chaque votant voit photos et traces, donc l'envie | Une page web et un contrôle anti-abus | À arbitrer |
+| 7. Rituel de décembre | Cette année : le badge Veteran de la bible, donné au premier spawt d'une sortie des fêtes, visible sur le Palais, sans classement. Le Spawters Gala attend 2027 | Célébrer celles et ceux qui partagent leur expérience referme la boucle, sans compétition (Contrat) | Un badge dans le moteur de progression existant | À arbitrer |
+| 8. Bouton principal de la fiche lieu | Selon l'étape : « Y aller » avant la visite (horaires, itinéraire, Appeler) ; « Spawt le ! » quand Le Guet détecte la présence ou le lendemain d'une sortie prévue ; un lien « J'y suis déjà allé·e » garde le spawt à un geste. Au lot 3, après le pic, avec retour en arrière si le taux de spawt baisse de plus de 10 % | On ne demande pas de raconter une expérience pas encore vécue ; la spec fait de « Y aller » le seul bouton de visite | Risque sur l'activation, mesuré avec Kidam | À arbitrer |
+| 9. Programmatique Google | Préparer les emplacements au lot 2. La régie Google Ad Manager est conditionnelle après qualification de la vente directe. La programmatique ne remplit que les emplacements invendus : natif, annonces non personnalisées, catégories bloquées | La vente directe garde la main sur ce qu'on montre ; un annonceur tiers mal filtré ferait douter de tout le reste | Consentement, app-ads.txt, revue Play ; revenu faible tant que l'audience reste petite | À arbitrer |
+| 10. Notifications payantes | Non : aucun boost ne s'achète une notification ; le plafond de 3 à 4 par semaine reste aux rappels demandés | Une notification payante casse la sérénité promise et use le plafond FR-019 | Un levier de vente en moins | À arbitrer |
+| 11. Zones sans publicité | Composer, programme, vote du Crew, après la sortie et l'avis, traces et note, Wrapped, photo principale de la tuile ; aucune publicité d'un autre lieu sur une fiche Gold | C'est là que naissent l'envie et la confiance : les louer ferait douter de la sélection | Moins d'inventaire publicitaire | À arbitrer |
+| 12. Le chip « % pour ton Palais » | Au lot 1, il devient « X % pour toi », avec une ligne « Pourquoi pour toi » au lot 2. Les poids actuels sont conservés. Toute repondération éventuelle fait l’objet d’un essai et d’une décision dédiés | « La recommandation suit ton Palais » : écrire « pour ton Palais » sur un score qui en dépend à 15 % fragilise la promesse dès qu'un spawter le remarque | Un libellé et une ligne d'explication ; la repondération touche des poids figés par le PRD §8.1 | Validé |
+| 13. La Une de la saison | Du 20 décembre au 5 janvier, une sortie par jour choisie et signée par la rédaction, posée à côté des trois suggestions du Palais ; chacune porte son nom (« Le choix de la rédaction », « Pour toi ») | Un média critique assume ses choix ; aujourd'hui « À la une » recopie le score de matching et ne dit rien du regard de SPAWT | Une saisie console par jour pendant la saison ; jamais vendue | Validé |
+| 14. Sélections payantes des partenaires | Un aperçu gratuit avec titre, photo, nombre d’adresses et première adresse. Les faits restent publics. L’ouverture du déblocage dépend de la recette des accès et du paiement. | Le paiement est facultatif et rémunère la sélection signée. L’adresse, le prix et l’horaire restent gratuits. | Raccorder la table d’accès existante à l’aperçu, au paiement et au relevé partenaire | Validé |
+| 15. Carnets signés hors rédaction | Chaque carnet porte la signature de son auteur. La Une reste réservée aux choix de la rédaction. | La signature permet d’identifier qui a choisi les adresses. | Un champ auteur et une étiquette sur la carte du carnet | Validé |
 
 ### Recommandations transverses
 
 Six règles tiennent la promesse sur toute la saison :
 
-1. **Ne mettre en avant que le vérifié.** La tuile, Composer et les carnets ne montrent que des sorties confirmées, avec photo, lieu relié et prix publié. Les autres restent dans le calendrier, avec leur statut. La règle vaut contre paiement : un boost n'est accepté que pour une sortie vérifiée.
+1. **Ne mettre en avant que le vérifié.** La tuile, Composer et les carnets ne montrent que des sorties confirmées, avec photo, lieu relié et prix publié. Le calendrier expose les sorties publiées et distingue leurs statuts. Les candidats non relus restent en revue. La règle vaut contre paiement : un boost n'est accepté que pour une sortie vérifiée.
 2. **Dater la vérification.** Chaque fiche événement affiche « Vérifié le … ». Sans vérification depuis 7 jours, la sortie quitte les mises en avant.
 3. **Une trace fraîche et signée.** La trace mise en avant est la plus utile parmi les avis notés 4 ou plus des 12 derniers mois, signée avec le stade de son auteur.
 4. **Confirmer avant le pic.** 48 h avant le 24 et le 31 décembre, l'équipe appelle les lieux des 10 sorties les plus ajoutées ; un changement déclenche l'alerte d'annulation.
@@ -492,9 +462,9 @@ Six règles tiennent la promesse sur toute la saison :
 
 - [Maquette « Mes vacances à Abidjan »](https://spawt-vacances-abidjan.xtincell.chatgpt.site/) : toutes les vues, le mode Pro et les 64 sorties de `agenda.json`.
 - [Planche avant / après v3](https://claude.ai/artifact/YWkUvUw7CdQS9kyt2Qhp57).
-- [Spec UX](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/_bmad-output/planning-artifacts/ux-design-specification.md) et [PRD](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/_bmad-output/planning-artifacts/PRD.md) du dépôt.
-- Personas d'équipe : [Stéphanie](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/documentation/personas/stephanie.md), [Kidam](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/documentation/personas/kidam.md), [Alexandre](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/documentation/personas/alexandre.md), [Moka](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/documentation/personas/moka.md).
-- Code de l'accueil : [`app/(tabs)/index.tsx`](<https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/app/app/(tabs)/index.tsx>), [`WrappedBanner.tsx`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/app/src/components/share/WrappedBanner.tsx), [`EventsWeekRow.tsx`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/app/src/components/EventsWeekRow.tsx), [`place-activity.ts`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/app/src/lib/place-activity.ts) (promotions hors classement), [`crew-types.ts`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/app/src/lib/crew/crew-types.ts) (votes anonymes), [`spawter-gold.ts`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/main/app/src/lib/spawter-gold.ts) (Gold côté spawters, à retirer).
+- [Spec UX](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/_bmad-output/planning-artifacts/ux-design-specification.md) et [PRD](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/_bmad-output/planning-artifacts/PRD.md) du dépôt.
+- Personas d'équipe : [Stéphanie](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/documentation/personas/stephanie.md), [Kidam](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/documentation/personas/kidam.md), [Alexandre](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/documentation/personas/alexandre.md), [Moka](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/documentation/personas/moka.md).
+- Code de l'accueil : [`app/(tabs)/index.tsx`](<https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/app/app/(tabs)/index.tsx>), [`WrappedBanner.tsx`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/app/src/components/share/WrappedBanner.tsx), [`EventsWeekRow.tsx`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/app/src/components/EventsWeekRow.tsx), [`place-activity.ts`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/app/src/lib/place-activity.ts) (promotions hors classement), [`crew-types.ts`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/app/src/lib/crew/crew-types.ts) (votes anonymes), [`spawter-gold.ts`](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/blob/release/1.2.0/app/src/lib/spawter-gold.ts) (Gold côté spawters, à retirer).
 - Bible SPAWT (personas historiques, offres B2B, publicité native et visibilité contextuelle, rituels annuels) : fichier local `SPAWT PROJECT/project_spawt/SPAWT_BIBLE_COMPLETE.md`.
 - [Dossier cohorte v6.2](https://docs.google.com/document/d/1bZXGTGGjgOnyjXZ8MCy9BivJBx2YFG1hOrtuMYj7G0U/edit), 22 octobre 2026 : personas regroupés, B2C gratuit, Gold lieu à 60 000 FCFA, visibilité sponsorisée signalée.
 - [Personas v3.2](https://docs.google.com/document/d/1bQ4rPQH7KfwwOmy5EsOehJouW23cDlUNy6DrFFZBnuE/edit) : Ange et Betsy, Grâce, Koffi.
@@ -504,4 +474,3 @@ Six règles tiennent la promesse sur toute la saison :
 - [Proposition de valeur v3.1, 22 octobre 2026](https://docs.google.com/document/d/1qlq4Gwr_p3_XD7pasMx-NZT-M8Q0ABzxkDRrOK3eGss/edit)
 - [ADVE réconcilié du 22 octobre 2026](https://docs.google.com/spreadsheets/d/1GR1MWWBU71l-DhtlEju8amuTJ14h6Fw6iKNKkkPaL5Q/edit)
 - Code de `main` relu pour l'audit : `matching.ts` (poids du score), `weighted-rating.ts` (pondération par stade), `home-editorial.ts` (la Une), `PlaceEditorial.tsx` et l'ordre de la fiche lieu
-- Guide Numeric Products « On sort où ? », première édition, relevés de novembre 2026 : fichier reçu le 16 décembre, copie sous licence personnelle, ni importé ni publié

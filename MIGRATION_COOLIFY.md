@@ -1,5 +1,7 @@
 # Migration totale vers Coolify (VPS powerupgraders.com)
 
+> Guide historique de la bascule. Le [plan backend SPAWT](docs/maj-1.3-fetes/plan-backend.md) donne le schéma et l’ordre de livraison de la version 1.3.
+
 Préparée le 2026-07-02. Instance : https://coolify.powerupgraders.com (v4.1.2,
 serveur 76.13.128.23). Objectif : tout héberger sur le VPS — backend SPAWT,
 portail admin, landings, la totale.
