@@ -7,12 +7,14 @@ import { HolidayButton, HolidayDayPicker, HolidayEventCard, HolidayPeriods, holi
 import { entryPrice, eventSpansDay, HOLIDAY_DAYS, HOLIDAY_KINDS, holidayDay, type HolidayEvent } from "../../src/lib/holiday-season";
 import { useHolidayEvents } from "../../src/store/holiday-events-store";
 import { formatXofAmount, MID_BUDGET_START } from "../../src/lib/format-price";
+import { useFlag } from "../../src/store/feature-flags";
 import { useTheme } from "../../src/theme/ThemeProvider";
 
 export default function HolidayAgendaScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ day?: string }>();
   const { t } = useTranslation();
+  const buttonOnly = useFlag("beta-accueil");
   const { colors, spacing, typography } = useTheme();
   const { enabled, events, status, fetchedAt, retry } = useHolidayEvents();
   const [day, setDay] = useState(() => params.day && HOLIDAY_DAYS.includes(params.day)
@@ -51,7 +53,7 @@ export default function HolidayAgendaScreen() {
         initialNumToRender={5}
         contentContainerStyle={{ padding: spacing.base, gap: spacing.sm }}
         renderItem={({ item }) => (
-          <HolidayEventCard event={item} agenda height={144} day={calendar ? day : undefined} onOpen={() =>
+          <HolidayEventCard buttonOnly={buttonOnly} event={item} agenda height={144} day={calendar ? day : undefined} onOpen={() =>
             router.push({ pathname: "/fetes/[id]", params: { id: item.id, ...(calendar ? { day } : {}) } } as never)
           } />
         )}

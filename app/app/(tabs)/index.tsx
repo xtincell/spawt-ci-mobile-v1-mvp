@@ -29,10 +29,12 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { DataSourceBanner } from "../../src/components/DataSourceBanner";
 import { EmptyState } from "../../src/components/EmptyState";
 import { Masthead } from "../../src/components/Masthead";
-import { ModeStories, type ModeKey } from "../../src/components/ModeStories";
+import { BETA_HOME_MODES, HOME_MODES, ModeStories, type ModeKey } from "../../src/components/ModeStories";
 import { ModeHeader } from "../../src/components/ModeHeader";
 import { BestRated, SectionHead } from "../../src/components/HomeFeedSections";
 import { HomeFeedEnd, HomeMapBanner, HomePalaisBanner } from "../../src/components/HomeFeedVisuals";
+import { FocusContent } from "../../src/components/FocusContent";
+import { SpawtersActions } from "../../src/components/SpawtersActions";
 import { RapideContent } from "../../src/components/RapideContent";
 import { SpotsMap } from "../../src/components/SpotsMap";
 import {
@@ -93,6 +95,8 @@ export default function HomeD() {
   const outings = useOutings();
 
   const { places, loading, refreshing, failed, reload } = usePlaces();
+  const betaHome = useFlag("beta-accueil");
+  const modes = betaHome ? BETA_HOME_MODES : HOME_MODES;
   const [selectedMode, setSelectedMode] = useState<ModeKey>("suggestions");
 
   const [visitedModes, setVisitedModes] = useState<Set<ModeKey>>(
@@ -283,6 +287,23 @@ export default function HomeD() {
     if (ambiancesOn) setChipNow(new Date());
   };
 
+  const openMap = () => {
+    if (betaHome) router.navigate("/(tabs)/carte");
+    else selectMode("spots");
+  };
+  const holidayTile = holidayTileOnHome ? (
+    <HolidayHomeTile events={holidays.events} editorialPick={holidayPick} allowFeatured={holidays.status === "ready"}
+      buttonOnly={betaHome}
+      onCalendar={(day) => router.push({ pathname: "/fetes", params: { day } } as never)}
+      onEvent={(id) => router.push({ pathname: "/fetes/[id]", params: { id } } as never)}
+    />
+  ) : null;
+  const eventsWeek = !holidays.enabled ? (
+    <EventsWeekRow buttonOnly={betaHome}
+      onPlacePress={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId, ref: "feed" } })}
+    />
+  ) : null;
+
   return (
     // Le haut de l'écran est noir, barre d'état comprise, comme le bandeau de la maquette.
     <SafeAreaView
@@ -324,10 +345,10 @@ export default function HomeD() {
           backgroundColor: theme.colors.surface.base,
         }}
       >
-        <ModeStories selectedMode={selectedMode} onModePress={selectMode} />
+        <ModeStories compact={betaHome} selectedMode={selectedMode} onModePress={selectMode} />
       </View>
 
-      {(["suggestions", "rapide", "selections", "duo", "spots"] as const).map(
+      {modes.map(
         (mode) =>
           visitedModes.has(mode) ? (
             <View
@@ -374,7 +395,7 @@ export default function HomeD() {
                 {mode === "suggestions" && selectedMode === "suggestions" ? <AndroidGuetDisclosure placement="home" /> : null}
                 {/* En-tête de la maquette : titre vert à point doré, phrase, une pose de Moka par mode.
                     Le mode Rapide pose le sien dans RapideContent, au-dessus de sa pile. */}
-                {mode !== "rapide" ? (
+                {mode !== "rapide" && mode !== "spawters" ? (
                   <ModeHeader
                     mode={mode}
                     tight={mode === "suggestions"}
@@ -384,7 +405,12 @@ export default function HomeD() {
                     subtitle={mode === "suggestions" ? undefined : t(`home.interfaces.${mode}.subtitle`)}
                   />
                 ) : null}
-                {mode === "rapide" ? (
+                {mode === "spawters" ? <SpawtersActions /> : null}
+                {mode === "rapide" && betaHome ? (
+                  <FocusContent ranked={ranked} hasGps={position.source === "gps"}
+                    active={selectedMode === mode} onOpen={onUnePress} />
+                ) : null}
+                {mode === "rapide" && !betaHome ? (
                   <RapideContent
                     embedded
                     active={selectedMode === mode}
@@ -392,18 +418,16 @@ export default function HomeD() {
                   />
                 ) : null}
                 {mode === "selections" ? (
-                  <ExploreCollections active={selectedMode === mode} />
+                  <View style={{ gap: theme.spacing.md }}>
+                    {betaHome ? <EditorialDiscovery buttonOnly /> : null}
+                    <ExploreCollections active={selectedMode === mode} buttonOnly={betaHome} includeDuo={betaHome} />
+                  </View>
                 ) : null}
                 {mode === "duo" ? <DuoEditorial /> : null}
                 {mode === "spots" && selectedMode === "spots" ? <SpotsMap embedded /> : null}
                 {mode === "suggestions" ? (
                   <>
-                    {holidayTileOnHome ? (
-                      <HolidayHomeTile events={holidays.events} editorialPick={holidayPick} allowFeatured={holidays.status === "ready"}
-                        onCalendar={(day) => router.push({ pathname: "/fetes", params: { day } } as never)}
-                        onEvent={(id) => router.push({ pathname: "/fetes/[id]", params: { id } } as never)}
-                      />
-                    ) : null}
+                    {!betaHome ? holidayTile : null}
                     <DataLoadNotice
                       loading={loading}
                       failed={failed}
@@ -438,7 +462,8 @@ export default function HomeD() {
                       hasGps={position.source === "gps"}
                       activity={activity}
                       placement={placement}
-                      viewportBottom={holidayTileOnHome ? undefined : viewportBottom}
+                      viewportBottom={betaHome || holidayTileOnHome ? undefined : viewportBottom}
+                      buttonOnly={betaHome}
                       onImpression={(item, position) =>
                         track({
                           name: "feed_card_impressed",
@@ -450,6 +475,7 @@ export default function HomeD() {
                         })
                       }
                     />)}
+                    {betaHome ? holidayTile ?? eventsWeek : null}
                     {holidayTileOnHome && holidayPick ? (
                       <View style={{ marginTop: theme.spacing.lg, paddingHorizontal: theme.spacing.base, gap: theme.spacing.xs }}>
                         <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>
@@ -458,7 +484,7 @@ export default function HomeD() {
                         <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>
                           {t("holidays.editorial_byline", { author: holidayPick.editorial_byline })}
                         </Text>
-                        <HolidayEventCard event={holidayPick}
+                        <HolidayEventCard event={holidayPick} buttonOnly={betaHome}
                           onOpen={() => router.push({ pathname: "/fetes/[id]", params: { id: holidayPick.id } } as never)}
                         />
                       </View>
@@ -476,26 +502,15 @@ export default function HomeD() {
                       </View>
                     ) : null}
                     {/* Le fil, sous les suggestions : d'abord ce que la Bande note le mieux. */}
-                    <BestRated ranked={ranked} onPlacePress={onUnePress} onDecide={() => selectMode("rapide")} />
-                    <HomeMapBanner city={getActiveCity().name} onPress={() => selectMode("spots")} />
-                    <EditorialDiscovery />
-                    <OutingDiscovery ranked={ranked} />
+                    <BestRated buttonOnly={betaHome} ranked={ranked} onPlacePress={onUnePress} onDecide={() => selectMode("rapide")} />
+                    {!betaHome ? <HomeMapBanner city={getActiveCity().name} onPress={openMap} /> : null}
+                    {!betaHome ? <EditorialDiscovery /> : null}
+                    <OutingDiscovery buttonOnly={betaHome} ranked={ranked} />
                     <HomePalaisBanner onPress={() => router.navigate("/(tabs)/profile")} />
                     <Announcements compact />
                     <GrowTheBande />
 
-                    {/* « Ça bouge cette semaine » — événements à venir (0049), auto-gatée
-            par le flag `evenements-promos` (OFF → null, aucun fetch). */}
-                    {!holidays.enabled ? (
-                      <EventsWeekRow
-                        onPlacePress={(placeId) =>
-                          router.push({
-                            pathname: "/place/[id]",
-                            params: { id: placeId, ref: "feed" },
-                          })
-                        }
-                      />
-                    ) : null}
+                    {!betaHome ? eventsWeek : null}
 
                     {feedPlaces.length > 0 ? (
                       <View
@@ -510,6 +525,7 @@ export default function HomeD() {
                         </View>
                         {/* Liste finie : dix adresses après les suggestions du jour, puis la page s'arrête. */}
                         {recalc(<FeuilletonRow
+                          buttonOnly={betaHome}
                           places={feedPlaces}
                           startIndex={1}
                           offset={HOME_SUGGESTIONS}
@@ -522,7 +538,7 @@ export default function HomeD() {
                     {ranked.length > 0 ? (
                       <HomeFeedEnd
                         onSearch={() => router.push("/search" as never)}
-                        onMap={() => selectMode("spots")}
+                        onMap={openMap}
                       />
                     ) : null}
                     {!loading && !failed && ranked.length === 0 ? (

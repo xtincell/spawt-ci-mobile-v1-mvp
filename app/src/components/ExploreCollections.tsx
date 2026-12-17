@@ -14,6 +14,7 @@ import { getActiveCity } from "../lib/city";
 import { useNavigationAction } from "../lib/use-navigation-action";
 import { track } from "../lib/analytics";
 import { DataLoadNotice } from "./DataLoadNotice";
+import { Button } from "./primitives/Button";
 import { Ico } from "./primitives/Ico";
 
 /** Same published collection reader for the home panel and the standalone index. */
@@ -23,12 +24,16 @@ export function ExploreCollections({
   audience = "general",
   limit,
   preview = false,
+  buttonOnly = false,
+  includeDuo = false,
 }: {
   refreshKey?: number;
   active?: boolean;
   audience?: "general" | "duo";
   limit?: number;
   preview?: boolean;
+  buttonOnly?: boolean;
+  includeDuo?: boolean;
 }) {
   const contentRevision = useContentRevision();
   const theme = useTheme();
@@ -49,7 +54,7 @@ export function ExploreCollections({
     void listExploreCollections({ throwOnError: true })
       .then((next) => {
         if (cancelled) return;
-        setRows(next.filter(c => (c.audience ?? "general") === audience));
+        setRows(next.filter(c => includeDuo || (c.audience ?? "general") === audience));
         if (!preview && !opened.current) {
           opened.current = true;
           track({
@@ -67,7 +72,7 @@ export function ExploreCollections({
     return () => {
       cancelled = true;
     };
-  }, [enabled, active, refreshKey, retry, audience, contentRevision, preview]);
+  }, [enabled, active, refreshKey, retry, audience, contentRevision, preview, includeDuo]);
   function openCollection(collection: ExploreCollectionSummary) {
     navigate(() => router.push({ pathname: "/explore/[slug]", params: { slug: collection.slug } }));
   }
@@ -87,7 +92,7 @@ export function ExploreCollections({
         onRetry={() => setRetry((n) => n + 1)}
       />
       {rows?.slice(0, limit).map((collection) => (
-        <CollectionCard
+        <CollectionCard buttonOnly={buttonOnly}
           key={collection.id}
           collection={collection}
           onPress={() => openCollection(collection)}
@@ -98,7 +103,7 @@ export function ExploreCollections({
           <PanelNotice message={t(audience === "duo" ? "editorial.duo_empty" : "editorial.collections_empty")} />
         </View>
       ) : null}
-      {rows && rows.length > 0 ? (
+      {!buttonOnly && rows && rows.length > 0 ? (
         <PanelNotice message={t("home.collections_hint")} />
       ) : null}
     </View>
@@ -148,10 +153,12 @@ function CollectionCard({
   collection,
   onPress,
   compact = false,
+  buttonOnly = false,
 }: {
   collection: ExploreCollectionSummary;
   onPress: () => void;
   compact?: boolean;
+  buttonOnly?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -189,25 +196,23 @@ function CollectionCard({
       </Pressable>
     );
   }
+  const Surface = buttonOnly ? View : Pressable;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t("explore.collection_open_aria", { title })}
-      onPress={onPress}
-      style={({ pressed }) => ({
+    <Surface
+      {...(buttonOnly ? {} : { accessibilityRole: "button" as const, accessibilityLabel: t("explore.collection_open_aria", { title }), onPress })}
+      style={{
         marginHorizontal: theme.spacing.lg,
         minHeight: 170,
         borderRadius: theme.radius.card,
         overflow: "hidden",
         backgroundColor: theme.colors.surface.inverse,
-        opacity: pressed ? 0.85 : 1,
-      })}
+        }}
     >
       {cover ? (
         <Image
           source={{ uri: cover }}
           onError={() => setFailedCover(cover)}
-          style={{ width: "100%", height: 130 }}
+          style={{ width: "100%", height: buttonOnly ? 208 : 130 }}
           resizeMode="cover"
         />
       ) : null}
@@ -221,6 +226,9 @@ function CollectionCard({
         >
           {title}
         </Text>
+        {buttonOnly && collection.audience === "duo" ? (
+          <Text style={{ ...theme.typography.preset.overline, color: theme.colors.brand.primary }}>{t("betaHome.duo")}</Text>
+        ) : null}
         {collection.author_label ? (
           <Text style={{ ...theme.typography.preset.overline, color: theme.colors.brand.primary }}>{collection.author_label}</Text>
         ) : null}
@@ -234,7 +242,9 @@ function CollectionCard({
             {t(collection.subtitle_key)}
           </Text>
         ) : null}
+        {buttonOnly ? <Button variant="gold" label={t("betaHome.collection_open")} onPress={onPress}
+          accessibilityLabel={t("explore.collection_open_aria", { title })} /> : null}
       </View>
-    </Pressable>
+    </Surface>
   );
 }

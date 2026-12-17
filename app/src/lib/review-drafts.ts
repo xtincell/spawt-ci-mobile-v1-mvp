@@ -20,6 +20,7 @@ export interface ReviewDraft {
   dish?: ReviewDish | null;
   /** Bêta : prix payé par personne, tel que tapé. */
   pricePaid?: string;
+  serviceMinutes?: string;
   /** Bêta (`beta-ambiances`) : trois ambiances au plus. */
   ambiances?: AmbianceCode[];
 }
@@ -36,11 +37,12 @@ export async function loadReviewDraft(owner: string, spawtId: string): Promise<R
       || typeof d.text !== "string" || !Array.isArray(d.tags) || !Array.isArray(d.photoUris)) {
     throw new Error("review_draft_invalid");
   }
-  const { placeSignals, dish, pricePaid, ambiances, ...values } = d;
+  const { placeSignals, dish, pricePaid, serviceMinutes, ambiances, ...values } = d;
   // Champs de la bêta : relus un à un. Une valeur abîmée est oubliée, jamais bloquante.
   const structured = {
     ...(dish !== undefined ? { dish: normalizeDish(dish) } : {}),
     ...(typeof pricePaid === "string" ? { pricePaid: pricePaid.replace(/\D/g, "").slice(0, 7) } : {}),
+    ...(typeof serviceMinutes === "string" ? { serviceMinutes: serviceMinutes.replace(/\D/g, "").slice(0, 3) } : {}),
     ...(ambiances !== undefined ? { ambiances: normalizeAmbiances(ambiances) } : {}),
   };
   return { ...values, text: d.text.slice(0, 500), tags: d.tags.filter(t => REVIEW_TAGS.includes(t)),

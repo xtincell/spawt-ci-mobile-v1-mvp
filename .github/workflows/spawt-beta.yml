@@ -3,10 +3,12 @@ name: SPAWT Bêta (APK hors Play Store, téléphones ARM)
 # Variante tirée d'app.json par app.config.js (APP_VARIANT=beta, profil EAS « beta ») ;
 # drapeaux au public « beta » (EXPO_PUBLIC_FLAG_SCOPE=beta) : les fonctions de la bêta
 # s'allument d'office, rien ne change pour l'app du Play Store.
-# Lancement manuel seulement. L'APK reste un artefact du run : rien n'est publié.
+# La branche d'accueil produit un APK de qualification. Il reste un artefact jusqu'à sa recette.
 # Prérequis unique : une clé de signature EAS pour com.upgraders.spawt.beta (à créer une fois,
 # avec l'accord d'Alexandre) ; sans elle, l'étape de compilation s'arrête.
 on:
+  push:
+    branches: ['codex/spawt-beta-accueil']
   workflow_dispatch:
     inputs:
       build:
@@ -24,7 +26,7 @@ jobs:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
       GRADLE_USER_HOME: /tmp/spawt-gradle
-      SPAWT_BETA_BUILD: ${{ inputs.build }}
+      SPAWT_BETA_BUILD: ${{ inputs.build || '4' }}
       APP_VARIANT: beta
     steps:
       - uses: actions/checkout@v4
@@ -67,7 +69,7 @@ jobs:
         run: |
           npm ci --prefix app --legacy-peer-deps --no-audit --no-fund
           node scripts/conformity-check.mjs
-          node scripts/check-eas-env.mjs
+          node scripts/check-eas-env.mjs beta
           node scripts/pin-backend-in-manifest.mjs beta
           npm --prefix app run typecheck
           npm --prefix app test -- --ci --runInBand __tests__/lib/pick-gallery-image.test.ts __tests__/components/AndroidGuetDisclosure.test.tsx src/lib/guet

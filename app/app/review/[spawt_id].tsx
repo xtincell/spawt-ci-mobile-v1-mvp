@@ -36,6 +36,7 @@ export default function ReviewScreen() {
   const spawter = useSpawterStore(s => s.spawter);
   const attachReview = useSpawterStore(s => s.attachReviewToSpawt);
   // Bêta 1 : drapeaux éteints (Play Store), le formulaire reste celui de la 63.
+  const betaHome = useFlag("beta-accueil");
   const structuredFlag = useFlag("beta-avis-structure");
   const ambiancesFlag = useFlag("beta-ambiances");
   // Bêta 2 (`beta-progression`) : le duel du Palais suit l'avis publié, s'il y a un lieu du même genre.
@@ -114,7 +115,9 @@ export default function ReviewScreen() {
         if (!path) throw new Error("review_photo_upload_failed");
         paths.push(path);
       }
-      const structured = buildStructuredFields({ dish: draft.dish ?? null, pricePaid: draft.pricePaid ?? "", ambiances: draft.ambiances ?? [] },
+      const structured = buildStructuredFields({ dish: draft.dish ?? null, pricePaid: draft.pricePaid ?? "",
+        ...(betaHome && spawt.is_verified && spawt.checked_in_at && spawt.check_in_type !== "passive" && draft.serviceMinutes !== undefined
+          ? { serviceMinutes: draft.serviceMinutes } : {}), ambiances: draft.ambiances ?? [] },
         { structure: structuredFlag, ambiances: ambiancesFlag });
       const result = await attachReview(spawt.id, { ...ratings, note_etoiles: legacyReviewRating(ratings), texte_avis: draft.text.trim() || null, tags: draft.tags, photos: paths,
         ...(structured ? { structured } : {}) });
@@ -148,7 +151,7 @@ export default function ReviewScreen() {
   if (structuredFlag) return (
     <StructuredReview placeId={spawt.place_id} placeName={placeName} verifiedAt={spawt.is_verified ? spawt.arrived_at : null}
       draft={draft} setDraft={setDraft} ready={ready} submitting={submitting} addingPhoto={addingPhoto} error={error}
-      canPublish={!disabled} showAmbiances={ambiancesFlag} onAddPhoto={() => void addPhoto()} onSubmit={() => void submit()}
+      canPublish={!disabled} showServiceWait={Boolean(betaHome && spawt.is_verified && spawt.checked_in_at && spawt.check_in_type !== "passive")} showAmbiances={ambiancesFlag} onAddPhoto={() => void addPhoto()} onSubmit={() => void submit()}
       onClose={() => { track({ name: "review_abandoned", properties: { place_id: spawt.place_id, had_note: CRITERIA.some(c => draft[c] !== null) } }); close(); }} />
   );
   const titleStyle = { ...theme.typography.preset.h3, color: theme.colors.text.primary, marginBottom: theme.spacing.sm };

@@ -10,37 +10,42 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { HomeModeIcon } from "./HomeModeIcon";
 
-export type ModeKey = "suggestions" | "rapide" | "selections" | "duo" | "spots";
-export const HOME_MODES: readonly ModeKey[] = [
+export type ModeKey = "suggestions" | "rapide" | "selections" | "duo" | "spots" | "spawters";
+export const HOME_MODES = [
   "suggestions",
   "rapide",
   "selections",
   "duo",
   "spots",
-];
+] as const;
+
+export const BETA_HOME_MODES = ["suggestions", "rapide", "selections", "spawters"] as const;
 
 /** One discreet row; enlarged text can scroll horizontally instead of being clipped. */
 export function ModeStories({
   selectedMode,
   onModePress,
+  compact = false,
 }: {
   selectedMode: ModeKey;
   onModePress: (mode: ModeKey) => void;
+  compact?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { width, fontScale } = useWindowDimensions();
   const inset = width < 360 ? theme.spacing.sm : theme.spacing.base;
-  const minWidth = fontScale > 1 ? 72 * fontScale : 58;
-  const itemWidth = Math.max(minWidth, (width - 2 * inset) / HOME_MODES.length);
+  const modes = compact ? BETA_HOME_MODES : HOME_MODES;
+  const minWidth = compact ? (fontScale > 1 ? 82 * fontScale : 68) : fontScale > 1 ? 72 * fontScale : 58;
+  const itemWidth = Math.max(minWidth, (width - 2 * inset) / modes.length);
   const row = useRef<ScrollView>(null);
   useEffect(() => {
-    const index = HOME_MODES.indexOf(selectedMode);
+    const index = (modes as readonly ModeKey[]).indexOf(selectedMode);
     row.current?.scrollTo({
       x: Math.max(0, inset + index * itemWidth - (width - itemWidth) / 2),
       animated: false,
     });
-  }, [selectedMode, itemWidth, width, inset]);
+  }, [selectedMode, itemWidth, width, inset, modes]);
   return (
     <View
       accessibilityRole="radiogroup"
@@ -52,10 +57,10 @@ export function ModeStories({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: inset, alignItems: "stretch" }}
       >
-        {HOME_MODES.map((mode) => {
+        {modes.map((mode) => {
           const active = selectedMode === mode;
-          const title = t(`home.selector.${mode}.title`);
-          const subtitle = t(`home.selector.${mode}.subtitle`);
+          const title = compact ? t("betaHome.modes." + mode) : t(`home.selector.${mode}.title`);
+          const subtitle = compact ? null : t(`home.selector.${mode}.subtitle`);
           return (
             <Pressable
               key={mode}
@@ -63,7 +68,7 @@ export function ModeStories({
               accessibilityRole="radio"
               aria-checked={active}
               accessibilityState={{ selected: active, checked: active }}
-              accessibilityLabel={`${title}, ${subtitle}`}
+              accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
               onPress={() => {
                 if (!active) onModePress(mode);
               }}
@@ -80,8 +85,8 @@ export function ModeStories({
               <View
                 testID={`home-mode-ring-${mode}`}
                 style={{
-                  width: 52,
-                  height: 52,
+                  width: compact ? 40 : 52,
+                  height: compact ? 40 : 52,
                   padding: 2,
                   borderRadius: theme.radius.full,
                   borderWidth: 2,
@@ -105,10 +110,12 @@ export function ModeStories({
               </View>
               <View style={{ alignSelf: "stretch", alignItems: "center", gap: 2 }}>
                 <Text
+                  numberOfLines={compact ? 1 : undefined}
                   style={{
                     ...theme.typography.preset.caption,
                     textTransform: "none",
                     letterSpacing: 0,
+                    ...(compact ? { fontSize: 11 } : {}),
                     fontFamily: theme.typography.preset.overline.fontFamily,
                     color: active ? theme.colors.brand.accent : theme.colors.text.primary,
                     textAlign: "center",
@@ -116,7 +123,7 @@ export function ModeStories({
                 >
                   {title}
                 </Text>
-                <Text
+                {subtitle ? <Text
                   style={{
                     ...theme.typography.preset.caption,
                     textTransform: "none",
@@ -128,7 +135,7 @@ export function ModeStories({
                   }}
                 >
                   {subtitle}
-                </Text>
+                </Text> : null}
               </View>
             </Pressable>
           );

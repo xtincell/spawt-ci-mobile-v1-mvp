@@ -105,9 +105,10 @@ export function selectBestRated(ranked: readonly PlaceWithScore[], noteOf: NoteO
   return [...rated, ...waiting].slice(0, BEST_RATED_COUNT);
 }
 
-export function BestRated({ ranked, onPlacePress, onDecide }: {
+export function BestRated({ ranked, onPlacePress, onDecide, buttonOnly = false }: {
   ranked: readonly PlaceWithScore[];
   onPlacePress: (item: PlaceWithScore) => void;
+  buttonOnly?: boolean;
   /** Ouvre le mode Rapide. */
   onDecide?: (() => void) | undefined;
 }) {
@@ -115,6 +116,7 @@ export function BestRated({ ranked, onPlacePress, onDecide }: {
   const { t } = useTranslation();
   const noteOf = useBandeNotes(ranked.map((item) => item.adn));
   const rows = selectBestRated(ranked, noteOf);
+  const Surface = buttonOnly ? View : Pressable;
   if (rows.length === 0) return null;
   return (
     <View testID="home-best-rated" style={{ paddingHorizontal: spacing.base, paddingTop: spacing.lg, gap: spacing.sm }}>
@@ -132,16 +134,18 @@ export function BestRated({ ranked, onPlacePress, onDecide }: {
           const line = place.editorial_profile?.specialties?.trim()
             || [cuisines, place.location.neighborhood?.trim()].filter(Boolean).join(" · ");
           return (
-            <Pressable
+            <Surface
               key={place.id}
               testID={`home-best-rated-${place.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={[placeDisplayName(place), line, rating !== null ? formatRating(rating) + "/5" : t("home.card_to_spawt")].filter(Boolean).join(", ")}
-              onPress={() => onPlacePress(item)}
-              style={({ pressed }) => ({
-                flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72, paddingVertical: spacing.sm,
-                borderTopWidth: index ? 1 : 0, borderTopColor: colors.border.hairline, opacity: pressed ? 0.8 : 1,
+              {...(buttonOnly ? {} : {
+                accessibilityRole: "button" as const,
+                accessibilityLabel: [placeDisplayName(place), line, rating !== null ? formatRating(rating) + "/5" : t("home.card_to_spawt")].filter(Boolean).join(", "),
+                onPress: () => onPlacePress(item),
               })}
+              style={{
+                flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72, paddingVertical: spacing.sm,
+                borderTopWidth: index ? 1 : 0, borderTopColor: colors.border.hairline,
+              }}
             >
               <RowThumb uri={place.cover_photo_url} name={place.name} />
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -153,8 +157,10 @@ export function BestRated({ ranked, onPlacePress, onDecide }: {
                   <Text numberOfLines={1} style={{ ...preset.small, fontFamily: "Gotham-Medium", lineHeight: 16, color: colors.text.secondary }}>{t("home.card_to_spawt")}</Text>
                 </View>
               )}
-              <Ico name="chevron-right" size={16} color={colors.text.tertiary} />
-            </Pressable>
+              {buttonOnly ? (
+                <SectionLink label={t("betaHome.open_short")} onPress={() => onPlacePress(item)} />
+              ) : <Ico name="chevron-right" size={16} color={colors.text.tertiary} />}
+            </Surface>
           );
         })}
       </View>

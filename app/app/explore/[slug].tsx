@@ -54,6 +54,7 @@ export default function ExploreCollectionScreen() {
 
   // Tous les hooks AVANT tout early return (leçon R22 — rules of hooks).
   const enabled = useFlag("mode-explore");
+  const buttonOnly = useFlag("beta-accueil");
   const flagsReady = useFeatureFlagsStore(s => s.lastSyncAt !== null);
   const position = useSpawterPosition();
   const palais = useSpawterStore((s) => s.palais ?? EMPTY_PALAIS);
@@ -265,7 +266,7 @@ export default function ExploreCollectionScreen() {
                     </Text>
                   </View>
                 ) : null}
-                <PlaceCard
+                <PlaceCard buttonOnly={buttonOnly}
                   place={item.place}
                   matchScore={score?.match_score ?? 50}
                   distanceKm={score?.distance_km ?? Number.NaN}

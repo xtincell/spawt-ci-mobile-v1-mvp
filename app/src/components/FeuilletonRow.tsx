@@ -17,6 +17,7 @@ export const FEED_LIMIT = 10;
 
 interface Props {
   /** Le classement complet, dans l'ordre : la liste y prélève sa tranche. */
+  buttonOnly?: boolean;
   places: readonly PlaceWithScore[];
   onPlacePress: (place: PlaceWithScore) => void;
   /** Décalage de numérotation ; l’Accueil complet passe explicitement 1. */
@@ -36,7 +37,7 @@ export function feedSlice<T>(places: readonly T[], offset = 0, limit = FEED_LIMI
   return places.slice(start, start + Math.max(0, limit));
 }
 
-export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, offset = 0, limit = FEED_LIMIT }: Props) {
+export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, offset = 0, limit = FEED_LIMIT, buttonOnly = false }: Props) {
   const theme = useTheme();
   const rows = feedSlice(places, offset, limit);
   if (rows.length === 0) return null;
@@ -79,6 +80,7 @@ export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, 
                   total_spawts:
                     (p.place as { total_spawts?: number }).total_spawts ?? 0,
                 }}
+                buttonOnly={buttonOnly}
                 onPress={() => onPlacePress(p)}
                 activity={activity?.[p.place.id]}
               />

@@ -36,6 +36,7 @@ export function HomeEditorial({
   hasGps = false,
   placement = DEFAULT_BAND_PLACEMENT,
   viewportBottom,
+  buttonOnly = false,
 }: {
   mode: ModeKey;
   ranked: readonly PlaceWithScore[];
@@ -51,6 +52,7 @@ export function HomeEditorial({
   placement?: BandPlacement;
   /** Bas de la zone visible de l'accueil (au-dessus de la barre du bas), en coordonnées d'écran. */
   viewportBottom?: number | undefined;
+  buttonOnly?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -174,6 +176,7 @@ export function HomeEditorial({
             onViewableItemsChanged={onVisible}
             renderItem={({ item, index }) => (
               <HomePlaceCard
+                buttonOnly={buttonOnly}
                 item={item}
                 index={index}
                 width={cardWidth}

@@ -1,4 +1,57 @@
 {
+  "betaHome": {
+    "modes": {
+      "suggestions": "À la Une",
+      "rapide": "Rapide",
+      "selections": "Nos Sélections",
+      "spawters": "Ton gbonhi"
+    },
+    "duo": "En duo",
+    "open_short": "Ouvrir",
+    "event_open": "Voir l’événement",
+    "event_open_aria": "Voir l’événement {{title}}",
+    "collection_open": "Ouvrir le carnet",
+    "group": {
+      "title": "On sort ensemble ?",
+      "subtitle": "Propose une sortie, rejoins un vote ou invite un pote.",
+      "join": "Rejoindre avec un code",
+      "invite": "Inviter un pote"
+    },
+    "focus": {
+      "title": "On sort où ?",
+      "subtitle": "Des adresses ouvertes maintenant, selon ton envie.",
+      "context_label": "Type de sortie",
+      "order_label": "Trier les adresses",
+      "context": {
+        "eat": "Manger vite",
+        "date": "Un date",
+        "friends": "Entre potes"
+      },
+      "order": {
+        "match": "Pour toi",
+        "near": "Au plus près",
+        "service": "Service rapide"
+      },
+      "gps": "Active la localisation pour voir les lieux les plus proches.",
+      "pro": "Mode Pro",
+      "advanced": "Recherche avancée et filtres",
+      "saved": "Mes lieux enregistrés",
+      "plan": "Organiser avec ma Bande",
+      "method": "Temps entre la commande et le premier plat. Médiane des 90 derniers jours, à partir de 3 Spawters ayant vérifié leur visite.",
+      "no_measure": "Pas encore assez de temps d’attente déclarés pour cette sortie.",
+      "fallback": "Autres adresses ouvertes. Vérifie auprès du lieu qu’il convient à ta sortie.",
+      "empty": "Aucune adresse ouverte avec ces critères. Essaie une autre envie ou ouvre la recherche.",
+      "distance": "{{km}} km",
+      "measured_one": "{{minutes}} min · {{count}} mesure",
+      "measured_other": "{{minutes}} min · {{count}} mesures"
+    },
+    "review": {
+      "label": "Attente avant le premier plat",
+      "help": "De la commande au premier plat servi, en minutes. Facultatif.",
+      "unit": "min",
+      "bounds": "Saisis entre 1 et 180 minutes."
+    }
+  },
   "le_cha_preview": {
     "share_title": "Le Cha · SPAWT",
     "share_action": "Partager Le Cha",

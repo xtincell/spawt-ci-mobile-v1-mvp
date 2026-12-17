@@ -4,6 +4,7 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
+import { FicheButton } from "./place/FicheButton";
 import { PlaceCover } from "./PlaceCover";
 import { Ico } from "./primitives/Ico";
 import { Stars } from "./primitives/Stars";
@@ -16,6 +17,7 @@ import { useBandeNote } from "../lib/bande-note";
 interface Props {
   place: PlaceWithAdn;
   onPress: () => void;
+  buttonOnly?: boolean;
   /** Si fourni, affiche un bouton "retirer des favoris" à droite. */
   onUnsave?: () => void;
   /** Pastille « Promo » / « Événement » (0049/0050) — chargée par LOT côté
@@ -23,7 +25,7 @@ interface Props {
   activity?: PlaceActivityFlags | undefined;
 }
 
-export function ListeCard({ place, onPress, onUnsave, activity }: Props) {
+export function ListeCard({ place, onPress, onUnsave, activity, buttonOnly = false }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   // Bêta (`beta-gout`) : la note des seuls avis réels ; drapeau éteint, celle de la 63.
@@ -35,12 +37,11 @@ export function ListeCard({ place, onPress, onUnsave, activity }: Props) {
   const cuisineLabel = cuisine && cuisine !== "autre"
     ? t(`cuisine.${cuisine}`, { defaultValue: cuisine.replace(/_/g, " ") }) : "";
 
+  const Surface = buttonOnly ? View : Pressable;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={place.name}
-      style={({ pressed }) => ({
+    <Surface
+      {...(buttonOnly ? {} : { onPress, accessibilityRole: "button" as const, accessibilityLabel: place.name })}
+      style={{
         flexDirection: "row",
         alignItems: "center",
         gap: theme.spacing.base,
@@ -48,9 +49,8 @@ export function ListeCard({ place, onPress, onUnsave, activity }: Props) {
         paddingHorizontal: theme.spacing.base,
         borderBottomWidth: 1,
         borderBottomColor: theme.colors.border.subtle,
-        opacity: pressed ? 0.85 : 1,
         backgroundColor: theme.colors.surface.base,
-      })}
+      }}
     >
       <PlaceCover uri={place.cover_photo_url} compact style={{ width: 72, height: 72, borderRadius: theme.radius.md }} />
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -89,6 +89,7 @@ export function ListeCard({ place, onPress, onUnsave, activity }: Props) {
           <PlaceActivityPill activity={activity} />
         </View>
       </View>
+      {buttonOnly ? <FicheButton compact label={t("home.card_open")} onPress={onPress} accessibilityLabel={t("home.card_open_aria", { name: place.name })} /> : null}
       {onUnsave ? (
         <Pressable
           onPress={onUnsave}
@@ -100,6 +101,6 @@ export function ListeCard({ place, onPress, onUnsave, activity }: Props) {
           <Ico name="bookmark" size={24} filled color={theme.colors.brand.accent} />
         </Pressable>
       ) : null}
-    </Pressable>
+    </Surface>
   );
 }

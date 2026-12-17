@@ -25,7 +25,7 @@ import { useMenuItems } from "../../lib/use-menu-items";
 import { menuDishPhoto } from "../place/place-menu-photos";
 import {
   PHRASE_MAX, PRICE_PAID_MAX_XOF, PRICE_PAID_MIN_XOF, dishFromMenu, dishOffMenu, formatXof, isPricePaidValid,
-  isTypedDishNew, parsePricePaid, searchMenuDishes, toggleAmbiance, visitDay, type ReviewDish,
+  isTypedDishNew, parsePricePaid, parseServiceMinutes, searchMenuDishes, toggleAmbiance, visitDay, type ReviewDish,
 } from "../../lib/review-structured";
 
 const CRITERIA = [
@@ -50,6 +50,7 @@ export interface StructuredReviewProps {
   canPublish: boolean;
   /** Drapeau `beta-ambiances`. */
   showAmbiances: boolean;
+  showServiceWait?: boolean;
   onAddPhoto: () => void;
   onSubmit: () => void;
   onClose: () => void;
@@ -144,6 +145,20 @@ export function StructuredReview(props: StructuredReviewProps) {
             </Pressable>
           </View>
 
+          {props.showServiceWait ? <View style={{ gap: spacing.xs }}>
+            <Text style={{ ...preset.body, color: colors.brand.deep }}>{t("betaHome.review.label")}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+              <TextInput testID="review-service-wait" value={draft.serviceMinutes ?? ""} editable={!locked} maxLength={3}
+                keyboardType="number-pad" inputMode="numeric" accessibilityLabel={t("betaHome.review.label")}
+                onChangeText={value => setDraft(prev => ({ ...prev, serviceMinutes: value.replace(/\D/g, "") }))}
+                style={{ ...preset.body, minHeight: 44, minWidth: 84, paddingHorizontal: spacing.sm, color: colors.text.primary,
+                  borderWidth: 1, borderRadius: radius.md, borderColor: colors.border.strong }} />
+              <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("betaHome.review.unit")}</Text>
+            </View>
+            <Text style={{ ...preset.small, color: colors.text.secondary }}>
+              {t(draft.serviceMinutes && parseServiceMinutes(draft.serviceMinutes) === null ? "betaHome.review.bounds" : "betaHome.review.help")}
+            </Text>
+          </View> : null}
           {!ready && !error ? <ActivityIndicator accessibilityLabel={t("common.loading")} /> : null}
 
           <View style={{ backgroundColor: colors.surface.paper, borderWidth: 1, borderColor: colors.border.hairline, borderRadius: radius.lg, padding: spacing.base }}>

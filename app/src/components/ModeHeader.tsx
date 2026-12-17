@@ -10,6 +10,7 @@ export const MODE_POSES: Record<ModeKey, MokaPose> = {
   selections: "menu",
   duo: "ambiance",
   spots: "carte",
+  spawters: "ambiance",
 };
 
 /**

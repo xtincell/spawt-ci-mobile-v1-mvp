@@ -201,12 +201,13 @@ export function HolidayEventPhoto({ event, height, day, header, showPrice = fals
   );
 }
 
-export function HolidayEventCard({ event, onOpen, height = 176, day, agenda = false }: {
+export function HolidayEventCard({ event, onOpen, height = 176, day, agenda = false, buttonOnly = false }: {
   event: HolidayEvent;
   onOpen: () => void;
   height?: number;
   day?: string | undefined;
   agenda?: boolean;
+  buttonOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const { colors, radius, spacing, typography } = useTheme();
@@ -214,12 +215,11 @@ export function HolidayEventCard({ event, onOpen, height = 176, day, agenda = fa
   const kind = t(`holidays.kind.${event.kind}`);
   const time = day && day !== holidayDay(event.starts_at) ? holidayDateLabel(day) : holidayTimeLabel(event.starts_at);
   const badge = { ...typography.preset.caption, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radius.full };
+  const Surface = buttonOnly ? View : Pressable;
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onOpen}
-      style={({ pressed }) => ({ borderRadius: radius.lg, overflow: "hidden", opacity: pressed ? 0.86 : 1,
-        borderWidth: agenda ? 1 : 0, borderColor: colors.border.subtle })}
+    <Surface
+      {...(buttonOnly ? {} : { accessibilityRole: "button" as const, onPress: onOpen })}
+      style={{ borderRadius: radius.lg, overflow: "hidden", borderWidth: agenda ? 1 : 0, borderColor: colors.border.subtle }}
     >
       {agenda ? <>
         <View style={{ backgroundColor: colors.surface.subtle }}>
@@ -237,12 +237,15 @@ export function HolidayEventCard({ event, onOpen, height = 176, day, agenda = fa
           </Text> : null}
         </View>
       </> : <HolidayEventPhoto event={event} day={day} height={height} showPrice />}
-    </Pressable>
+      {buttonOnly ? <Button variant="gold" label={t("betaHome.event_open")} onPress={onOpen}
+        accessibilityLabel={t("betaHome.event_open_aria", { title: event.title })} /> : null}
+    </Surface>
   );
 }
 
-export function HolidayHomeTile({ events, editorialPick, allowFeatured, onCalendar, onEvent }: {
+export function HolidayHomeTile({ events, editorialPick, allowFeatured, onCalendar, onEvent, buttonOnly = false }: {
   editorialPick?: HolidayEvent | undefined;
+  buttonOnly?: boolean;
   allowFeatured: boolean;
   events: readonly HolidayEvent[];
   onCalendar: (day: string) => void;
@@ -260,7 +263,7 @@ export function HolidayHomeTile({ events, editorialPick, allowFeatured, onCalend
         <CatMark pose="reservation" size={40} />
         <Text style={{ ...typography.preset.h2, color: colors.text.inverse, flex: 1 }}>{t("holidays.home_title")}</Text>
       </View>
-      {featured ? <HolidayEventCard event={featured} onOpen={() => onEvent(featured.id)} /> : null}
+      {featured ? <HolidayEventCard buttonOnly={buttonOnly} event={featured} onOpen={() => onEvent(featured.id)} /> : null}
       <Text style={{ ...typography.preset.small, color: colors.text.inverse }}>{t("holidays.moments")}</Text>
       <HolidayMomentStrip day={day} events={events} onPeriodDay={setDay} />
       <HolidayDayPicker day={day} events={events} dark onDay={(selected) => { setDay(selected); onCalendar(selected); }} />

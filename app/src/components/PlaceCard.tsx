@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
+import { FicheButton } from "./place/FicheButton";
 import { BudgetTag } from "./BudgetBills";
 import { useTranslation } from "react-i18next";
 import { Chip } from "./primitives/Chip";
@@ -20,6 +21,7 @@ interface Props {
   matchScore: number; // 50-99 (PRD §8.3)
   distanceKm: number;
   onPress: () => void;
+  buttonOnly?: boolean;
 }
 
 const SIGNAL_LABELS: Record<string, string> = {
@@ -32,7 +34,7 @@ const SIGNAL_LABELS: Record<string, string> = {
   noctambule_verifie: "🌙 Noctambule",
 };
 
-export function PlaceCard({ place, matchScore, distanceKm, onPress }: Props) {
+export function PlaceCard({ place, matchScore, distanceKm, onPress, buttonOnly = false }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [coverFailed, setCoverFailed] = useState(false);
@@ -51,19 +53,17 @@ export function PlaceCard({ place, matchScore, distanceKm, onPress }: Props) {
     Number.isFinite(distanceKm) && distanceKm >= 0 ? `${distanceKm.toFixed(1)} km` : "—";
   const showCover = Boolean(place.cover_photo_url) && !coverFailed;
 
+  const Surface = buttonOnly ? View : Pressable;
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => ({
+    <Surface
+      {...(buttonOnly ? {} : { onPress, accessibilityRole: "button" as const, accessibilityLabel: place.name })}
+      style={{
         backgroundColor: theme.colors.surface.raised,
         borderRadius: theme.radius.lg,
         borderWidth: 1,
         borderColor: theme.colors.border.subtle,
-        opacity: pressed ? 0.85 : 1,
         marginBottom: theme.spacing.base,
-      })}
-      accessibilityRole="button"
-      accessibilityLabel={`${place.name}, score ${matchScore}%`}
+      }}
     >
       {showCover ? (
         <Image
@@ -169,6 +169,9 @@ export function PlaceCard({ place, matchScore, distanceKm, onPress }: Props) {
         </Text>
       )}
       </View>
-    </Pressable>
+      {buttonOnly ? <View style={{ paddingHorizontal: theme.spacing.base, paddingBottom: theme.spacing.base }}>
+        <FicheButton label={t("home.card_open")} onPress={onPress} accessibilityLabel={t("home.card_open_aria", { name: place.name })} />
+      </View> : null}
+    </Surface>
   );
 }

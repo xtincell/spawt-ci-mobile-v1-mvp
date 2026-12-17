@@ -1,3 +1,4 @@
+import { FicheButton } from "./place/FicheButton";
 import { useContentRevision } from "../lib/content-sync";
 // Événements & promotions (0049) — rangée feed « Ça bouge cette semaine ».
 // Flag `evenements-promos` : OFF → null, AUCUN fetch (non-régression). ON →
@@ -20,12 +21,13 @@ import {
 
 interface Props {
   /** Tap sur une carte → navigation fiche lieu (le parent route). */
+  buttonOnly?: boolean;
   onPlacePress: (placeId: string) => void;
   /** Injection pour tests — bypass le data-source réel. */
   fetcher?: (limit: number) => Promise<UpcomingEvent[]>;
 }
 
-export function EventsWeekRow({ onPlacePress, fetcher }: Props) {
+export function EventsWeekRow({ onPlacePress, fetcher, buttonOnly = false }: Props) {
   const contentRevision = useContentRevision();
   const theme = useTheme();
   const { t } = useTranslation();
@@ -55,6 +57,7 @@ export function EventsWeekRow({ onPlacePress, fetcher }: Props) {
 
   if (!enabled || events.length === 0) return null;
 
+  const Surface = buttonOnly ? View : Pressable;
   return (
     <View style={{ marginTop: theme.spacing.lg }} testID="events-week-row">
       <Text
@@ -76,23 +79,22 @@ export function EventsWeekRow({ onPlacePress, fetcher }: Props) {
         }}
       >
         {events.map((event) => (
-          <Pressable
+          <Surface
             key={event.id}
             testID="events-week-card"
-            onPress={() => onPlacePress(event.place_id)}
-            accessibilityRole="button"
-            accessibilityLabel={t("place_activity.week_card_aria", {
-              name: event.place_name,
+            {...(buttonOnly ? {} : {
+              onPress: () => onPlacePress(event.place_id),
+              accessibilityRole: "button" as const,
+              accessibilityLabel: t("place_activity.week_card_aria", { name: event.place_name }),
             })}
-            style={({ pressed }) => ({
+            style={{
               width: 220,
               padding: theme.spacing.base,
               backgroundColor: theme.colors.surface.raised,
               borderRadius: theme.radius.lg,
               borderWidth: 1,
               borderColor: theme.colors.border.subtle,
-              opacity: pressed ? 0.85 : 1,
-            })}
+            }}
           >
             <Text
               style={{
@@ -124,7 +126,8 @@ export function EventsWeekRow({ onPlacePress, fetcher }: Props) {
               {event.place_name}
               {event.place_neighborhood ? ` · ${event.place_neighborhood}` : ""}
             </Text>
-          </Pressable>
+            {buttonOnly ? <FicheButton compact label={t("home.card_open")} onPress={() => onPlacePress(event.place_id)} /> : null}
+          </Surface>
         ))}
       </ScrollView>
     </View>

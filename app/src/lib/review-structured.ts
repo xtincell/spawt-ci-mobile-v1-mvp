@@ -17,6 +17,14 @@ export const PRICE_PAID_MAX_XOF = 500_000;
 export const DISH_NAME_MAX = 80;
 /** « Une phrase » : un champ court. `texte_avis` en accepte 500 (anciens avis). */
 export const PHRASE_MAX = 140;
+export const MAX_SERVICE_MINUTES = 180;
+
+export function parseServiceMinutes(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d{1,3}$/.test(trimmed)) return null;
+  const minutes = Number(trimmed);
+  return minutes >= 1 && minutes <= MAX_SERVICE_MINUTES ? minutes : null;
+}
 
 /** Le plat de l'avis. `id` n'existe que pour un plat publié dans `menu_items`. */
 export interface ReviewDish {
@@ -33,10 +41,11 @@ export interface StructuredReviewFields {
   dish_id?: string | null;
   dish_name?: string | null;
   price_paid_xof?: number | null;
+  service_wait_minutes?: number;
   ambiances?: AmbianceCode[];
 }
 
-export const STRUCTURED_REVIEW_KEYS = ["dish_id", "dish_name", "price_paid_xof", "ambiances"] as const;
+export const STRUCTURED_REVIEW_KEYS = ["dish_id", "dish_name", "price_paid_xof", "ambiances", "service_wait_minutes"] as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -118,6 +127,7 @@ export interface StructuredInput {
   dish: ReviewDish | null;
   /** Saisie brute du prix. */
   pricePaid: string;
+  serviceMinutes?: string;
   ambiances: readonly string[];
 }
 
@@ -135,6 +145,8 @@ export function buildStructuredFields(input: StructuredInput, flags: { structure
     fields.dish_name = dish?.name ?? null;
     fields.price_paid_xof = isPricePaidValid(price) ? price : null;
   }
+  const wait = parseServiceMinutes(input.serviceMinutes ?? "");
+  if (flags.structure && wait !== null) fields.service_wait_minutes = wait;
   if (flags.ambiances) fields.ambiances = normalizeAmbiances(input.ambiances);
   return fields;
 }
@@ -159,13 +171,17 @@ export function pickStructured(row: object): StructuredReviewFields {
     const price = typeof source.price_paid_xof === "number" ? source.price_paid_xof : null;
     fields.price_paid_xof = isPricePaidValid(price) ? price : null;
   }
+  if (typeof source.service_wait_minutes === "number") {
+    const minutes = parseServiceMinutes(String(source.service_wait_minutes));
+    if (minutes !== null) fields.service_wait_minutes = minutes;
+  }
   if ("ambiances" in source) fields.ambiances = normalizeAmbiances(source.ambiances);
   return fields;
 }
 
 /** Rien de rempli : inutile de garder ces champs pour un renvoi. */
 export function isStructuredEmpty(fields: StructuredReviewFields): boolean {
-  return !fields.dish_id && !fields.dish_name && fields.price_paid_xof == null && !fields.ambiances?.length;
+  return !fields.dish_id && !fields.dish_name && fields.price_paid_xof == null && fields.service_wait_minutes == null && !fields.ambiances?.length;
 }
 
 /** Colonne inconnue du serveur : migration 0101 pas appliquée, ou cache de PostgREST pas rechargé. */

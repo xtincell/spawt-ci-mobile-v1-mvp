@@ -221,3 +221,25 @@ it("ignores a collection response that arrives after switching to Suggestions", 
   });
   expect(JSON.stringify(tree.toJSON())).not.toContain(carnet.title_key);
 });
+
+it("opens a beta suggestion only from its action button", () => {
+  const place = SEED_PLACES[0]!;
+  const open = jest.fn();
+  act(() => {
+    tree = TestRenderer.create(<ThemeProvider>
+      <HomeEditorial mode="suggestions" buttonOnly
+        ranked={[{ place, adn: place.adn, raw_score: 0.7, match_score: 80, distance_km: 1 }]}
+        onPlacePress={open} />
+    </ThemeProvider>);
+  });
+  for (const part of ["photo", "legend"]) {
+    const surface = tree.root.findAllByProps({ testID: "home-card-" + part + "-" + place.id });
+    expect(surface.length).toBeGreaterThan(0);
+    expect(surface.every(node => node.props.onPress === undefined)).toBe(true);
+  }
+  expect(open).not.toHaveBeenCalled();
+  const action = tree.root.findAllByProps({ testID: "home-card-open-" + place.id })
+    .find(node => typeof node.props.onPress === "function");
+  act(() => action!.props.onPress());
+  expect(open).toHaveBeenCalledTimes(1);
+});

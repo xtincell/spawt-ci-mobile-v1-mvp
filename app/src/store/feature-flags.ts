@@ -43,6 +43,7 @@ export const BETA_FEATURES = [
   "beta-social", // la Bande de la maquette : fil, avis complet, page d'un Spawter, décider ensemble, commune, choix du Chat, inviter
   "beta-progression", // stades et titres, duel après l'avis, ton top, ta commune, ton mois
   "onboarding-v2", // Google d'abord, deux accords, numéro à vérifier, carte de Spawter, Palais en tuiles
+  "beta-accueil", // accueil compact, Rapide, Ton gbonhi et temps de service
 ] as const;
 
 /**

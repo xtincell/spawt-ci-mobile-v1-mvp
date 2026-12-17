@@ -47,6 +47,7 @@ interface Props {
   hasGps: boolean;
   /** Ouvre la fiche du lieu. */
   onPress: () => void;
+  buttonOnly?: boolean;
   /** Ouvre la fiche du lieu sur ses avis : le « verso » de la carte dans l'app. */
   onOpenReviews: () => void;
   activity?: PlaceActivityMap | undefined;
@@ -70,7 +71,7 @@ interface Props {
  * la photo ; toucher un avis ouvre la fiche sur ses avis. Aucune note, aucun avis n'est inventé :
  * sans avis, la pastille invite à donner le premier.
  */
-export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout }: Props) {
+export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout, buttonOnly = false }: Props) {
   const { colors, spacing, radius, elevation, typography: { preset } } = useTheme();
   const { t } = useTranslation();
   const narrow = useWindowDimensions().width < 380;
@@ -142,6 +143,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
     else setOpen((value) => !value);
   };
 
+  const CardSurface = buttonOnly ? View : Pressable;
   return (
     <View testID={`home-place-card-${place.id}`} style={{ width }}
       onLayout={onRestLayout ? (e) => onRestLayout(e.nativeEvent.layout.height - photoHeight) : undefined}>
@@ -151,12 +153,9 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
           paddingTop: CARD_FRAME, paddingHorizontal: CARD_FRAME, ...elevation.sm,
         }}
       >
-        {/* La photo, pleine cellule. Fermée, elle ouvre la fiche ; avis montés, elle les referme. */}
-        <Pressable
+        <CardSurface
           testID={`home-card-photo-${place.id}`}
-          onPress={open ? () => setOpen(false) : onPress}
-          accessibilityRole="button"
-          accessibilityLabel={open ? t("home.card_faces_close") : label}
+          {...(buttonOnly ? {} : { onPress: open ? () => setOpen(false) : onPress, accessibilityRole: "button" as const, accessibilityLabel: open ? t("home.card_faces_close") : label })}
           style={{ height: photoHeight, overflow: "hidden", borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, backgroundColor: colors.brand.deep }}
         >
           {hasPhoto && cover ? (
@@ -229,13 +228,12 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               </View>
             </>
           ) : null}
-        </Pressable>
+        </CardSurface>
 
         {/* La légende : nom, type et adresse en entier, à 16 px du bord ; sa hauteur est celle de la plus longue du carrousel. */}
-        <Pressable
+        <CardSurface
           testID={`home-card-legend-${place.id}`}
-          onPress={onPress}
-          accessible={false}
+          {...(buttonOnly ? {} : { onPress, accessible: false })}
           onLayout={onLegendLayout ? (e: LayoutChangeEvent) => onLegendLayout(e.nativeEvent.layout.height) : undefined}
           style={{ minHeight: legendHeight, paddingTop: macaron / 2 + spacing.sm, paddingHorizontal: CARD_FRAME, paddingBottom: spacing.base }}
         >
@@ -278,7 +276,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
             </Pressable>
             <OutingActions placeId={place.id} name={name} onHomeCard homeCardSize={48} />
           </View>
-        </Pressable>
+        </CardSurface>
 
         {/* L'axe du bord bas de la photo : le macaron à gauche ; à droite, le coup de cœur puis la note à visages
             (le cœur se pose à gauche de la note, correction d'Alexandre du 04/12). */}

@@ -67,6 +67,7 @@ export default function SearchScreen() {
 
   // Feature 18 — entrée « suggère ton spot » dans l'état vide des résultats
   // (flag suggestions-lieux OFF par défaut → lien absent).
+  const buttonOnly = useFlag("beta-accueil");
   const suggestionsEnabled = useFlag("suggestions-lieux");
 
   const [query, setQuery] = useState("");
@@ -378,11 +379,11 @@ export default function SearchScreen() {
       ) : (
         <FlatList
           data={results}
-          ListHeaderComponent={<View style={{ padding: theme.spacing.base, gap: theme.spacing.sm }}><DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />{dishResults.length || catalogResults.length ? <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("outings.dishes")}</Text> : null}{dishResults.map(item => <MenuItemCard key={item.id} item={item} />)}{catalogResults.map(({ placeId, placeName, dish }) => <CatalogDishResult key={placeId + dish.key} placeId={placeId} placeName={placeName} dish={dish} />)}</View>}
+          ListHeaderComponent={<View style={{ padding: theme.spacing.base, gap: theme.spacing.sm }}><DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />{dishResults.length || catalogResults.length ? <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("outings.dishes")}</Text> : null}{dishResults.map(item => <MenuItemCard buttonOnly={buttonOnly} key={item.id} item={item} />)}{catalogResults.map(({ placeId, placeName, dish }) => <CatalogDishResult key={placeId + dish.key} placeId={placeId} placeName={placeName} dish={dish} />)}</View>}
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ paddingBottom: theme.spacing["2xl"] }}
           renderItem={({ item }) => (
-            <ListeCard place={item} onPress={() => onResultPress(item)} />
+            <ListeCard buttonOnly={buttonOnly} place={item} onPress={() => onResultPress(item)} />
           )}
         />
       )}

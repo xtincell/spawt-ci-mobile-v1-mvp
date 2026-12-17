@@ -50,6 +50,11 @@ export function HomeModeIcon({
             <Path d="M12 7c2-4 6-4 8-1" stroke={gold} />
             <Path d="M16 10c-4-4-9 1-5 5l5 5 5-5c4-4-1-9-5-5Z" stroke={gold} />
           </>
+        ) : mode === "spawters" ? (
+          <>
+            <Circle cx={9} cy={7} r={3} />
+            <Path d="M2 21v-3a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v3M17 4a3 3 0 0 1 0 6m2 4a4 4 0 0 1 3 4v3" />
+          </>
         ) : mode === "spots" ? (
           <>
             <Path d="M12 22S3 13 3 9a9 9 0 0 1 18 0c0 4-9 13-9 13Z" />

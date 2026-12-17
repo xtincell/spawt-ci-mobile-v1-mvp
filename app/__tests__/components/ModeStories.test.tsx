@@ -126,3 +126,25 @@ it.each([320, 360, 393])(
     dimensions.mockRestore();
   },
 );
+
+it("makes the beta selector a single row with Ton gbonhi and no duplicate map", () => {
+  const choose = jest.fn();
+  let tree!: TestRenderer.ReactTestRenderer;
+  act(() => {
+    tree = TestRenderer.create(<ThemeProvider>
+      <ModeStories selectedMode="suggestions" onModePress={choose} compact />
+    </ThemeProvider>);
+  });
+  const buttons = tree.root.findAll(node => node.props.accessibilityRole === "radio" && typeof node.props.onPress === "function");
+  expect(buttons.map(button => button.props.accessibilityLabel)).toEqual([
+    "À la Une", "Rapide", "Nos Sélections", "Ton gbonhi",
+  ]);
+  for (const button of buttons) {
+    const labels = button.findAllByType(Text);
+    expect(labels).toHaveLength(1);
+    expect(labels[0]!.props.numberOfLines).toBe(1);
+  }
+  act(() => buttons[3]!.props.onPress());
+  expect(choose).toHaveBeenCalledWith("spawters");
+  act(() => tree.unmount());
+});
