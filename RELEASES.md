@@ -1,3 +1,9 @@
+## 2026-12-17 — SPAWT Bêta 1.2.0-beta.4 (Android)
+
+APK signé pour téléphone ARM, paquet \`com.upgraders.spawt.beta\`, versionCode 4. Installation et ouverture vérifiées sur un émulateur où SPAWT était déjà installé. [APK et vérification SHA-256](https://github.com/xtincell/spawt-ci-mobile-v1-mvp/releases/tag/spawt-beta-android-4).
+
+Source \`246ebf12bf384674a80fa7bfa65cd3eea01154ae\`. Accueil compact, Ton gbonhi, Rapide par contexte et événements après les trois suggestions. Mesure du service activée par la migration 0111.
+
 ## v1.1.1 — build 42 — candidat du 2026-10-30
 
 Raccordements au référentiel v2 et activation du Guet demandés. Compilation, migration 0091, activation serveur et réception native à consigner avant publication. Le canal public reste sur la dernière APK reçue tant que ces étapes ne sont pas terminées.
