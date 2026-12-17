@@ -1,0 +1,42 @@
+name: Distribuer SPAWT Bêta 4 après vérification Android
+on:
+  push:
+    branches: ['codex/publier-spawt-beta-android-4']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: 246ebf12bf384674a80fa7bfa65cd3eea01154ae
+      APK_SHA: c37ebe9b2a6ab98b40464d044cdef83d3bb40f74abeeb7c9b14433c30c57ceec
+      APK_CERT: dc0070e6c3c156d30e1692a8e4d3c59cf17c305c12a64edc974cecf4045c1f1b
+      APK_BYTES: '63225997'
+      TAG: spawt-beta-android-4
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: spawt-beta-
+          run-id: 50049836002
+          github-token: ${{ github.token }}
+          path: candidat
+      - name: Vérifier et déposer le fichier dans la version brouillon
+        run: |
+          set -euo pipefail
+          cd candidat
+          file=spawt-beta-4.apk
+          test "$(cat source-commit.txt)" = "$SOURCE"
+          test "$(stat -c %s "$file")" = "$APK_BYTES"
+          grep -Fxq "Signer #1 certificate SHA-256 digest: $APK_CERT" apk-cert.txt
+          grep -Fq "package: name='com.upgraders.spawt.beta' versionCode='4' versionName='1.2.0-beta.4'" apk-badging.txt
+          printf '%s  %s\n' "$APK_SHA" "$file" > "$file.sha256"
+          sha256sum -c "$file.sha256"
+          release=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish)
+          jq -e --arg source "$SOURCE" '.isDraft and .targetCommitish == $source' <<< "$release" >/dev/null
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$file" "$file.sha256"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=15" |
+            jq -e --arg tag "$TAG" --arg hash "sha256:$APK_SHA" --arg file "$file" --argjson bytes "$APK_BYTES" \
+              'any(.[]; .tag_name == $tag and any(.assets[]; .name == $file and .size == $bytes and .digest == $hash))' >/dev/null
