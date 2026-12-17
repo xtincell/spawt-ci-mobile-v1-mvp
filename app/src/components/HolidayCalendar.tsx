@@ -99,9 +99,13 @@ function HolidayMomentStrip({ day, events, onPeriodDay }: {
             style={{ flex: 1, minHeight: 62, paddingVertical: spacing.xs, alignItems: "center", justifyContent: "center",
               borderRadius: radius.base, borderWidth: 1, borderColor: colors.overlay.separator,
               backgroundColor: selected ? colors.surface.raised : colors.overlay.glass }}>
-            <Text style={{ ...typography.preset.caption, color: ink, textAlign: "center" }}>{t(`holidays.period.${item.key}`)}</Text>
+            <Text style={{ ...typography.preset.caption, color: ink, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
+              {t(`holidays.period.${item.key}`)}
+            </Text>
             <Text style={{ ...typography.preset.data, color: ink }}>{Number(item.start.slice(-2))}–{Number(item.end.slice(-2))}</Text>
-            <Text style={{ ...typography.preset.caption, color: ink, textAlign: "center" }}>{t("holidays.ideas", { count })}</Text>
+            <Text style={{ ...typography.preset.caption, color: ink, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
+              {t("holidays.ideas", { count })}
+            </Text>
           </Pressable>
         );
       })}
@@ -187,7 +191,7 @@ export function HolidayEventPhoto({ event, height, day, header, showPrice = fals
           </Text>
         </View>
         <Text accessibilityRole={full ? "header" : undefined}
-          style={{ ...(full ? typography.preset.h1 : typography.preset.h3), color: colors.text.inverse }}>{event.title}</Text>
+          style={{ ...(full ? typography.preset.h1 : typography.preset.h3), color: colors.text.inverse, textTransform: "none" }}>{event.title}</Text>
         <Text style={inverse}>
           {day && day !== holidayDay(event.starts_at) ? holidayDateLabel(day) : holidayTimeLabel(event.starts_at)} · {event.places.name}
         </Text>
@@ -218,13 +222,15 @@ export function HolidayEventCard({ event, onOpen, height = 176, day, agenda = fa
         borderWidth: agenda ? 1 : 0, borderColor: colors.border.subtle })}
     >
       {agenda ? <>
-        <View style={{ minHeight: height, padding: spacing.md, justifyContent: "space-between", backgroundColor: colors.surface.subtle }}>
+        <View style={{ backgroundColor: colors.surface.subtle }}>
           <Image source={{ uri: event.image_url }} resizeMode="cover" style={[StyleSheet.absoluteFillObject, { width: "100%", height: "100%" }]} />
-          <Text style={{ ...badge, alignSelf: "flex-start", color: colors.text.inverse, backgroundColor: colors.brand.deep }}>{kind}</Text>
-          <Text style={{ ...badge, alignSelf: "flex-end", color: colors.text.primary, backgroundColor: colors.surface.raised }}>{price}</Text>
+          <View style={{ minHeight: height, padding: spacing.md, justifyContent: "space-between" }}>
+            <Text style={{ ...badge, alignSelf: "flex-start", color: colors.text.inverse, backgroundColor: colors.brand.deep }}>{kind}</Text>
+            <Text style={{ ...badge, alignSelf: "flex-end", color: colors.text.primary, backgroundColor: colors.surface.raised }}>{price}</Text>
+          </View>
         </View>
         <View style={{ padding: spacing.md, gap: spacing.xs }}>
-          <Text style={{ ...typography.preset.h3, color: colors.text.primary }}>{event.title}</Text>
+          <Text style={{ ...typography.preset.h3, color: colors.text.primary, textTransform: "none" }}>{event.title}</Text>
           <Text style={{ ...typography.preset.small, color: colors.text.secondary }}>{time} · {event.places.name}</Text>
           {event.status !== "confirmed" ? <Text style={{ ...typography.preset.caption, color: colors.text.secondary }}>
             {t(`holidays.status.${event.status}`)}

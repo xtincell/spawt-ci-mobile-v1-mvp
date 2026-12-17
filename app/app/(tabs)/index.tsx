@@ -398,6 +398,12 @@ export default function HomeD() {
                 {mode === "spots" && selectedMode === "spots" ? <SpotsMap embedded /> : null}
                 {mode === "suggestions" ? (
                   <>
+                    {holidayTileOnHome ? (
+                      <HolidayHomeTile events={holidays.events} editorialPick={holidayPick} allowFeatured={holidays.status === "ready"}
+                        onCalendar={(day) => router.push({ pathname: "/fetes", params: { day } } as never)}
+                        onEvent={(id) => router.push({ pathname: "/fetes/[id]", params: { id } } as never)}
+                      />
+                    ) : null}
                     <DataLoadNotice
                       loading={loading}
                       failed={failed}
@@ -432,7 +438,7 @@ export default function HomeD() {
                       hasGps={position.source === "gps"}
                       activity={activity}
                       placement={placement}
-                      viewportBottom={viewportBottom}
+                      viewportBottom={holidayTileOnHome ? undefined : viewportBottom}
                       onImpression={(item, position) =>
                         track({
                           name: "feed_card_impressed",
@@ -456,12 +462,6 @@ export default function HomeD() {
                           onOpen={() => router.push({ pathname: "/fetes/[id]", params: { id: holidayPick.id } } as never)}
                         />
                       </View>
-                    ) : null}
-                    {holidayTileOnHome ? (
-                      <HolidayHomeTile events={holidays.events} editorialPick={holidayPick} allowFeatured={holidays.status === "ready"}
-                        onCalendar={(day) => router.push({ pathname: "/fetes", params: { day } } as never)}
-                        onEvent={(id) => router.push({ pathname: "/fetes/[id]", params: { id } } as never)}
-                      />
                     ) : null}
                     {/* Un emplacement saisonnier, partagé avec Wrapped. */}
                     {wrappedOnHome ? (
