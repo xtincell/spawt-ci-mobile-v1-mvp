@@ -158,7 +158,7 @@ export function UneCard({ une, onPress, showMatchScore = true, activity }: Props
           >
             {kickerLabel}
             {kickerLabel.length > 0 && showMatchScore ? " · " : ""}
-            {showMatchScore ? `${une.match_score}% MATCH` : ""}
+            {showMatchScore ? t("place.match_with_palais", { score: une.match_score }) : ""}
           </Text>
         ) : null}
         <Text

@@ -1,3 +1,4 @@
+import { queryFreeCollections } from "./collection-publication";
 // La Bande de la bêta 2 (drapeau `beta-social`) : lectures et gestes sur la base.
 //
 // Chargé à la demande par `bande-social-data.ts`, jamais en mode démo. Deux familles de lectures :
@@ -213,11 +214,13 @@ export async function listCommuneVoicesFromSupabase(neighborhoods: readonly stri
 
 // ── Les choix du Chat : les carnets publiés ────────────────────────────────
 export async function listCarnetsFromSupabase(): Promise<BandeCarnet[]> {
-  const { data, error } = await supabase
-    .from("explore_collections")
-    .select("id, slug, title_key, subtitle_key, created_at, explore_items(place_id, sort_order, places(name, cover_photo_url, is_published))")
-    .eq("is_published", true)
-    .order("sort_order", { ascending: true });
+  const { data, error } = await queryFreeCollections((newSchema) => {
+    const query = supabase.from("explore_collections")
+      .select("id, slug, title_key, subtitle_key, created_at, explore_items(place_id, sort_order, places(name, cover_photo_url, is_published))")
+      .eq("is_published", true);
+    return (newSchema ? query.eq("access", "free").eq("author_kind", "redaction") : query)
+      .order("sort_order", { ascending: true });
+  });
   if (error) throw error;
   return ((data ?? []) as Row[]).flatMap((row) => {
     if (typeof row.slug !== "string" || typeof row.title_key !== "string") return [];

@@ -53,7 +53,10 @@ const mockPosition = { lat: 5.3599, lng: -4.0083, source: "fallback" };
 jest.mock("../../src/lib/use-spawter-position", () => ({
   useSpawterPosition: () => mockPosition,
 }));
-jest.mock("../../src/store/feature-flags", () => ({ useFlag: () => false }));
+jest.mock("../../src/store/feature-flags", () => ({
+  ...jest.requireActual("../../src/store/feature-flags"),
+  useFlag: () => false,
+}));
 const mockState = {
   palais: EMPTY_PALAIS,
   spawter: SAMPLE_SPAWTER,

@@ -22,6 +22,27 @@ const html=await result.text(); assert.equal(result.status,200); assert(!html.in
 assert.equal(result.headers.get('cache-control'),'no-store'); assert.equal(calls.at(-1).options.headers.Authorization,'Bearer public-anon');
 assert.equal((await handlePublicShare(new Request(url,{method:'HEAD'}))).status,200);
 assert.equal(await (await handlePublicShare(new Request(url,{method:'HEAD'}))).text(),'');
+response = {
+  title: "Mes fêtes 2026",
+  items: [{
+    event_id: token,
+    event_title: "Marché <des fêtes>",
+    event_starts_at: "2026-12-20T10:00:00Z",
+    event_selected_on: "2026-12-21",
+    event_status: "cancelled",
+    event_adult_xof: 0,
+    event_date_changed: true,
+    place_id: token,
+    place_name: "Lieu fictif",
+    neighborhood: "Centre",
+  }],
+};
+const holidayPage = await (await handlePublicShare(new Request(url))).text();
+assert.match(holidayPage, /Marché &lt;des fêtes&gt;/u);
+assert.match(holidayPage, /21 décembre · Annulé/u);
+assert.match(holidayPage, /Gratuit/u);
+assert.match(holidayPage, /Date ou horaire modifié/u);
+assert.doesNotMatch(holidayPage, /20 décembre/u);
 failing=true; assert.equal((await handlePublicShare(new Request(url))).status,503);
 assert.equal((await handlePublicShare(new Request(url,{method:'POST'}))).status,405);
 assert.equal((await handlePublicShare(new Request(url.replace(token,'invalid')))).status,404);

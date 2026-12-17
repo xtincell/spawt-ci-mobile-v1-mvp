@@ -14,14 +14,22 @@ export interface MenuItem {
   menu_label?: string | null; menu_section?: string | null; menu_position?: number | null;
   source_label?: string | null; price_options?: { label: string; price_xof: number }[] | null;
 }
-export interface PersonalList { id: string; title: string; occasion: Occasion | null; share_token: string | null; }
-export interface PersonalListItem { id: string; list_id: string; place_id: string | null; menu_item_id: string | null; }
+export interface PersonalList {
+  id: string; title: string; occasion: Occasion | null; share_token: string | null;
+  holiday_season?: number | null;
+}
+export interface PersonalListItem {
+  id: string; list_id: string; place_id: string | null; menu_item_id: string | null;
+  event_id?: string | null; event_title?: string | null; event_starts_at?: string | null;
+  event_place_id?: string | null; event_image_url?: string | null;
+  event_selected_on?: string | null;
+}
 export interface OutingsSnapshot {
   lists: PersonalList[]; items: PersonalListItem[]; dishes: MenuItem[];
   choices: { place_id: string; chosen_at: string }[]; dismissed: string[];
 }
 export const emptyOutings = (): OutingsSnapshot => ({ lists: [], items: [], dishes: [], choices: [], dismissed: [] });
-export type OutingAction = "save" | "unsave" | "list_create" | "list_rename" | "list_delete" | "list_add" | "list_remove" | "list_share" | "choose" | "dismiss" | "restore";
+export type OutingAction = "save" | "unsave" | "list_create" | "list_rename" | "list_delete" | "list_add" | "list_remove" | "list_share" | "choose" | "dismiss" | "restore" | "holiday_save" | "holiday_remove";
 export interface OutingMutation { id: string; action: OutingAction; payload: Record<string, unknown>; dish?: MenuItem; failed?: boolean; }
 interface Document { owner: string; snapshot: OutingsSnapshot; pending: OutingMutation[]; }
 const key = (owner: string) => `spawt:outings:v1:${owner}`;
@@ -32,6 +40,30 @@ const locked = <T,>(fn: () => Promise<T>): Promise<T> => {
 export function applyOuting(state: OutingsSnapshot, mutation: OutingMutation): OutingsSnapshot {
   const s: OutingsSnapshot = JSON.parse(JSON.stringify(state));
   const { action, payload: p, dish } = mutation;
+  if (action === "holiday_save" || action === "holiday_remove") {
+    const existing = s.lists.find((list) => list.holiday_season === p.holiday_season);
+    const listId = existing?.id ?? String(p.list_id);
+    const matchesEvent = (item: PersonalListItem) => item.list_id === listId && item.event_id === p.event_id;
+    if (action === "holiday_remove") {
+      s.items = s.items.filter((item) => !matchesEvent(item));
+    } else {
+      if (!existing) s.lists.unshift({
+        id: listId, title: String(p.title), occasion: "autre", share_token: null,
+        holiday_season: Number(p.holiday_season),
+      });
+      const previous = s.items.find(matchesEvent);
+      const next: PersonalListItem = {
+        id: previous?.id ?? mutation.id, list_id: listId, place_id: null, menu_item_id: null,
+        event_id: String(p.event_id), event_title: String(p.event_title),
+        event_starts_at: String(p.event_starts_at), event_place_id: String(p.event_place_id),
+        event_image_url: typeof p.event_image_url === "string" ? p.event_image_url : null,
+        event_selected_on: typeof p.event_selected_on === "string" ? p.event_selected_on : previous?.event_selected_on ?? null,
+      };
+      if (previous) s.items = s.items.map(item => item.id === previous.id ? next : item);
+      else s.items.push(next);
+    }
+    return s;
+  }
   const matches = (i: PersonalListItem) => i.list_id === p.list_id && (p.place_id ? i.place_id === p.place_id : i.menu_item_id === p.menu_item_id);
   if ((action === "save" || action === "list_add") && dish && !s.dishes.some(d => d.id === dish.id)) s.dishes.unshift(dish);
   if (action === "unsave") { s.dishes = s.dishes.filter(d => d.id !== p.menu_item_id); s.items = s.items.filter(i => !(p.place_id ? i.place_id === p.place_id : i.menu_item_id === p.menu_item_id)); }
@@ -93,13 +125,21 @@ export async function syncOutings(owner: string, isCurrent: () => boolean): Prom
       const mutation = doc.pending.find(p => !p.failed); if (!mutation) break;
       const { data: auth } = await supabase.auth.getSession();
       if (!isCurrent() || auth.session?.user.id !== owner) return;
-      const { error } = await withReadTimeout("outing_write", signal => supabase.rpc("mutate_outing", { p_id: mutation.id, p_action: mutation.action, p_payload: mutation.payload, p_owner: owner }).abortSignal(signal));
+      const rpc = mutation.action === "holiday_save" || mutation.action === "holiday_remove"
+        ? "mutate_holiday_outing" : "mutate_outing";
+      const { data: result, error } = await withReadTimeout("outing_write", signal => supabase.rpc(rpc, { p_id: mutation.id, p_action: mutation.action, p_payload: mutation.payload, p_owner: owner }).abortSignal(signal));
       if (!isCurrent()) return;
       if (error && !["22023", "42501", "23514", "23505", "23502"].includes(error.code)) throw error;
       await locked(async () => {
         const current = await read(owner);
         if (error) current.pending = current.pending.map(p => p.id === mutation.id ? { ...p, failed: true } : p);
-        else { current.snapshot = applyOuting(current.snapshot, mutation); current.pending = current.pending.filter(p => p.id !== mutation.id); }
+        else {
+          const saved = rpc === "mutate_holiday_outing" && typeof result?.list_id === "string"
+            ? { ...mutation, payload: { ...mutation.payload, list_id: result.list_id, event_selected_on: result.event_selected_on } }
+            : mutation;
+          current.snapshot = applyOuting(current.snapshot, saved);
+          current.pending = current.pending.filter(p => p.id !== mutation.id);
+        }
         await AsyncStorage.setItem(key(owner), JSON.stringify(current));
       });
     }

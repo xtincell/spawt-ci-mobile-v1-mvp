@@ -48,6 +48,9 @@ import { Ico } from "../../src/components/primitives/Ico";
 import { listPlaceActivity } from "../../src/lib/data-source";
 // Événements & promos (0049/0050) — pastilles par LOT + rangée « Ça bouge
 // cette semaine ». Flag `evenements-promos` OFF → aucun fetch, feed identique.
+import { holidayEditorialPick } from "../../src/lib/holiday-season";
+import { HolidayEventCard, HolidayHomeTile } from "../../src/components/HolidayCalendar";
+import { useHolidayEvents } from "../../src/store/holiday-events-store";
 import { EventsWeekRow } from "../../src/components/EventsWeekRow";
 import type { PlaceActivityMap } from "../../src/lib/place-activity";
 import { rankPlaces, toPlaceWithSignals, type PlaceWithScore } from "../../src/lib/matching";
@@ -222,7 +225,10 @@ export default function HomeD() {
   const [wrappedHidden, hideWrapped] = useWrappedHidden(wrappedYear);
   const wrappedYearSpawts = useMemo(() => wrappedTeaser(spawts, wrappedYear), [spawts, wrappedYear]);
   // Sur l'accueil, le Wrapped n'apparaît que s'il a quelque chose à raconter, et tant qu'on ne l'a pas fermé.
-  const wrappedOnHome = wrappedEnabled && isWrappedSeason() && wrappedHidden === false && wrappedYearSpawts.tables > 0;
+  const holidays = useHolidayEvents();
+  const holidayPick = holidays.status === "ready" ? holidayEditorialPick(holidays.events) : undefined;
+  const holidayTileOnHome = holidays.enabled && holidays.events.length > 0;
+  const wrappedOnHome = !holidays.enabled && wrappedEnabled && isWrappedSeason() && wrappedHidden === false && wrappedYearSpawts.tables > 0;
 
   // Événements & promos (0049/0050) — pastilles de cartes chargées par LOT :
   // UN aller-retour pour tout le feed (jamais un fetch par carte). Flag OFF →
@@ -392,6 +398,12 @@ export default function HomeD() {
                 {mode === "spots" && selectedMode === "spots" ? <SpotsMap embedded /> : null}
                 {mode === "suggestions" ? (
                   <>
+                    {holidayTileOnHome ? (
+                      <HolidayHomeTile events={holidays.events} editorialPick={holidayPick} allowFeatured={holidays.status === "ready"}
+                        onCalendar={(day) => router.push({ pathname: "/fetes", params: { day } } as never)}
+                        onEvent={(id) => router.push({ pathname: "/fetes/[id]", params: { id } } as never)}
+                      />
+                    ) : null}
                     <DataLoadNotice
                       loading={loading}
                       failed={failed}
@@ -426,7 +438,7 @@ export default function HomeD() {
                       hasGps={position.source === "gps"}
                       activity={activity}
                       placement={placement}
-                      viewportBottom={viewportBottom}
+                      viewportBottom={holidayTileOnHome ? undefined : viewportBottom}
                       onImpression={(item, position) =>
                         track({
                           name: "feed_card_impressed",
@@ -438,7 +450,20 @@ export default function HomeD() {
                         })
                       }
                     />)}
-                    {/* SPAWT Wrapped — après les suggestions, pour que la carte du jour garde sa place. */}
+                    {holidayTileOnHome && holidayPick ? (
+                      <View style={{ marginTop: theme.spacing.lg, paddingHorizontal: theme.spacing.base, gap: theme.spacing.xs }}>
+                        <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>
+                          {t("holidays.editorial_title")}
+                        </Text>
+                        <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>
+                          {t("holidays.editorial_byline", { author: holidayPick.editorial_byline })}
+                        </Text>
+                        <HolidayEventCard event={holidayPick}
+                          onOpen={() => router.push({ pathname: "/fetes/[id]", params: { id: holidayPick.id } } as never)}
+                        />
+                      </View>
+                    ) : null}
+                    {/* Un emplacement saisonnier, partagé avec Wrapped. */}
                     {wrappedOnHome ? (
                       <View style={{ marginTop: theme.spacing.lg }}>
                         <WrappedBanner
@@ -461,14 +486,16 @@ export default function HomeD() {
 
                     {/* « Ça bouge cette semaine » — événements à venir (0049), auto-gatée
             par le flag `evenements-promos` (OFF → null, aucun fetch). */}
-                    <EventsWeekRow
-                      onPlacePress={(placeId) =>
-                        router.push({
-                          pathname: "/place/[id]",
-                          params: { id: placeId, ref: "feed" },
-                        })
-                      }
-                    />
+                    {!holidays.enabled ? (
+                      <EventsWeekRow
+                        onPlacePress={(placeId) =>
+                          router.push({
+                            pathname: "/place/[id]",
+                            params: { id: placeId, ref: "feed" },
+                          })
+                        }
+                      />
+                    ) : null}
 
                     {feedPlaces.length > 0 ? (
                       <View

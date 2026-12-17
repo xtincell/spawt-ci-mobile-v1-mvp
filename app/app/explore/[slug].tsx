@@ -179,7 +179,7 @@ export default function ExploreCollectionScreen() {
                 color: theme.colors.brand.primary,
               }}
             >
-              {t("explore.kicker")}
+              {detail.author_label ?? t("explore.kicker")}
             </Text>
             <Text
               style={{

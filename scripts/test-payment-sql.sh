@@ -14,22 +14,38 @@ for attempt in {1..60}; do
   if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
   sleep 1
 done
-sql() { docker exec "$container" psql -X -U postgres -v ON_ERROR_STOP=1 "$@"; }
-sql -f /repo/supabase/tests/fixtures/full_schema_bootstrap.sql
-for migration in supabase/migrations/*.sql; do
-  [[ "$migration" == *.down.sql ]] && continue
-  sql -f "/repo/$migration"
-  # The commercial catalog must exist before the payment migrations.
-  if [[ "$migration" == supabase/migrations/0002_* ]]; then
-    sql -f /repo/supabase/seed/0001_seed_currencies_plans.sql
-  fi
-done
+database=postgres
+sql() { docker exec "$container" psql -X -U postgres -v ON_ERROR_STOP=1 -d "$database" "$@"; }
+bootstrap() {
+  local migration filename last_version="$1"
+  for migration in supabase/migrations/*.sql; do
+    filename="${migration##*/}"
+    [[ "$filename" == *.down.sql || "${filename:0:4}" > "$last_version" ]] && continue
+    sql -f "/repo/$migration"
+    # The commercial catalog must exist before the payment migrations.
+    if [[ "$filename" == 0002_* ]]; then
+      sql -f /repo/supabase/seed/0001_seed_currencies_plans.sql
+    fi
+  done
+}
 checks() {
   for test in gold_lieu_prix_final manual_payments admin_audit_actions provider_payment_atomic app_feedback public_unrated_places public_collections place_contributions outing_presence public_place_recency guet_cartographic_locations guet_cartographic_batch abidjan_pilot saved_catalogue_metrics place_practical; do
     sql -f "/repo/supabase/tests/$test.sql"
   done
 }
+sql -f /repo/supabase/tests/fixtures/full_schema_bootstrap.sql
+docker exec "$container" createdb -U postgres --template=postgres spawt_historical_rollback
+bootstrap 9999
 checks
+sql -f /repo/supabase/tests/fetes_abidjan.sql
+sql -f /repo/supabase/migrations/0110_fetes_abidjan.down.sql
+sql -f /repo/supabase/migrations/0110_fetes_abidjan.sql
+sql -f /repo/supabase/tests/fetes_abidjan.sql
+
+# The historical rollbacks are a separate test. Later reviews and Fêtes
+# legitimately depend on the old catalogue tables.
+database=spawt_historical_rollback
+bootstrap 0098
 # Receipts depend on the pilot install and journey tables. Undo newest first.
 sql -f /repo/supabase/migrations/0098_public_place_practical.down.sql
 sql -f /repo/supabase/migrations/0097_saved_catalogue_metrics.down.sql
