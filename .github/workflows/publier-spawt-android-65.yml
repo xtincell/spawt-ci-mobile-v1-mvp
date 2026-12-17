@@ -1,0 +1,43 @@
+name: Publier SPAWT Android 1.3.0 (65) après recette ARM
+on:
+  push:
+    branches: ['codex/publier-spawt-android-65']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: a5d3bcf22d59815390cab4d8838fc5f09e2cada5
+      APK_SHA: 1fc7da788e50638901666c2f7eebe7d50769ab5ef38d37558bb39a23f85344ee
+      APK_BYTES: '63199241'
+      TAG: local-build-android-2026-12-17-65-arm
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: spawt-apk-candidate-65-arm
+          run-id: 49994655963
+          github-token: ${{ github.token }}
+          path: candidat
+      - name: Vérifier et publier le fichier de la recette 64 vers 65
+        run: |
+          set -euo pipefail
+          cd candidat
+          file=spawt-1.3.0-build65.apk
+          test "$(cat source-commit.txt)" = "$SOURCE"
+          test "$(stat -c %s spawt-1.3.0-build65-arm.apk)" = "$APK_BYTES"
+          grep -Fq '6c909bf0eddc02b8b50a0bbdc149f5deda87103ad18bc9fecc663d7ef6b52e74' apk-cert.txt
+          mv spawt-1.3.0-build65-arm.apk "$file"
+          printf '%s  %s\n' "$APK_SHA" "$file" > "$file.sha256"
+          sha256sum -c "$file.sha256"
+          release=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish)
+          jq -e --arg source "$SOURCE" '.isDraft and .targetCommitish == $source' <<< "$release" >/dev/null
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$file" "$file.sha256" --clobber
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=15" |
+            jq -e --arg tag "$TAG" --arg hash "sha256:$APK_SHA" --arg file "$file" --argjson bytes "$APK_BYTES" \
+              'any(.[]; .tag_name == $tag and any(.assets[]; .name == $file and .size == $bytes and .digest == $hash))' >/dev/null
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --prerelease
+
