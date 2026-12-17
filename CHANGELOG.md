@@ -1,3 +1,9 @@
+## 2026-12-17 — Accueil de SPAWT Bêta
+
+- Quatre modes tiennent sur une rangée. Ton gbonhi regroupe les actions entre amis. La Bande conserve le fil social et la Carte son onglet.
+- Les événements suivent le carrousel des trois suggestions et les fiches s’ouvrent depuis leur bouton.
+- Rapide utilise les lieux ouverts, le carnet duo et les filtres de recherche. Le temps de service se calcule sur les visites vérifiées. La migration 0111 est appliquée.
+
 ## 2026-12-16 — Recette du partage et des mises en avant Fêtes
 
 - La date choisie dans Envies arrive dans les listes partagées sur Android et sur SPAWT.online, avec statut et avis de modification.

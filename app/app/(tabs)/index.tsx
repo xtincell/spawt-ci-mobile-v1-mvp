@@ -298,6 +298,19 @@ export default function HomeD() {
       onEvent={(id) => router.push({ pathname: "/fetes/[id]", params: { id } } as never)}
     />
   ) : null;
+  const holidayEditorialCard = holidayTileOnHome && holidayPick ? (
+    <View style={{ marginTop: theme.spacing.lg, paddingHorizontal: theme.spacing.base, gap: theme.spacing.xs }}>
+      <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>
+        {t("holidays.editorial_title")}
+      </Text>
+      <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>
+        {t("holidays.editorial_byline", { author: holidayPick.editorial_byline })}
+      </Text>
+      <HolidayEventCard event={holidayPick} buttonOnly={betaHome}
+        onOpen={() => router.push({ pathname: "/fetes/[id]", params: { id: holidayPick.id } } as never)}
+      />
+    </View>
+  ) : null;
   const eventsWeek = !holidays.enabled ? (
     <EventsWeekRow buttonOnly={betaHome}
       onPlacePress={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId, ref: "feed" } })}
@@ -419,7 +432,7 @@ export default function HomeD() {
                 ) : null}
                 {mode === "selections" ? (
                   <View style={{ gap: theme.spacing.md }}>
-                    {betaHome ? <EditorialDiscovery buttonOnly /> : null}
+                    {betaHome ? <>{holidayEditorialCard}<EditorialDiscovery buttonOnly /></> : null}
                     <ExploreCollections active={selectedMode === mode} buttonOnly={betaHome} includeDuo={betaHome} />
                   </View>
                 ) : null}
@@ -476,19 +489,7 @@ export default function HomeD() {
                       }
                     />)}
                     {betaHome ? holidayTile ?? eventsWeek : null}
-                    {holidayTileOnHome && holidayPick ? (
-                      <View style={{ marginTop: theme.spacing.lg, paddingHorizontal: theme.spacing.base, gap: theme.spacing.xs }}>
-                        <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>
-                          {t("holidays.editorial_title")}
-                        </Text>
-                        <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>
-                          {t("holidays.editorial_byline", { author: holidayPick.editorial_byline })}
-                        </Text>
-                        <HolidayEventCard event={holidayPick} buttonOnly={betaHome}
-                          onOpen={() => router.push({ pathname: "/fetes/[id]", params: { id: holidayPick.id } } as never)}
-                        />
-                      </View>
-                    ) : null}
+                    {!betaHome ? holidayEditorialCard : null}
                     {/* Un emplacement saisonnier, partagé avec Wrapped. */}
                     {wrappedOnHome ? (
                       <View style={{ marginTop: theme.spacing.lg }}>

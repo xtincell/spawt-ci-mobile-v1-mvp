@@ -12,13 +12,13 @@
     "event_open_aria": "Voir l’événement {{title}}",
     "collection_open": "Ouvrir le carnet",
     "group": {
-      "title": "On sort ensemble ?",
+      "title": "Sortir ensemble",
       "subtitle": "Propose une sortie, rejoins un vote ou invite un pote.",
       "join": "Rejoindre avec un code",
       "invite": "Inviter un pote"
     },
     "focus": {
-      "title": "On sort où ?",
+      "title": "Où sortir ?",
       "subtitle": "Des adresses ouvertes maintenant, selon ton envie.",
       "context_label": "Type de sortie",
       "order_label": "Trier les adresses",
