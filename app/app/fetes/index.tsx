@@ -3,7 +3,7 @@ import { FlatList, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { HolidayButton, HolidayDayPicker, HolidayEventCard, holidayTimeLabel } from "../../src/components/HolidayCalendar";
+import { HolidayButton, HolidayDayPicker, HolidayEventCard, HolidayPeriods, holidayTimeLabel } from "../../src/components/HolidayCalendar";
 import { entryPrice, eventSpansDay, HOLIDAY_DAYS, HOLIDAY_KINDS, holidayDay, type HolidayEvent } from "../../src/lib/holiday-season";
 import { useHolidayEvents } from "../../src/store/holiday-events-store";
 import { formatXofAmount, MID_BUDGET_START } from "../../src/lib/format-price";
@@ -21,6 +21,8 @@ export default function HolidayAgendaScreen() {
   const [kind, setKind] = useState<HolidayEvent["kind"] | null>(null);
   const [priceFilter, setPriceFilter] = useState<"free" | "small" | null>(null);
   const [area, setArea] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const filterCount = Number(kind !== null) + Number(priceFilter !== null) + Number(area !== null);
   const areas = [...new Set(events.map((event) => (event.commune ?? event.places.neighborhood)).filter((value): value is string => Boolean(value)))].sort();
   const visible = events.filter((event) => {
     const price = entryPrice(event);
@@ -34,35 +36,43 @@ export default function HolidayAgendaScreen() {
   const failed = status === "unavailable";
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.base }}>
+      <View style={{ backgroundColor: colors.surface.inverse, padding: spacing.base, gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+          <HolidayButton dark onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)" as never)}>
+            {t("holidays.back")}
+          </HolidayButton>
+          <Text accessibilityRole="header" style={{ ...typography.preset.h2, color: colors.text.inverse, flex: 1 }}>{t("holidays.title")}</Text>
+        </View>
+        {enabled && calendar ? <HolidayPeriods day={day} onDay={setDay} dark /> : null}
+      </View>
       <FlatList
         data={enabled ? visible : []}
         keyExtractor={(event) => event.id}
         initialNumToRender={5}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.base }}
+        contentContainerStyle={{ padding: spacing.base, gap: spacing.sm }}
         renderItem={({ item }) => (
-          <HolidayEventCard event={item} day={calendar ? day : undefined} onOpen={() =>
+          <HolidayEventCard event={item} agenda height={144} day={calendar ? day : undefined} onOpen={() =>
             router.push({ pathname: "/fetes/[id]", params: { id: item.id, ...(calendar ? { day } : {}) } } as never)
           } />
         )}
-        ListHeaderComponent={<View style={{ gap: spacing.base }}>
-        <View style={{ alignSelf: "flex-start" }}>
-          <HolidayButton onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)" as never)}>
-            {t("holidays.back")}
-          </HolidayButton>
-        </View>
-        <Text accessibilityRole="header" style={{ ...typography.preset.h1, color: colors.text.primary }}>{t("holidays.title")}</Text>
+        ListHeaderComponent={<View style={{ gap: spacing.sm, paddingBottom: spacing.xs }}>
         {enabled ? <>
+          {calendar ? <HolidayDayPicker day={day} events={events} onDay={setDay} /> : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
             <HolidayButton selected={calendar} onPress={() => setCalendar(true)}>{t("holidays.calendar")}</HolidayButton>
             <HolidayButton selected={!calendar} onPress={() => setCalendar(false)}>{t("holidays.list")}</HolidayButton>
+            <HolidayButton selected={showFilters} onPress={() => setShowFilters(value => !value)}>
+              {filterCount ? t("holidays.filters_active", { count: filterCount }) : t("holidays.filters")}
+            </HolidayButton>
+          </View>
+          {showFilters ? <View style={{ gap: spacing.sm }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
             <HolidayButton selected={priceFilter === "free"} onPress={() => setPriceFilter((value) => value === "free" ? null : "free")}>{t("holidays.free")}</HolidayButton>
             <HolidayButton selected={priceFilter === "small"} onPress={() => setPriceFilter((value) => value === "small" ? null : "small")}>
               {t("holidays.small_prices", { price: formatXofAmount(MID_BUDGET_START) })}
             </HolidayButton>
-          </View>
-          {calendar ? <HolidayDayPicker day={day} events={events} onDay={setDay} /> : null}
-          {events.length > 0 ? (
-            <>
+            </View>
+            {events.length > 0 ? <>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
                 {HOLIDAY_KINDS.map((item) => (
                   <HolidayButton key={item} selected={kind === item} onPress={() => setKind(kind === item ? null : item)}>
@@ -77,8 +87,8 @@ export default function HolidayAgendaScreen() {
                   ))}
                 </ScrollView>
               ) : null}
-            </>
-          ) : null}
+            </> : null}
+          </View> : null}
           {status === "offline" ? (
             <Text accessibilityLiveRegion="polite" style={{ ...typography.preset.small, color: colors.text.secondary }}>{fetchedAt ? t("holidays.offline_since", { date: holidayTimeLabel(new Date(fetchedAt).toISOString()) }) : t("holidays.offline")}</Text>
           ) : null}

@@ -1,6 +1,6 @@
 // @ts-ignore — react-test-renderer ships JS only.
 import TestRenderer from "react-test-renderer";
-import { HolidayButton, HolidayHomeTile } from "../HolidayCalendar";
+import { HolidayHomeTile } from "../HolidayCalendar";
 import { holidayEventSchema } from "../../lib/holiday-season";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 
@@ -34,8 +34,8 @@ it("change de période sur l’accueil, puis ouvre le jour choisi dans le calend
         <ThemeProvider><HolidayHomeTile events={[event]} allowFeatured onCalendar={openCalendar} onEvent={openEvent} /></ThemeProvider>,
       );
     });
-    const christmas = rendered.root.findAllByType(HolidayButton).filter((node: { props: { children?: string; onPress?: unknown } }) =>
-      node.props.children === "holidays.period.christmas" && typeof node.props.onPress === "function",
+    const christmas = rendered.root.findAll((node: { props: { accessibilityLabel?: string; onPress?: unknown } }) =>
+      node.props.accessibilityLabel === "holidays.period.christmas" && typeof node.props.onPress === "function",
     )[0];
     if (!christmas) throw new Error("Période Noël absente");
     await TestRenderer.act(async () => { christmas.props.onPress(); });
