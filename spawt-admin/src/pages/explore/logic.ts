@@ -14,6 +14,10 @@ export const EDITORIAL_MAX = 280;
 
 export interface ExploreCollectionRow {
   audience?: "general" | "duo";
+  author_kind?: "redaction" | "equipe" | "partenaire";
+  author_label?: string | null;
+  partner_id?: string | null;
+  access?: "free" | "paid";
   id: string;
   slug: string;
   title_key: string;

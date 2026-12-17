@@ -22,7 +22,7 @@ import {
 } from "./logic";
 
 const COLLECTION_COLUMNS =
-  "id, slug, title_key, subtitle_key, cover_url, sort_order, is_published, city_code, created_at, updated_at, audience";
+  "id, slug, title_key, subtitle_key, cover_url, sort_order, is_published, city_code, created_at, updated_at, audience, author_kind, author_label, partner_id, access";
 const ITEM_COLUMNS =
   "id, collection_id, place_id, editorial_text, sort_order, places(name, neighborhood)";
 
@@ -34,6 +34,7 @@ interface Toast {
 export const ExploreCuration = () => {
   const { places, error: placesError } = usePlaces();
   const [collections, setCollections] = useState<ExploreCollectionRow[] | null>(null);
+  const [partnersOnly, setPartnersOnly] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [items, setItems] = useState<ExploreItemRow[]>([]);
@@ -361,7 +362,9 @@ export const ExploreCuration = () => {
   }
   if (!collections) return <p>Chargement…</p>;
 
-  const selected = collections.find((c) => c.id === selectedId) ?? null;
+  const partnerCollections = collections.filter(row => row.author_kind === "partenaire" || row.partner_id);
+  const visibleCollections = partnersOnly ? partnerCollections : collections;
+  const selected = visibleCollections.find((c) => c.id === selectedId) ?? null;
 
   return (
     <div>
@@ -421,21 +424,34 @@ export const ExploreCuration = () => {
         </div>
       </form>
 
+      <div role="group" aria-label="Filtrer les carnets" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <button type="button" aria-pressed={!partnersOnly} onClick={() => setPartnersOnly(false)}>
+          Tous les carnets ({collections.length})
+        </button>
+        <button type="button" aria-pressed={partnersOnly} onClick={() => setPartnersOnly(true)}>
+          Carnets partenaires ({partnerCollections.length})
+        </button>
+      </div>
       <table>
         <thead>
           <tr>
             <th>Slug</th>
             <th>Titre</th>
+            <th>Auteur</th>
             <th>Ville</th>
             <th>Publication</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          {collections.map((row) => (
+          {visibleCollections.map((row) => (
             <tr key={row.id} style={selectedId === row.id ? { outline: "1px solid var(--gold)" } : undefined}>
               <td style={{ fontFamily: "monospace", fontSize: 12 }}>{row.slug}</td>
               <td>{row.title_key}</td>
+              <td>
+                {row.author_label || (row.partner_id || row.author_kind === "partenaire" ? "Partenaire" : row.author_kind === "equipe" ? "Équipe" : "Rédaction")}
+                {row.access === "paid" ? " · Payant" : null}
+              </td>
               <td>{row.city_code}</td>
               <td>
                 <button type="button" disabled={busy} onClick={() => void onTogglePublish(row)}>
@@ -463,9 +479,9 @@ export const ExploreCuration = () => {
               </td>
             </tr>
           ))}
-          {collections.length === 0 ? (
+          {visibleCollections.length === 0 ? (
             <tr>
-              <td colSpan={5} style={{ color: "var(--ink-mute)" }}>Aucun carnet pour l&apos;instant.</td>
+              <td colSpan={6} style={{ color: "var(--ink-mute)" }}>Aucun carnet dans cette vue.</td>
             </tr>
           ) : null}
         </tbody>
