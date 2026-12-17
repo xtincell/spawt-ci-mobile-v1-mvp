@@ -69,7 +69,11 @@ jobs:
         run: |
           npm ci --prefix app --legacy-peer-deps --no-audit --no-fund
           node scripts/conformity-check.mjs
-          node scripts/check-eas-env.mjs beta
+          for attempt in 1 2 3; do
+            if node scripts/check-eas-env.mjs beta; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 5
+          done
           node scripts/pin-backend-in-manifest.mjs beta
           npm --prefix app run typecheck
           npm --prefix app test -- --ci --runInBand __tests__/lib/pick-gallery-image.test.ts __tests__/components/AndroidGuetDisclosure.test.tsx src/lib/guet
