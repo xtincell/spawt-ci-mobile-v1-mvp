@@ -82,6 +82,9 @@ it.each<[Record<string, string>, string, string]>([
   mockOwner = "";
   mockParams = params;
   await mount();
+  const cover = screen.root.findByProps({ testID: "vacation-cover" });
+  expect(cover.props.style).toMatchObject({ width: "100%", height: "100%" });
+  expect(cover.parent?.props.style).toMatchObject({ aspectRatio: 2, overflow: "hidden" });
   const labels = screen.root.findAllByType(Text).map(n => n.props.children);
   expect(labels).toEqual(expect.arrayContaining(["vacancesPlus." + title, "vacancesPlus." + reason]));
   await tap("signIn");

@@ -22,6 +22,18 @@ import { CatMarkBadge } from "../src/components/brand/CatMark";
 type Params = { tab?: string; day?: string; eventId?: string; articleId?: string; idea?: string };
 type Tab = "calendar" | "ideas" | "badges";
 
+// Le cadre impose le format de la couverture. Sur Android, une image locale
+// garde sinon sa hauteur intrinsèque dans la zone de défilement.
+function VacationCover({ guest = false }: { guest?: boolean }) {
+  const { radius } = useTheme();
+  return <View style={{ width: "100%", aspectRatio: guest ? 2 : 2.7, overflow: "hidden",
+    borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
+    borderBottomLeftRadius: guest ? 0 : radius.lg, borderBottomRightRadius: guest ? 0 : radius.lg }}>
+    <Image testID="vacation-cover" source={require("../assets/editorial/vacances-abidjan.jpg")}
+      resizeMode="cover" accessible={false} style={{ width: "100%", height: "100%" }} />
+  </View>;
+}
+
 export default function VacationScreen() {
   const owner = useSpawterStore(s => s.spawter?.id ?? "");
   const params = useLocalSearchParams<Params>();
@@ -45,8 +57,7 @@ function GuestTrip({ params }: { params: Params }) {
     <ScrollView contentContainerStyle={{ padding: spacing.base }}>
       <Rise>
         <View style={{ ...elevation.md, backgroundColor: colors.surface.raised, borderRadius: radius.lg }}>
-          <Image source={require("../assets/editorial/vacances-abidjan.jpg")} resizeMode="cover" accessible={false}
-            style={{ width: "100%", aspectRatio: 2, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }} />
+          <VacationCover guest />
           <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md }}>
             <CatMarkBadge pose={challenges ? "celebration" : "carte"} size={88}
               style={{ marginTop: -44, borderColor: colors.surface.raised, borderWidth: 4 }} />
@@ -138,8 +149,7 @@ function Trip({ owner, params }: { owner: string; params: Params }) {
     {!plan ? <Text style={{ ...note, padding: spacing.base }}>{t("holidays.loading")}</Text> : <>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: spacing.base, paddingTop: spacing.sm, gap: spacing.md, paddingBottom: spacing.xl }}>
-        {tab === "calendar" ? <Image source={require("../assets/editorial/vacances-abidjan.jpg")}
-          resizeMode="cover" accessible={false} style={{ width: "100%", aspectRatio: 2.7, borderRadius: radius.lg }} /> : null}
+        {tab === "calendar" ? <VacationCover /> : null}
         <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: colors.surface.paper,
           padding: spacing.xs, borderRadius: radius.base }}>
           {(["calendar", "ideas", "badges"] as const).map(section =>
