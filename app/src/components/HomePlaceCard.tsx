@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Image, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Animated, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
-import { getPlaceBudgetLabel } from "../lib/format-price";
+import { useRouter } from "expo-router";
+import { useFlag } from "../store/feature-flags";
+import { BETA_SOCIAL_FLAG } from "../lib/bande-social";
+import type { HomeProduct } from "../lib/home-products";
+import { DishVisualImage } from "./DishVisual";
+import { formatXofAmount, getPlaceBudgetLabel } from "../lib/format-price";
 import type { PlaceWithScore } from "../lib/matching";
 import type { PlaceActivityMap } from "../lib/place-activity";
 import type { PlaceReview } from "../lib/data-source";
@@ -10,8 +15,8 @@ import { reviewLead, usePlaceFaces } from "../lib/place-faces";
 import { placeDisplayName } from "../lib/place-name";
 import { PlaceActivityPill } from "./PlaceActivityPill";
 import { OutingActions } from "./OutingActions";
-import { EditorialArtwork } from "./EditorialArtwork";
-import { PracticalBand, type BandPlacement } from "./PracticalBand";
+import { HomePlaceCover } from "./HomePlaceCover";
+import { BAND_HEIGHT, PracticalBand, type BandPlacement } from "./PracticalBand";
 import { ReviewFace, mokaPose } from "./ReviewFace";
 import { MacaronHeart, PlaceMacaron } from "./place/PlaceMacaron";
 import { Ico } from "./primitives/Ico";
@@ -39,7 +44,8 @@ const reviewScore = (review: PlaceReview) => {
   return Number.isFinite(value) && value >= 1 && value <= 5 ? value : null;
 };
 
-interface Props {
+export interface HomeCardProps {
+  edition?: boolean | undefined;
   item: PlaceWithScore;
   index: number;
   width: number;
@@ -48,6 +54,8 @@ interface Props {
   /** Ouvre la fiche du lieu. */
   onPress: () => void;
   buttonOnly?: boolean;
+  products?: readonly HomeProduct[] | undefined;
+  onOpenProduct?: (dishId: string) => void;
   /** Ouvre la fiche du lieu sur ses avis : le « verso » de la carte dans l'app. */
   onOpenReviews: () => void;
   activity?: PlaceActivityMap | undefined;
@@ -71,7 +79,12 @@ interface Props {
  * la photo ; toucher un avis ouvre la fiche sur ses avis. Aucune note, aucun avis n'est inventé :
  * sans avis, la pastille invite à donner le premier.
  */
-export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout, buttonOnly = false }: Props) {
+import { HomeEditionCard } from "./HomeEditionCard";
+export function HomePlaceCard(props: HomeCardProps) {
+  if (props.edition || props.products?.length) return <HomeEditionCard {...props} />;
+  return <ClassicPlaceCard {...props}/>;
+}
+function ClassicPlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout, buttonOnly = false, products = [], onOpenProduct }: HomeCardProps) {
   const { colors, spacing, radius, elevation, typography: { preset } } = useTheme();
   const { t } = useTranslation();
   const narrow = useWindowDimensions().width < 380;
@@ -80,9 +93,21 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   const name = placeDisplayName(place);
   const photoHeight = fitted ?? homeCardPhotoHeight(width);
 
-  const cover = place.cover_photo_url?.trim();
-  const [failedCover, setFailedCover] = useState<string | null>(null);
-  const hasPhoto = Boolean(cover && cover !== failedCover);
+  const router = useRouter();
+  const social = useFlag(BETA_SOCIAL_FLAG);
+  const [selected, setSelected] = useState<string>();
+  const [unavailable, setUnavailable] = useState<string[]>([]);
+  const options = products.filter(p => p.dish.place_id === place.id && !unavailable.includes(p.dish.id));
+  const product = options.find(p => p.dish.id === selected) ?? options[0];
+  const quote = product?.quote;
+  const amount = formatXofAmount(product?.dish.price_xof);
+  const price = amount ? t("outings.price", { price: amount }) : t("outings.price_unknown");
+  const current = product ? options.indexOf(product) : 0;
+  const next = options.length > 1 ? options[(current + 1) % options.length] : null;
+  const openCard = product && onOpenProduct ? () => onOpenProduct(product.dish.id) : onPress;
+
+  // Le bandeau peut grandir si les libellés passent sur deux lignes.
+  const [bandHeight, setBandHeight] = useState(BAND_HEIGHT);
 
   const cuisines = place.cuisine.filter((code) => code !== "autre").slice(0, 2)
     .map((code) => t(`cuisine.${code}`, { defaultValue: code.replace(/_/g, " ") })).join(" · ");
@@ -102,6 +127,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   const faces = usePlaceFaces(place.id);
   const shown = (faces ?? []).filter((review) => !bande || !review.is_seed).slice(0, 3);
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (product) setOpen(false); }, [product]);
   // Autant d'avis montés que la photo peut en porter sans en couper un (les plus récents d'abord).
   const [fit, setFit] = useState(3);
   useEffect(() => { if (!open) setFit(3); }, [open]);
@@ -133,17 +159,18 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
 
   const score = rated ? formatScore(rating) : null;
   const label = [
-    name, cuisines, address, getPlaceBudgetLabel(place.price, t),
+    name, product?.dish.name, product && price, cuisines, address, getPlaceBudgetLabel(place.price, t),
     score ? t("home.card_score_aria", { score, count }) : null,
     flags?.has_promo && t("place_activity.pill_promo"), flags?.has_event && t("place_activity.pill_event"),
   ].filter(Boolean).join(", ");
 
   const onPill = () => {
-    if (shown.length === 0) onOpenReviews();
+    if (product || shown.length === 0) onOpenReviews();
     else setOpen((value) => !value);
   };
 
   const CardSurface = buttonOnly ? View : Pressable;
+  const Photo = product ? Pressable : CardSurface;
   return (
     <View testID={`home-place-card-${place.id}`} style={{ width }}
       onLayout={onRestLayout ? (e) => onRestLayout(e.nativeEvent.layout.height - photoHeight) : undefined}>
@@ -153,21 +180,26 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
           paddingTop: CARD_FRAME, paddingHorizontal: CARD_FRAME, ...elevation.sm,
         }}
       >
-        <CardSurface
+        <Photo
           testID={`home-card-photo-${place.id}`}
-          {...(buttonOnly ? {} : { onPress: open ? () => setOpen(false) : onPress, accessibilityRole: "button" as const, accessibilityLabel: open ? t("home.card_faces_close") : label })}
+          {...(buttonOnly && !product ? {} : { onPress: open ? () => setOpen(false) : openCard, accessibilityRole: "button" as const, accessibilityLabel: open ? t("home.card_faces_close") : label })}
           style={{ height: photoHeight, overflow: "hidden", borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, backgroundColor: colors.brand.deep }}
         >
-          {hasPhoto && cover ? (
-            <Image source={{ uri: cover }} onError={() => setFailedCover(cover)} resizeMode="cover" accessible={false}
+          {product ? (
+            <DishVisualImage key={product.dish.id} image={product.visual ?? {source:product.photo,illustration:false}}
+              onFailure={() => setUnavailable(ids => [...ids, product.dish.id])}
               style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} />
-          ) : <EditorialArtwork alternate={index % 2 !== 0} />}
+          ) : (
+            <HomePlaceCover key={place.id} place={place} index={index} width={width - 2 * (CARD_FRAME + 1)}
+              height={photoHeight} insetTop={placement === "photo" ? CARD_FRAME + bandHeight : 0} />
+          )}
           {placement === "photo" && !open ? (
-            <View style={{ position: "absolute", top: CARD_FRAME, left: CARD_FRAME, right: CARD_FRAME }}>
+            <View onLayout={e => setBandHeight(Math.ceil(e.nativeEvent.layout.height))}
+              style={{ position: "absolute", top: CARD_FRAME, left: CARD_FRAME, right: CARD_FRAME }}>
               <PracticalBand place={place} distanceKm={distanceKm} placement="photo" />
             </View>
           ) : null}
-          {open ? (
+          {open && !product ? (
             <>
               <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay.veil }} />
               <View
@@ -228,15 +260,41 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               </View>
             </>
           ) : null}
-        </CardSurface>
+        </Photo>
 
         {/* La légende : nom, type et adresse en entier, à 16 px du bord ; sa hauteur est celle de la plus longue du carrousel. */}
         <CardSurface
           testID={`home-card-legend-${place.id}`}
-          {...(buttonOnly ? {} : { onPress, accessible: false })}
+          {...(buttonOnly ? {} : { onPress: openCard, accessible: false })}
           onLayout={onLegendLayout ? (e: LayoutChangeEvent) => onLegendLayout(e.nativeEvent.layout.height) : undefined}
           style={{ minHeight: legendHeight, paddingTop: macaron / 2 + spacing.sm, paddingHorizontal: CARD_FRAME, paddingBottom: spacing.base }}
         >
+          {product ? <View testID={`home-product-${product.dish.id}`} style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+              <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+                <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: 18, color: colors.text.primary }}>{product.dish.name}</Text>
+                <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{price}</Text>
+              </View>
+              {next ? <Pressable testID={`home-product-next-${place.id}`} accessibilityRole="button"
+                accessibilityLabel={t("home.carousel_next") + " · " + next.dish.name}
+                onPress={() => setSelected(next.dish.id)}
+                style={{ minHeight: 44, minWidth: 44, paddingHorizontal: spacing.sm, borderRadius: radius.full,
+                  flexDirection: "row", gap: spacing.xs, alignItems: "center", backgroundColor: colors.surface.subtle }}>
+                <Text style={{ ...preset.small, color: colors.brand.deep }}>{t("home.carousel_position", { index: current + 1, total: options.length })}</Text>
+                <Ico name="arrow-right" size={16} color={colors.brand.deep} />
+              </Pressable> : null}
+            </View>
+            {quote ? <Pressable testID={`home-quote-${quote.id}`} accessibilityRole="button"
+              onPress={() => social ? router.push({ pathname: "/bande/avis/[id]", params: { id: quote.id } }) : onOpenReviews()}
+              style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 }}>
+              <ReviewFace url={quote.avatar} pose={mokaPose(quote.author, 0)} size={30} />
+              <Text numberOfLines={3} style={{ ...preset.small, flex: 1, color: colors.text.primary }}>
+                <Text style={{ fontFamily: "Gotham-Bold", color: colors.text.score }}>{quote.author} </Text>
+                « {reviewLead(quote.text)} »
+              </Text>
+              <Ico name="chevron-right" size={15} color={colors.brand.deep} />
+            </Pressable> : null}
+          </View> : null}
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}>
             <Text testID="home-card-name" style={{ ...preset.display, fontSize: narrow ? 24 : 28, lineHeight: narrow ? 26 : 30, letterSpacing: -0.5, flex: 1, minWidth: 0, color: colors.text.primary }}>
               {name}
@@ -267,14 +325,15 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               testID={`home-card-open-${place.id}`}
               accessibilityRole="button"
               accessibilityLabel={t("home.card_open_aria", { name })}
-              onPress={onPress}
+              onPress={openCard}
               style={({ pressed }) => ({ flex: 1, height: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
                 borderRadius: radius.full, backgroundColor: colors.brand.deep, opacity: pressed ? 0.85 : 1 })}
             >
               <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: 15, lineHeight: 18, color: colors.text.inverse }}>{t("home.card_open")}</Text>
               <Ico name="arrow-right" size={17} color={colors.text.inverse} />
             </Pressable>
-            <OutingActions placeId={place.id} name={name} onHomeCard homeCardSize={48} />
+            <OutingActions key={product?.dish.id ?? place.id} placeId={place.id} onHomeCard homeCardSize={48}
+              {...(product ? { dish: product.dish, name: product.dish.name + " · " + name } : { name })} />
           </View>
         </CardSurface>
 
@@ -298,7 +357,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
               accessibilityLabel={score
-                ? t(open ? "home.card_faces_close_aria" : shown.length ? "home.card_faces_open_aria" : "home.card_faces_fiche_aria", { score, count })
+                ? t(open ? "home.card_faces_close_aria" : !product && shown.length ? "home.card_faces_open_aria" : "home.card_faces_fiche_aria", { score, count })
                 : t(open ? "home.card_faces_close" : "home.card_faces_read_aria", { name })}
               onPress={onPill}
               style={({ pressed }) => ({
@@ -330,9 +389,9 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               ) : (
                 <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", fontSize: 13, lineHeight: 16, color: colors.brand.deep }}>{t("home.card_faces_read")}</Text>
               )}
-              <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
+              {product ? <Ico name="chevron-right" size={16} color={colors.brand.deep} /> : <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
                 <Ico name="chevron-up" size={16} color={colors.brand.deep} />
-              </View>
+              </View>}
             </Pressable>
           ) : faces === null ? <View /> : (
             <Pressable

@@ -25,7 +25,7 @@ import type { CollectionByline } from "./collection-publication";
 import type { Place, PlaceAdn } from "../types/place";
 import type { Spawter } from "../types/spawter";
 import type { UserPalais } from "../types/palais";
-import type { SpawtCheckin } from "../types/spawt";
+import type { ReviewProduct, SpawtCheckin } from "../types/spawt";
 import type { FeatureFlag } from "../types/feature-flag";
 import type { CollectionTitreRow } from "../types/collection-titres";
 import type { Stade } from "../types/stade";
@@ -302,6 +302,8 @@ export async function listFeatureFlags(spawter_id: string | null): Promise<Featu
  * les affiche **avec** un badge « Avis fondateur » pour assumer la démo.
  */
 export interface PlaceReview {
+  /** Sélection publique de la dégustation, absente sur les anciens avis. */
+  review_products?: ReviewProduct[];
   /** spawt_checkin.id (UUID) — clé React stable. */
   id: string;
   spawter_id: string;
@@ -585,6 +587,10 @@ export interface MeuteActivityItem {
   spawter_id?: string;
   place_cover_photo_url?: string | null;
   photos?: readonly string[];
+  /** Produit public de la première photo lisible, si elle est explicitement attribuée. */
+  photo_dish_id?: string;
+  /** Produits partagés dans ce seul avis. Les indices visent les photos lisibles de la visite. */
+  review_products?: ReviewProduct[];
   note_globale?: number;
   note_cuisine?: number | null;
   note_cadre?: number | null;
@@ -1060,7 +1066,7 @@ export async function createReservationRequest(
     );
     return createReservationRequestInSupabase(spawter_id, input);
   }
-  return createDemoReservationRequest(input);
+  return createDemoReservationRequest(input, spawter_id);
 }
 
 /** Demandes du spawter (RLS select own), plus récentes d'abord. */
@@ -1071,7 +1077,7 @@ export async function listMyReservations(
     const { listMyReservationsFromSupabase } = await import("./data-source.supabase");
     return listMyReservationsFromSupabase(spawter_id);
   }
-  return listDemoReservations();
+  return listDemoReservations(spawter_id);
 }
 
 // ─── Événements & promotions de lieux (migrations 0049 + 0050) ──────────────

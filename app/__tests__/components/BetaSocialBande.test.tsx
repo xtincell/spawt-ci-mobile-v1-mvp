@@ -38,7 +38,7 @@ const items = [
     spawter_stade: "touriste", place_id: "antika", place_name: "Madame Antika", place_neighborhood: "Danga", note_etoiles: 4, note_globale: 4 },
   { kind: "review", id: "r-alex", created_at: "2026-12-01T18:00:00Z", spawter_id: ALEXANDRE, spawter_display_name: "Alexandre", spawter_avatar_url: null,
     spawter_stade: "touriste", place_id: "cha", place_name: "Le Chā", place_neighborhood: "Zone 4", note_etoiles: 4, note_globale: 3.7,
-    note_cuisine: 4, note_cadre: 4, note_service: 3, texte_avis: "Je mets 4,5/5 à la cuisine.", photos: ["https://exemple.test/cha.webp"], tags: [] },
+    note_cuisine: 4, note_cadre: 4, note_service: 3, texte_avis: "Je mets 4,5/5 à la cuisine.", photos: ["https://exemple.test/cha.webp"], photo_dish_id: "bao", tags: [] },
   { kind: "review", id: "r-steph-2", created_at: "2026-10-09T12:00:00Z", spawter_id: STEPH, spawter_display_name: "Steph", spawter_avatar_url: null,
     spawter_stade: "touriste", place_id: "antika", place_name: "Madame Antika", place_neighborhood: "Danga", note_etoiles: 4, note_globale: 3.7,
     note_cuisine: 4, note_cadre: 4, note_service: 3, tags: ["a_refaire"] },
@@ -106,6 +106,25 @@ beforeEach(() => {
   mockRead.mockResolvedValue({ items, next: null });
 });
 
+it.each([false, true])("un produit ouvre sa propre fiche, une visite ne montre son cadre qu’une fois (beta-social %s)", async enabled => {
+  mockFlags = { "beta-social": enabled };
+  mockRead.mockResolvedValue({ next: null, items: [{
+    ...items[1], photos: [], review_products: [
+      { id: STEPH, name: "Corn Dog", rating: 5, price_paid_xof: 3000 },
+      { id: null, name: "Thé froid", rating: 4, comment: "À peine sucré." },
+    ],
+  }] });
+  const r = await render();
+  const content = texts(r);
+  expect(content).toEqual(expect.arrayContaining(["Corn Dog", "Thé froid", "À peine sucré."]));
+  expect(content.filter(t => t === "betaSocial.cadre")).toHaveLength(1);
+  expect(content.filter(t => t === "betaSocial.service")).toHaveLength(1);
+  expect(has(r, "feed-dish-1")).toBe(false);
+  await press(r, "feed-dish-0");
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/place/[id]", params: { id: "cha", dishId: STEPH } });
+  await TestRenderer.act(async () => r.unmount());
+});
+
 describe("drapeau beta-social éteint : la Bande de la 63", () => {
   it("garde le titre, les cartes et les boutons de la 63, sans tuile ni « Utile »", async () => {
     const r = await render();
@@ -170,6 +189,8 @@ describe("drapeau beta-social allumé : la Bande de la maquette", () => {
     const r = await render();
     await press(r, "bande-who-r-alex");
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/bande/spawter/[id]", params: { id: ALEXANDRE } });
+    await press(r, "bande-photo-r-alex");
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/place/[id]", params: { id: "cha", dishId: "bao" } });
     await press(r, "bande-zone-r-alex");
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/bande/avis/[id]", params: { id: "r-alex" } });
     await press(r, "bande-zone-c-alex");

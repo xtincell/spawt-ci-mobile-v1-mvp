@@ -1,15 +1,11 @@
-import { useState, type ReactNode } from "react";
-import { Image, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { type ReactNode } from "react";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import type { PlaceWithScore } from "../lib/matching";
-import { placeInitial } from "./place/PlaceMacaron";
-import { PlaceRatingBadge, formatRating } from "./place/PlaceRatingBadge";
-import { placeDisplayName } from "../lib/place-name";
+import { PlaceListRow } from "./PlaceListRow";
 import { useBandeNotes, type BandeNote } from "../lib/bande-note";
 
-/** Les blocs de note de la liste ont tous la même largeur, chiffre ou « À spawter » (demande d'Alexandre du 07/12/2026). */
-const RATING_COLUMN = 92;
 import { Ico, type IconName } from "./primitives/Ico";
 
 /** Combien de lieux la section « Les mieux notés » montre. */
@@ -67,23 +63,6 @@ export function SectionLink({ label, onPress, testID }: { label: string; onPress
   );
 }
 
-/** Vignette d'une ligne : la photo du lieu, sinon son initiale (jamais une photo d'illustration). */
-function RowThumb({ uri, name }: { uri: string | null | undefined; name: string }) {
-  const { colors, radius, typography: { preset } } = useTheme();
-  const [failed, setFailed] = useState<string | null>(null);
-  const photo = uri?.trim();
-  const frame = { width: 56, height: 56, borderRadius: radius.base, overflow: "hidden", alignItems: "center", justifyContent: "center" } as const;
-  return photo && photo !== failed ? (
-    <View style={{ ...frame, backgroundColor: colors.surface.subtle }}>
-      <Image accessible={false} source={{ uri: photo }} resizeMode="cover" onError={() => setFailed(photo)} style={{ width: "100%", height: "100%" }} />
-    </View>
-  ) : (
-    <View testID="home-row-initial" style={{ ...frame, backgroundColor: colors.brand.deep }}>
-      <Text style={{ ...preset.h1, fontSize: 24, lineHeight: 28, color: colors.brand.honey }}>{placeInitial(name)}</Text>
-    </View>
-  );
-}
-
 /** Bêta (`beta-gout`) : la note des seuls avis réels ; `null` = lecture de la 63. */
 type NoteOf = ((adn: PlaceWithScore["adn"]) => BandeNote) | null;
 
@@ -105,18 +84,17 @@ export function selectBestRated(ranked: readonly PlaceWithScore[], noteOf: NoteO
   return [...rated, ...waiting].slice(0, BEST_RATED_COUNT);
 }
 
-export function BestRated({ ranked, onPlacePress, onDecide, buttonOnly = false }: {
+export function BestRated({ ranked, onPlacePress, onDecide }: {
   ranked: readonly PlaceWithScore[];
   onPlacePress: (item: PlaceWithScore) => void;
   buttonOnly?: boolean;
   /** Ouvre le mode Rapide. */
   onDecide?: (() => void) | undefined;
 }) {
-  const { colors, spacing, radius, typography: { preset } } = useTheme();
+  const { spacing } = useTheme();
   const { t } = useTranslation();
   const noteOf = useBandeNotes(ranked.map((item) => item.adn));
   const rows = selectBestRated(ranked, noteOf);
-  const Surface = buttonOnly ? View : Pressable;
   if (rows.length === 0) return null;
   return (
     <View testID="home-best-rated" style={{ paddingHorizontal: spacing.base, paddingTop: spacing.lg, gap: spacing.sm }}>
@@ -125,43 +103,15 @@ export function BestRated({ ranked, onPlacePress, onDecide, buttonOnly = false }
         title={t("home.best_rated")}
         action={onDecide ? <SectionLink testID="home-best-rated-decide" label={t("home.best_rated_link")} onPress={onDecide} /> : undefined}
       />
-      <View>
-        {rows.map((item, index) => {
+      <View style={{gap:12}}>
+        {rows.map(item => {
           const { place } = item;
           const rating = publicRating(item, noteOf);
           const cuisines = place.cuisine.filter((code) => code !== "autre").slice(0, 2)
             .map((code) => t(`cuisine.${code}`, { defaultValue: code.replace(/_/g, " ") })).join(" · ");
-          const line = place.editorial_profile?.specialties?.trim()
-            || [cuisines, place.location.neighborhood?.trim()].filter(Boolean).join(" · ");
-          return (
-            <Surface
-              key={place.id}
-              testID={`home-best-rated-${place.id}`}
-              {...(buttonOnly ? {} : {
-                accessibilityRole: "button" as const,
-                accessibilityLabel: [placeDisplayName(place), line, rating !== null ? formatRating(rating) + "/5" : t("home.card_to_spawt")].filter(Boolean).join(", "),
-                onPress: () => onPlacePress(item),
-              })}
-              style={{
-                flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72, paddingVertical: spacing.sm,
-                borderTopWidth: index ? 1 : 0, borderTopColor: colors.border.hairline,
-              }}
-            >
-              <RowThumb uri={place.cover_photo_url} name={place.name} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ ...preset.h2, fontSize: 16, lineHeight: 20, color: colors.brand.deep }}>{placeDisplayName(place)}</Text>
-                {line ? <Text numberOfLines={2} style={{ ...preset.small, fontSize: 13, lineHeight: 18, color: colors.text.secondary }}>{line}</Text> : null}
-              </View>
-              {rating !== null ? <View testID="home-best-rated-score" style={{ width: RATING_COLUMN }}><PlaceRatingBadge score={rating} compact fill /></View> : (
-                <View testID="home-best-rated-score" style={{ width: RATING_COLUMN, alignItems: "center", paddingVertical: 4, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border.hairline }}>
-                  <Text numberOfLines={1} style={{ ...preset.small, fontFamily: "Gotham-Medium", lineHeight: 16, color: colors.text.secondary }}>{t("home.card_to_spawt")}</Text>
-                </View>
-              )}
-              {buttonOnly ? (
-                <SectionLink label={t("betaHome.open_short")} onPress={() => onPlacePress(item)} />
-              ) : <Ico name="chevron-right" size={16} color={colors.text.tertiary} />}
-            </Surface>
-          );
+          return <PlaceListRow key={place.id} place={place} testID={"home-best-rated-"+place.id}
+            score={rating} count={item.adn.total_reviews} detail={place.editorial_profile?.specialties?.trim() || cuisines}
+            onPress={()=>onPlacePress(item)}/>;
         })}
       </View>
     </View>

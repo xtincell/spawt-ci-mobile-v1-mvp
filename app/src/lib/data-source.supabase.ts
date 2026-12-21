@@ -20,6 +20,7 @@ import type { CollectionTitreRow } from "../types/collection-titres";
 import { PlaceWithAdnSchema } from "../types/place.schema";
 import { DataReadError, withReadTimeout } from "./data-read-error";
 import { resolveReviewPhotoUrls } from "./storage-photos";
+import { publicProducts } from "./public-review-products";
 import { readReviewRatings, globalReviewRating } from "./review-ratings";
 import { hasStructuredKeys, isMissingColumnError, pickStructured, withoutStructured, type StructuredReviewFields } from "./review-structured";
 import { forgetPendingStructured, keepPendingStructured, loadPendingStructured } from "./review-drafts";
@@ -340,7 +341,7 @@ export async function upsertSpawtToSupabase(row: SpawtCheckin): Promise<boolean>
     // Avis structuré de la bêta (0101) : si le serveur ne connaît pas encore ces colonnes,
     // l'avis part sans elles et elles attendent sur le téléphone. Une ligne de la 63 n'en
     // porte aucune : rien ne change pour elle.
-    const structured = hasStructuredKeys(row);
+    const structured = !row.consumed_products && hasStructuredKeys(row);
     let stripped = structured && structuredColumnsMissing;
     let { error } = await supabase
       .from("spawt_checkin")
@@ -581,20 +582,26 @@ export async function listReviewsForPlaceFromSupabase(
   page?: ReviewPageOptions,
   featured = false,
 ): Promise<PlaceReview[]> {
-  let query = supabase
-    .from("public_reviews")
-    .select("id, spawter_id, note_etoiles, note_globale, note_cuisine, note_cadre, note_service, texte_avis, photos, created_at, is_seed, display_name, avatar_url, stade")
-    .eq("place_id", placeId);
-  if (featured) query = query.eq("is_seed", false).in("stade", ["djidji", "guide"]);
-  if (page?.search) {
-    const escaped = page.search.replace(/[\\%_]/g, "\\$&");
-    query = query.ilike("texte_avis", "%" + escaped + "%");
-  }
-  if (page?.order !== "recent") query = query.order("note_globale", { ascending: false });
-  query = query.order("created_at", { ascending: false });
-  const {data, error} = await (page
-    ? query.order("id", {ascending: true}).range(page.offset, page.offset + limit - 1)
-    : query.limit(limit));
+  const columns = "id, spawter_id, note_etoiles, note_globale, note_cuisine, note_cadre, note_service, texte_avis, photos, created_at, is_seed, display_name, avatar_url, stade";
+  const read = (withProducts: boolean) => {
+    let query = supabase
+      .from("public_reviews")
+      .select<string, Record<string, unknown>>(withProducts ? `${columns}, review_products` : columns)
+      .eq("place_id", placeId);
+    if (featured) query = query.eq("is_seed", false).in("stade", ["djidji", "guide"]);
+    if (page?.search) {
+      const escaped = page.search.replace(/[\\%_]/g, "\\$&");
+      query = query.ilike("texte_avis", "%" + escaped + "%");
+    }
+    if (page?.order !== "recent") query = query.order("note_globale", { ascending: false });
+    query = query.order("created_at", { ascending: false });
+    return page
+      ? query.order("id", {ascending: true}).range(page.offset, page.offset + limit - 1)
+      : query.limit(limit);
+  };
+  const response = await read(true);
+  // Un schéma antérieur à 0112 conserve la même recherche, le même tri et la même page.
+  const { data, error } = isMissingColumnError(response.error) ? await read(false) : response;
 
   if (error || !data) {
     if (__DEV__ && error) console.warn("[data-source] listReviewsForPlace failed", error);
@@ -611,17 +618,20 @@ export async function listReviewsForPlaceFromSupabase(
       if (__DEV__) console.warn("[data-source] review row dropped — auteur manquant", r.id);
       continue;
     }
-    const rawPhotos = Array.isArray(r.photos) ? r.photos : [];
-    const paths = rawPhotos.filter(
-      (p): p is string => typeof p === "string" && p.length > 0,
-    );
-    const photos = paths.flatMap(p => resolvedPhotos.has(p) ? [resolvedPhotos.get(p)!] : []);
+    const photoPositions = new Map<number, number>();
+    const photos: string[] = [];
+    if (Array.isArray(r.photos)) r.photos.forEach((path, i) => {
+      const uri = typeof path === "string" && resolvedPhotos.get(path);
+      if (uri) { photoPositions.set(i, photos.length); photos.push(uri); }
+    });
+    const products = publicProducts(r.review_products, photoPositions);
     const ratings = readReviewRatings(r);
     const global = Number(r.note_globale ?? (ratings ? globalReviewRating(ratings) : r.note_etoiles));
     out.push({
       id: String(r.id),
       spawter_id: String(r.spawter_id),
       spawter_display_name: r.display_name,
+      ...(products.length ? { review_products: products } : {}),
       ...(typeof r.stade === "string" && (STADES as readonly string[]).includes(r.stade) ? { spawter_stage: r.stade as Stade } : {}),
       spawter_avatar_url:
         typeof r.avatar_url === "string" && r.avatar_url.length > 0 ? r.avatar_url : null,
@@ -1727,8 +1737,7 @@ export async function listMyReservationsFromSupabase(
     .eq("spawter_id", spawter_id)
     .order("created_at", { ascending: false });
   if (error || !data) {
-    if (__DEV__ && error) console.warn("[data-source] listMyReservations failed", error);
-    return [];
+    throw error ?? new Error("reservation_requests: empty response");
   }
   const out: ReservationRow[] = [];
   for (const raw of data as unknown as Array<Record<string, unknown>>) {

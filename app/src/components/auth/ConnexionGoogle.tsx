@@ -36,7 +36,6 @@ const MESSAGES: Record<RaisonGoogle, string> = {
 export type ConnexionGoogle = {
   busy: boolean;
   erreur: string | null;
-  detail: string | null;
   lancer: () => Promise<void>;
   effacer: () => void;
 };
@@ -52,7 +51,6 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [detail, setDetail] = useState<string | null>(null);
   const enCoursRef = useRef(false);
   const mountedRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
@@ -68,7 +66,6 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
 
   const effacer = useCallback(() => {
     setErreur(null);
-    setDetail(null);
   }, []);
 
   const lancer = useCallback(async () => {
@@ -78,7 +75,6 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
     enCoursRef.current = true;
     setBusy(true);
     setErreur(null);
-    setDetail(null);
     abortRef.current?.abort();
     const abort = new AbortController();
     abortRef.current = abort;
@@ -88,7 +84,6 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
       if (!encoreLa() || issue.kind === "annule") return;
       if (issue.kind === "erreur") {
         setErreur(t(MESSAGES[issue.raison]));
-        setDetail(`GOOGLE · ${issue.detail}`);
         return;
       }
       // Un numéro tapé plus tôt sur cet écran n'a pas été vérifié : il ne suit pas le compte Google.
@@ -110,7 +105,6 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
         await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
         if (!encoreLa()) return;
         setErreur(t("betaGoogle.error_closed"));
-        setDetail("GOOGLE · 0107");
         return;
       }
       if (!encoreLa()) return;
@@ -123,7 +117,6 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
       if (!encoreLa()) return;
       const reason = failure instanceof Error && /^ACCOUNT_[A-Z_]+$/.test(failure.message) ? failure.message : "ACCOUNT_READ_FAILED";
       setErreur(t(reason === "ACCOUNT_INCOMPLETE" ? "auth.error_account_incomplete" : "betaGoogle.error_account"));
-      setDetail(`GOOGLE · ${reason}`);
     } finally {
       if (abortRef.current === abort) abortRef.current = null;
       enCoursRef.current = false;
@@ -131,7 +124,7 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
     }
   }, [router, t, v2]);
 
-  return { busy, erreur, detail, lancer, effacer };
+  return { busy, erreur, lancer, effacer };
 }
 
 type BoutonProps = {
@@ -180,8 +173,8 @@ export function BoutonConnexion({ variante, label, onPress, disabled = false, te
   );
 }
 
-/** Le message d'une erreur Google, et son code pour le diagnostic (lisible et sélectionnable). */
-export function ErreurConnexion({ erreur, detail }: { erreur: string | null; detail: string | null }) {
+/** Le motif technique du fournisseur ne doit jamais apparaître à l’écran. */
+export function ErreurConnexion({ erreur }: { erreur: string | null }) {
   const { colors, spacing, typography: { preset } } = useTheme();
   if (!erreur) return null;
   return (
@@ -189,11 +182,6 @@ export function ErreurConnexion({ erreur, detail }: { erreur: string | null; det
       <Text testID="phone-google-error" style={{ ...preset.body, color: colors.state.danger, textAlign: "center" }}>
         {erreur}
       </Text>
-      {detail ? (
-        <Text selectable testID="phone-google-detail" style={{ ...preset.small, color: colors.text.secondary, textAlign: "center" }}>
-          {detail}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -240,7 +228,7 @@ export function ChoixConnexion({ google, onNumero, apple }: ChoixProps) {
         {t("betaGoogle.phone_hint")}
       </Text>
       {apple}
-      <ErreurConnexion erreur={google.erreur} detail={google.detail} />
+      <ErreurConnexion erreur={google.erreur} />
     </View>
   );
 }

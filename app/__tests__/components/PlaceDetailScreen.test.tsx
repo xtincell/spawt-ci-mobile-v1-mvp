@@ -14,6 +14,7 @@ import { type ReactNode } from "react";
 import TestRenderer from "react-test-renderer";
 
 import type { PlaceWithAdn } from "../../src/lib/data-source";
+import type { MenuItem } from "../../src/lib/outings";
 
 jest.mock("react-native-safe-area-context", () => {
   const ReactMock = jest.requireActual("react") as typeof import("react");
@@ -36,9 +37,14 @@ const mockBack = jest.fn();
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
+let mockDishId: string | undefined;
+let mockMenu: MenuItem[] = [];
+jest.mock("../../src/lib/use-menu-items", () => ({
+  useMenuItems: () => ({ items: mockMenu, loading: false, failed: false, reload: jest.fn() }),
+}));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ back: mockBack, push: mockPush, replace: mockReplace, canGoBack: mockCanGoBack }),
-  useLocalSearchParams: () => ({ id: "11111111-1111-4111-8111-111111111111" }),
+  useLocalSearchParams: () => ({ id: "11111111-1111-4111-8111-111111111111", dishId: mockDishId }),
 }));
 
 jest.mock("../../src/lib/analytics", () => ({
@@ -248,6 +254,62 @@ it("porte la tête de la maquette et la barre de l'app, sa patte devenue « Spaw
   expect(rendered).not.toContain("outings.classify");
   expect(rendered).not.toContain("Aperçu SPAWT");
   TestRenderer.act(() => renderer.unmount());
+});
+
+describe("Fiche depuis le produit du fil", () => {
+  const dish: MenuItem = { id: "tea", name: "Bubble Tea", is_published: true, place_id: emptyDataPlace().id, place_name: "Chez Test",
+    price_xof: 2000, observed_on: "2026-11-26", photo_url: "https://example.test/bubble-tea.jpg", menu_label: "Boissons" };
+  let renderer: ReturnType<typeof TestRenderer.create>;
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPlace = emptyDataPlace();
+    mockMenu = [{...dish, id:"food", name:"Attiéké", menu_label:"Plats", menu_position:1}, dish];
+    mockDishId = dish.id;
+  });
+  afterEach(() => {
+    mockMenu = [];
+    mockDishId = undefined;
+    if (renderer) TestRenderer.act(() => renderer.unmount());
+  });
+  const renderPlace = async () => { await TestRenderer.act(async () => { renderer = TestRenderer.create(<PlaceDetailScreen />); }); };
+  const has = (testID: string) => renderer.root.findAllByProps({testID}).length > 0;
+  const press = (testID: string) => TestRenderer.act(() => {
+    renderer.root.findAllByProps({testID}).find(n => typeof n.props.onPress === "function")!.props.onPress();
+  });
+  it("conserve le produit et sa rubrique, mais le marque-page du lieu reste indépendant", async () => {
+    await renderPlace();
+    expect(has("place-linked-dish")).toBe(true);
+    expect(JSON.stringify(renderer.toJSON())).toContain(dish.photo_url);
+    press("place-linked-photo");
+    expect(has("save-intent-tea")).toBe(true);
+    press("menu-dismiss");
+    expect(has("save-intent-tea")).toBe(false);
+    press("place-tab-menu");
+    expect(has("menu-dish-tea")).toBe(true);
+    expect(has("menu-dish-food")).toBe(false);
+    press("place-tab-overview");
+    expect(has("place-linked-photo")).toBe(true);
+    await TestRenderer.act(async () => {
+      renderer.root.findAllByProps({accessibilityLabel:"place.heart_hint"}).find(n => typeof n.props.onPress === "function")!.props.onPress();
+    });
+    expect(mockStoreState.toggleSaved).toHaveBeenCalledWith(dish.place_id);
+    expect(mockStoreState.registerSpawt).not.toHaveBeenCalled();
+  });
+  it("ne présélectionne rien lors d'une ouverture directe", async () => {
+    mockDishId = undefined;
+    await renderPlace();
+    expect(has("place-linked-dish")).toBe(false);
+    expect(has("place-linked-dish-retired")).toBe(false);
+  });
+  it.each([{...dish,is_published:false}, {...dish,place_id:"ailleurs"}])("propose le menu actuel si le produit est retiré ou étranger", async row => {
+    mockMenu = [row];
+    await renderPlace();
+    expect(has("place-linked-dish")).toBe(false);
+    expect(has("menu-favorite-tea")).toBe(false);
+    press("place-linked-dish-retired");
+    expect(has("place-native-menu")).toBe(true);
+    expect(has("place-linked-dish-retired")).toBe(false);
+  });
 });
 
 describe("PlaceDetailScreen — retour après ouverture directe ou rechargement", () => {

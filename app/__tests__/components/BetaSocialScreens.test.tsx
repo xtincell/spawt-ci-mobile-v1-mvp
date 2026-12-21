@@ -70,12 +70,21 @@ const place = (id: string, name: string, total_reviews = 0, weighted_rating = 0)
   id, name, cover_photo_url: null, location: { neighborhood: "Zone 4" }, cuisine: [],
   adn: { place_id: id, total_reviews, sample_size: total_reviews, weighted_rating },
 });
-const mockPlaces = [place("antika", "Madame Antika", 2, 3.9), place("sams", "Sam's"), place("texas", "Texas Grillz"), place("kaiten", "Kaiten"), place("lgr", "La Grande République")];
+const inventory = [place("antika", "Madame Antika", 2, 3.9), place("sams", "Sam's"), place("texas", "Texas Grillz"), place("kaiten", "Kaiten"), place("lgr", "La Grande République")];
+let mockPlaces = inventory;
 jest.mock("../../src/lib/use-places", () => ({ usePlaces: () => ({ places: mockPlaces, loading: false, failed: false, refreshing: false, reload: jest.fn() }) }));
 
+const mockRef = { session_id: "sess-1", code: "BQ7KZ", expires_at: "2099-12-11T20:00:00Z" };
 const mockCrew = {
-  start: jest.fn(() => Promise.resolve({ session_id: "sess-1", code: "BQ7KZ", expires_at: "2026-12-11T20:00:00Z" })),
-  propose: jest.fn(() => Promise.resolve("ok")),
+  start: jest.fn(async () => mockRef),
+  self: { id: ME }, persistedRef: mockRef,
+  session: { id: "sess-1", host_id: ME, code: mockRef.code, status: "open", expires_at: mockRef.expires_at },
+  proposals: [] as { place_id: string }[],
+  refresh: jest.fn(async () => {}),
+  propose: jest.fn(async (p: { id: string }): Promise<string> => {
+    mockCrew.proposals.push({ place_id: p.id });
+    return "ok";
+  }),
 };
 jest.mock("../../src/store/crew-store", () => {
   const hook = (selector: (s: typeof mockCrew) => unknown) => selector(mockCrew);
@@ -89,7 +98,7 @@ const mockSpawter = {
   toggleSaved: jest.fn(() => Promise.resolve(true)),
 };
 jest.mock("../../src/store/spawter-store", () => ({
-  useSpawterStore: (selector: (s: typeof mockSpawter) => unknown) => selector(mockSpawter),
+  useSpawterStore: Object.assign((selector: (s: typeof mockSpawter) => unknown) => selector(mockSpawter), { getState: () => mockSpawter }),
 }));
 
 import { ThemeProvider } from "../../src/theme/ThemeProvider";
@@ -135,6 +144,9 @@ const review = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCrew.proposals = [];
+  mockCrew.session.status = "open";
+  mockPlaces = inventory;
   mockFlags = { "beta-social": true, "mode-crew": true, "mode-explore": true };
   mockParams = {};
   mockSpawter.spawter = { id: ME, display_name: "Toi", avatar_url: null, neighborhood: "Marcory" };
@@ -176,6 +188,33 @@ describe("drapeau beta-social éteint : chaque écran revient à la Bande de la 
 });
 
 describe("l'avis complet", () => {
+  it("les deux goûts sont publics, la triple note est unique et seul un plat identifié ouvre la fiche", async () => {
+    mockParams = { id: REVIEW };
+    mockData.getBandeReview.mockResolvedValue({
+      ...review, note: 3.8, note_cuisine: 4.5, texte: null,
+      review_products: [
+        { id: STEPH, name: "Cheese Corn Dog", rating: 5, price_paid_xof: 3000, comment: "Encore chaud.", photo_indexes: [0] },
+        { id: null, name: "Bubble Milk Tea", rating: 4, comment: "Peu de sucre." },
+      ],
+    });
+    const r = await render(AvisScreen);
+    const content = texts(r);
+    expect(content).toContain("Cheese Corn Dog");
+    expect(content).toContain("Bubble Milk Tea");
+    expect(content.filter(x => x === "reviewProducts.taste")).toHaveLength(2);
+    for (const label of ["betaSocial.cuisine", "betaSocial.cadre", "betaSocial.service"]) {
+      expect(content.filter(x => x === label)).toHaveLength(1);
+    }
+    expect(content).toContain('betaSocial.avis.out_of_5|{"n":"4,5"}');
+    expect(content).toContain('betaSocial.avis.out_of_5|{"n":5}');
+    expect(content).toContain('reviewProducts.paidAmount|{"price":"3 000"}');
+    expect(content).toContain('betaSocial.quote|{"text":"Encore chaud."}');
+    expect(content).toContain('betaSocial.quote|{"text":"Peu de sucre."}');
+    expect(has(r, "bande-dish-1")).toBe(false);
+    await press(r, "bande-dish-0");
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/place/[id]", params: { id: "cha", dishId: STEPH } });
+    await unmount(r);
+  });
   it("le lieu, l'auteur, la date et le statut du passage en pictos, la triple note, les mots entiers, « Utile », « Signaler »", async () => {
     mockParams = { id: REVIEW };
     const r = await render(AvisScreen);
@@ -260,7 +299,7 @@ describe("la page d'un Spawter", () => {
 });
 
 describe("décider ensemble", () => {
-  it("les envies en commun d'abord, puis celles de l'autre ; de 2 à 4 lieux ; le vote part par un lien WhatsApp", async () => {
+  it("les envies en commun d'abord, puis celles de l'autre, de 2 à 4 lieux et un code dans WhatsApp", async () => {
     const r = await render(DeciderScreen);
     expect(all(r)).toContain("betaSocial.decider.your_envies");
     expect(has(r, `bande-mate-${STEPH}`)).toBe(true);
@@ -278,10 +317,62 @@ describe("décider ensemble", () => {
     await press(r, "bande-decider-send");
     expect(mockCrew.start).toHaveBeenCalled();
     expect(mockCrew.propose).toHaveBeenCalledTimes(4);
-    expect(mockWhatsApp).toHaveBeenCalledWith(expect.stringContaining("https://spawt.online/vote/BQ7KZ"));
+    expect(mockWhatsApp).toHaveBeenCalledWith('betaSocial.decider.message|{"code":"BQ7KZ"}');
     expect(mockPush).toHaveBeenCalledWith("/crew/sess-1");
     await unmount(r);
   });
+  it("un deuxième ajout refusé conserve la session et reprend sur ce seul lieu", async () => {
+    const r = await render(DeciderScreen);
+    await press(r, "bande-choice-sams");
+    await press(r, "bande-choice-kaiten");
+    mockCrew.propose.mockImplementationOnce(async p => {
+      mockCrew.proposals.push({ place_id: p.id });
+      return "ok";
+    }).mockResolvedValueOnce("error");
+    await press(r, "bande-decider-send");
+    expect(all(r)).toContain('betaSocial.decider.missing|{"place":"Kaiten"}');
+    expect(mockWhatsApp).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    await press(r, "bande-decider-send");
+    expect(mockCrew.start).toHaveBeenCalledTimes(1);
+    expect(mockCrew.propose.mock.calls.map(([p]) => p.id)).toEqual(["sams", "kaiten", "kaiten"]);
+    expect(mockWhatsApp).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith("/crew/sess-1");
+    await unmount(r);
+  });
+
+  it("un lieu disparu du catalogue est signalé et reste retirable, sans créer de vote", async () => {
+    const r = await render(DeciderScreen);
+    await press(r, "bande-choice-sams");
+    await press(r, "bande-choice-kaiten");
+    mockPlaces = inventory.filter(p => p.id !== "kaiten");
+    await press(r, `bande-mate-${STEPH}`);
+    await press(r, "bande-decider-send");
+    expect(mockCrew.start).not.toHaveBeenCalled();
+    expect(mockWhatsApp).not.toHaveBeenCalled();
+    expect(all(r)).toContain('betaSocial.decider.missing|{"place":"Kaiten"}');
+    await press(r, "bande-remove-kaiten");
+    expect(all(r)).toContain('betaSocial.decider.count|{"count":1,"min":2,"max":4}');
+    await unmount(r);
+  });
+
+  it.each(["missing", "extra", "expired", "changed-owner"])("ne partage pas un vote invalide après relecture (%s)", async problem => {
+    const r = await render(DeciderScreen);
+    await press(r, "bande-choice-sams");
+    await press(r, "bande-choice-kaiten");
+    mockCrew.refresh.mockImplementationOnce(async () => {
+      if (problem === "missing") mockCrew.proposals.pop();
+      if (problem === "extra") mockCrew.proposals.push({ place_id: "texas" });
+      if (problem === "expired") mockCrew.session.status = "expired";
+      if (problem === "changed-owner") mockSpawter.spawter = null;
+    });
+    await press(r, "bande-decider-send");
+    expect(mockCrew.refresh).toHaveBeenCalled();
+    expect(mockWhatsApp).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    await unmount(r);
+  });
+
   it("sous deux lieux, rien ne part ; au-delà de quatre, le Chat prévient", async () => {
     mockSpawter.savedPlaceIds = new Set(["sams", "kaiten", "texas", "antika", "lgr"]);
     const r = await render(DeciderScreen);
@@ -304,14 +395,47 @@ describe("décider ensemble", () => {
 });
 
 describe("les voix de ta commune", () => {
-  it("sans voix (ou sans la 0106) : l'invitation, ce qui compte en trois pictos, « Spawter un lieu »", async () => {
+  it("une réponse vide confirme qu'il n'y a pas de voix et propose de spawter un lieu", async () => {
+    mockData.listCommuneVoices.mockResolvedValue([]);
     const r = await render(CommuneScreen);
     expect(has(r, "bande-commune-invite")).toBe(true);
+    expect(all(r)).not.toContain("common.data_read_error");
     expect(all(r)).toContain("betaSocial.commune.rule_verified");
     expect(all(r)).toContain("betaSocial.commune.rule_useful");
     expect(mockData.listCommuneVoices).toHaveBeenCalledWith(expect.arrayContaining(["Marcory", "Zone 4"]), expect.any(String), expect.any(String));
     await press(r, "bande-commune-spawter");
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/spawter");
+    await unmount(r);
+  });
+  it("réessaie dans la commune choisie après une lecture indisponible sans inviter à tort", async () => {
+    mockData.listCommuneVoices.mockResolvedValueOnce([]).mockResolvedValueOnce(null)
+      .mockResolvedValueOnce([{ spawter_id: STEPH, display_name: "Steph", avatar_url: null }]);
+    const r = await render(CommuneScreen);
+    await press(r, "bande-commune-choose");
+    await press(r, "bande-commune-cocody");
+    expect(all(r)).toContain("common.data_read_error");
+    expect(has(r, "bande-commune-invite")).toBe(false);
+    expect(mockData.listCommuneVoices).toHaveBeenLastCalledWith(expect.arrayContaining(["Cocody"]), expect.any(String), expect.any(String));
+    await TestRenderer.act(async () => {
+      const button = r.root.findAll(n => n.props.accessibilityLabel === "common.retry" && typeof n.props.onPress === "function")[0]!;
+      (button.props.onPress as () => void)();
+    });
+    expect(mockData.listCommuneVoices.mock.calls).toHaveLength(3);
+    expect(mockData.listCommuneVoices.mock.calls[2]).toEqual(mockData.listCommuneVoices.mock.calls[1]);
+    expect(all(r)).not.toContain("common.data_read_error");
+    expect(has(r, `bande-voice-${STEPH}`)).toBe(true);
+    await unmount(r);
+  });
+  it("ignore une erreur tardive après un changement de commune", async () => {
+    let fail!: () => void;
+    mockData.listCommuneVoices.mockReturnValueOnce(new Promise((_, reject) => { fail = () => reject(new Error("network")); }))
+      .mockResolvedValueOnce([{ spawter_id: STEPH, display_name: "Steph", avatar_url: null }]);
+    const r = await render(CommuneScreen);
+    await press(r, "bande-commune-choose");
+    await press(r, "bande-commune-cocody");
+    await TestRenderer.act(async () => { fail(); });
+    expect(all(r)).not.toContain("common.data_read_error");
+    expect(has(r, `bande-voice-${STEPH}`)).toBe(true);
     await unmount(r);
   });
   it("des visages, ni rang ni nombre", async () => {

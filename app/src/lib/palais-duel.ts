@@ -4,7 +4,7 @@
 // genre déjà spawté. Aucune nouvelle question de note : la catégorie (Lourd, Ça va, Bof) vient de
 // la triple note de l'avis. Le lieu prend sa place dans le top personnel par insertion
 // dichotomique, en un à quatre duels, parmi les lieux de même catégorie et de même genre.
-// « Trop dur à dire » le pose juste après l'adversaire ; « Passer » arrête là.
+// « Trop dur à dire » et « Passer » arrêtent les duels sans exprimer de préférence.
 //
 // Le top est l'ordre des lieux : catégorie d'abord (Lourd, puis Ça va, puis Bof), puis l'ordre
 // des duels. Il ne montre jamais de note.
@@ -67,7 +67,7 @@ export interface DuelPlace {
 }
 
 export type DuelOutcome = "won" | "lost" | "tie" | "pass";
-export interface PlayedDuel { opponent: string; outcome: Exclude<DuelOutcome, "pass"> }
+export interface PlayedDuel { opponent: string; outcome: "won" | "lost" }
 
 export interface DuelPlan {
   place_id: string;
@@ -117,18 +117,17 @@ export function currentOpponent(plan: DuelPlan): string | null {
   return plan.pool[Math.floor((plan.lo + plan.hi) / 2)] ?? null;
 }
 
-/** Joue le duel en cours. « Passer » arrête tout ; « Trop dur à dire » pose le lieu juste après l'adversaire. */
+/** Une abstention termine la série sans modifier les bornes ni enregistrer un duel. */
 export function playDuel(plan: DuelPlan, outcome: DuelOutcome): DuelPlan {
   const opponent = currentOpponent(plan);
   if (!opponent) return plan.done ? plan : { ...plan, done: true };
-  if (outcome === "pass") return { ...plan, done: true };
-  const played = [...plan.played, { opponent, outcome }];
+  if (outcome === "pass" || outcome === "tie") return { ...plan, done: true };
+  const played: PlayedDuel[] = [...plan.played, { opponent, outcome }];
   if (plan.seed) return { ...plan, played, done: true };
   const mid = Math.floor((plan.lo + plan.hi) / 2);
   let { lo, hi } = plan;
   if (outcome === "won") hi = mid;
-  else if (outcome === "lost") lo = mid + 1;
-  else { lo = mid + 1; hi = mid + 1; }
+  else lo = mid + 1;
   return { ...plan, lo, hi, played, done: lo >= hi || played.length >= MAX_DUELS };
 }
 
@@ -155,14 +154,19 @@ export function enterTop(top: readonly TopEntry[], entry: TopEntry): TopEntry[] 
 }
 
 /**
- * Le top après les duels. Sans aucun duel joué (« Passer » tout de suite), le lieu n'y entre pas :
- * rien ne dit encore où il va. Arrêté en route, il se pose au plus bas de ce que les duels
- * permettent : on n'affirme jamais une préférence qui n'a pas été donnée.
+ * Sans préférence, le top reste intact, y compris pour un lieu déjà classé.
+ * Seuls les choix explicites peuvent imposer un changement de rang.
  */
 export function topAfterDuels(top: readonly TopEntry[], plan: DuelPlan): TopEntry[] {
   const entry: TopEntry = { place_id: plan.place_id, category: plan.category };
   const first = plan.played[0];
-  if (!first) return top.filter((e) => e.place_id !== plan.place_id);
+  if (!first) return [...top];
+  const previous = top.findIndex(e => e.place_id === plan.place_id && e.category === plan.category);
+  if (previous >= 0 && !plan.seed) {
+    const ahead = new Set(top.slice(0, previous).map(e => e.place_id));
+    const rank = plan.pool.filter(id => ahead.has(id)).length;
+    if (rank >= plan.lo && rank <= plan.hi) return [...top];
+  }
   if (plan.seed) {
     const seedEntry: TopEntry = { place_id: plan.seed, category: plan.category };
     const withSeed = insertInTop([...top], seedEntry, null);
@@ -208,7 +212,7 @@ export interface DuelRecord {
   spawt_id: string | null;
   place_a: string;
   place_b: string;
-  /** `null` = « Trop dur à dire ». */
+  /** Les anciens duels avec abstention ont un gagnant nul. */
   winner: string | null;
   category: DuelCategory;
   genre: CuisineCategory;
@@ -226,7 +230,7 @@ export function duelRecords(plan: DuelPlan, { spawtId, verified, now, ids }: {
     spawt_id: spawtId,
     place_a: plan.place_id,
     place_b: d.opponent,
-    winner: d.outcome === "won" ? plan.place_id : d.outcome === "lost" ? d.opponent : null,
+    winner: d.outcome === "won" ? plan.place_id : d.opponent,
     category: plan.category,
     genre: plan.genre,
     verified: verified(d.opponent),

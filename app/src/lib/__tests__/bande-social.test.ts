@@ -1,7 +1,7 @@
 // La Bande de la bêta 2 (`beta-social`) : logique pure.
 
 import {
-  bandeInviteUrl, canSendChoices, carnetPhrase, communeNeighborhoods, communeOf, crewVoteUrl, envieSections,
+  bandeInviteUrl, canSendChoices, carnetPhrase, communeNeighborhoods, communeOf, envieSections,
   formatBandeDate, formatNote, monthWindow, normalizeAccord, orderFil, orderVoices, palaisAccord, toggleChoice,
   tripleNote, type PalaisForAccord,
 } from "../bande-social";
@@ -121,9 +121,6 @@ describe("décider ensemble", () => {
     expect(canSendChoices(["a"])).toBe(false);
     expect(canSendChoices(["a", "b"])).toBe(true);
     expect(canSendChoices(sel)).toBe(true);
-  });
-  it("le vote part par un lien https vers le site", () => {
-    expect(crewVoteUrl(" bq7kz ")).toBe("https://spawt.online/vote/BQ7KZ");
   });
 });
 

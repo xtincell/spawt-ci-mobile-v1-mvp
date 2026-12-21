@@ -38,6 +38,8 @@ import { Ico } from "../../src/components/primitives/Ico";
 import { PalaisArchetype, PalaisCoeur, PalaisEnvies, PalaisHero, PalaisStade, PalaisTitres } from "../../src/components/profile/PalaisSections";
 // Bêta (`beta-gout`, `beta-jauge`) : ton Palais en clair et sa jauge de netteté. Drapeaux éteints : Palais de la 63.
 import { PalaisGoutSection, PalaisJauge } from "../../src/components/profile/PalaisGout";
+import { TraceAdn } from "../../src/components/TraceAdn";
+import { MokaGuide } from "../../src/components/MokaGuide";
 // SPAWT Wrapped — dans le Palais toute la saison, même fermé sur l'accueil (relevé d'Alexandre du 07/12/2026).
 import { WrappedBanner } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
@@ -321,7 +323,9 @@ export default function ProfileScreen() {
           ]}
         />
 
-        {betaGout ? <PalaisGoutSection palais={palais} spawterId={spawter.id} nettete={betaJauge ? palais.confidence_score : null} /> : null}
+            <MokaGuide profile />
+            {betaGout ? <PalaisGoutSection palais={palais} spawterId={spawter.id} nettete={betaJauge ? palais.confidence_score : null} /> : null}
+            <TraceAdn kind="spawter" id={spawter.id}/>
         {betaJauge ? <PalaisJauge confidence={palais.confidence_score} uniqueSpots={spawter.unique_spots ?? 0} stade={spawter.stade} /> : null}
 
         {wrappedEnabled && isWrappedSeason() ? (

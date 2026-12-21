@@ -7,6 +7,8 @@ import { withReadTimeout } from "./data-read-error";
 export type Occasion = "date" | "anniversaire" | "vendredi" | "brunch" | "autre";
 export type OutingTarget = { place_id: string; menu_item_id?: never } | { menu_item_id: string; place_id?: never };
 export interface MenuItem {
+  food_family?: string | null;
+  illustration_key?: string | null;
   id: string; place_id: string; name: string; place_name: string; price_xof: number | null;
   observed_on: string; photo_url: string | null; is_published: boolean;
   aliases?: string[]; accompaniments?: string[]; description?: string; source_url?: string;
@@ -163,10 +165,19 @@ export async function discardRejectedOutings(owner: string): Promise<void> {
 export async function listMenuItems(placeId?: string): Promise<MenuItem[]> {
   if (dataSourceMode !== "supabase") return [];
   const items: MenuItem[] = [];
+  let table: "public_menu_catalog" | "public_menu_items" = "public_menu_catalog";
   for (let offset = 0; ; offset += 500) {
-    let query = supabase.from("public_menu_items").select("*").order("id").range(offset, offset + 499);
+    const page = (source: typeof table | "public_menu_items") => {
+    let query = supabase.from(source).select("*").order("id").range(offset, offset + 499);
     if (placeId) query = query.eq("place_id", placeId);
-    const { data, error } = await withReadTimeout("menu_items", signal => query.abortSignal(signal));
+    return withReadTimeout("menu_items", signal => query.abortSignal(signal));
+    };
+    let response=await page(table);
+    if (offset===0 && (response.error?.code==="PGRST205" || response.error?.code==="42P01")) {
+      table="public_menu_items";
+      response=await page(table);
+    }
+    const {data,error}=response;
     if (error) throw error;
     items.push(...data as MenuItem[]);
     if (data.length < 500) return items;

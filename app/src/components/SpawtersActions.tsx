@@ -12,7 +12,9 @@ export function SpawtersActions() {
   const router = useRouter();
   const { t } = useTranslation();
   const { spacing } = useTheme();
-  const crew = useFlag("mode-crew");
+  const modeCrew = useFlag("mode-crew");
+  const social = useFlag("beta-social");
+  const crew = modeCrew && social;
   const [join, setJoin] = useState(false);
 
   return (

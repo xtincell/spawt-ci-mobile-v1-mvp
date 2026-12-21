@@ -25,6 +25,8 @@ export function useAppFonts(): { fontsLoaded: boolean; fontError: Error | null }
     KlinsmanTypefaceLight: require("./fonts/Klinsman-Light.otf"),
     KlinsmanTypefaceRegular: require("./fonts/Klinsman-Regular.otf"),
     KlinsmanTypefaceBold: require("./fonts/Klinsman-Bold.otf"),
+    "Fraunces-BoldItalic": require("./fonts/Fraunces-BoldItalic.ttf"),
+    "Oswald-Bold": require("./fonts/Oswald-Bold.ttf"),
     "Gotham-Book": require("./fonts/Gotham-Book.ttf"),
     "Gotham-Medium": require("./fonts/Gotham-Medium.ttf"),
     "Gotham-Bold": require("./fonts/Gotham-Bold.ttf"),

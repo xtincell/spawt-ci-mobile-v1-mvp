@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import * as Crypto from "expo-crypto";
 import { isStarRating, type StarRating } from "./review-ratings";
 import { REVIEW_TAGS, type ReviewTag } from "../types/spawt";
+import type { ProductDraft } from "./review-products";
 import type { AmbianceCode } from "./ambiances";
 import { isStructuredEmpty, normalizeAmbiances, normalizeDish, pickStructured, type ReviewDish, type StructuredReviewFields } from "./review-structured";
 
@@ -16,6 +17,9 @@ export interface ReviewDraft {
   tags: ReviewTag[];
   text: string;
   photoUris: string[];
+  /** Attributions par URI. null = cadre, clé produit = suit son partage. */
+  photoTargets?: Record<string, string | null>;
+  products?: ProductDraft[];
   /** Bêta (`beta-avis-structure`) : le plat pris. Absent des brouillons de la 63. */
   dish?: ReviewDish | null;
   /** Bêta : prix payé par personne, tel que tapé. */

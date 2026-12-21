@@ -318,10 +318,12 @@ export function SwipeDeck({
 /** Carte d'un lieu — photo hero + scrim bas, langage visuel d'UneCard. */
 function SwipeCard({ item }: { item: PlaceWithScore }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [coverFailed, setCoverFailed] = useState(false);
   const coverUrl = item.place.cover_photo_url ?? "";
   const hasCover = coverUrl.length > 0 && !coverFailed;
-  const cuisine0 = item.place.cuisine[0] ?? "";
+  const kind = item.place.cuisine.find(c => c !== "autre");
+  const cuisine0 = kind ? t(`cuisine.${kind}`, { defaultValue: "" }) : "";
   // Bêta (`beta-gout`) : la note des seuls avis réels, en tête ; pas de % sur une carte.
   const bande = useBandeNote(item.adn);
   const ratingValue = bande ? bande.rating ?? 0 : item.adn.weighted_rating;
@@ -329,7 +331,7 @@ function SwipeCard({ item }: { item: PlaceWithScore }) {
     Number.isFinite(ratingValue) && ratingValue > 0;
   const safeDistance =
     Number.isFinite(item.distance_km) && item.distance_km >= 0
-      ? `${item.distance_km.toFixed(1)} km`
+      ? `${item.distance_km.toFixed(1).replace(".", ",")} km`
       : "—";
 
   return (

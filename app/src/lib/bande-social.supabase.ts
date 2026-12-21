@@ -13,6 +13,8 @@ import { supabase } from "./supabase";
 import { resolveReviewPhotoUrls } from "./storage-photos";
 import { normalizeAccord, type AccordAxis, type Voice } from "./bande-social";
 import type { BandeCarnet, BandeReview, SpawterPageData } from "./bande-social-data";
+import { publicProducts } from "./public-review-products";
+import { isMissingColumnError } from "./review-structured";
 
 type Row = Record<string, unknown>;
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
@@ -26,20 +28,31 @@ const REVIEW_COLUMNS =
 
 export async function getBandeReviewFromSupabase(id: string): Promise<BandeReview | null> {
   if (!UUID.test(id)) return null;
-  const { data, error } = await supabase
+  const read = (withProducts: boolean) => supabase
     .from("public_reviews")
-    .select(`${REVIEW_COLUMNS}, places!inner(name, neighborhood, cuisine, cover_photo_url, is_published)`)
+    .select(`${REVIEW_COLUMNS}, ${withProducts ? "review_products, " : ""}places!inner(name, neighborhood, cuisine, cover_photo_url, is_published)`)
     .eq("id", id)
     .eq("is_seed", false)
     .eq("places.is_published", true)
     .maybeSingle();
+  const response = await read(true);
+  // Avant 0112 l'avis classique reste lisible. Une erreur réseau ne change pas la requête.
+  const { data, error } = isMissingColumnError(response.error) ? await read(false) : response;
   if (error) throw error;
   if (!data) return null;
   const row = data as unknown as Row;
   const place = one(row.places);
   if (!place) return null;
-  const photos = Array.isArray(row.photos) ? row.photos.filter((p): p is string => typeof p === "string") : [];
-  const urls = await resolveReviewPhotoUrls(photos);
+  const paths = Array.isArray(row.photos) ? row.photos.slice(0, 3) : [];
+  const urls = await resolveReviewPhotoUrls(paths.filter((p): p is string => typeof p === "string"))
+    .catch(() => new Map<string, string>());
+  // Un lien expiré ne doit pas décaler les photos des autres produits.
+  const photoPositions = new Map<number, number>();
+  const photos: string[] = [];
+  paths.forEach((path, i) => {
+    const uri = typeof path === "string" && urls.get(path);
+    if (uri) { photoPositions.set(i, photos.length); photos.push(uri); }
+  });
   return {
     id: String(row.id),
     place_id: String(row.place_id),
@@ -52,7 +65,8 @@ export async function getBandeReviewFromSupabase(id: string): Promise<BandeRevie
     note_cadre: num(row.note_cadre),
     note_service: num(row.note_service),
     texte: str(row.texte_avis),
-    photos: photos.flatMap((p) => (urls.has(p) ? [urls.get(p)!] : [])),
+    review_products: publicProducts(row.review_products, photoPositions),
+    photos,
     tags: Array.isArray(row.tags) ? row.tags.filter((t): t is string => typeof t === "string" && t.trim().length > 0) : [],
     created_at: String(row.created_at),
     place: {

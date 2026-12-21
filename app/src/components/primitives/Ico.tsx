@@ -7,6 +7,10 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider";
 
 export type IconName =
+  | "cookbook"
+  | "holiday"
+  | "trace"
+  | "serving"
   | "home"
   | "compass"
   | "map"
@@ -84,6 +88,14 @@ export function Ico({ name, size = 20, color, filled = false }: Props) {
   );
 
   switch (name) {
+    case "cookbook":
+      return svg(<><Path {...common} d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1Zm0 0v14M5 8v2q1.5 2 3 0V8m-1.5 3v4m9-6 3-.5m-3 4 3-.5" /></>);
+    case "holiday":
+      return svg(<><Rect {...common} x={2} y={7} width={20} height={13} rx={3}/><Path {...common} d="M8 7V5q0-2 2-2h4q2 0 2 2v2M6 7v13m12-13v13M9 16l3-5 3 5Z"/></>);
+    case "trace":
+      return svg(<><Path {...common} d="M5 3c0 10 14 8 14 18M19 3c0 10-14 8-14 18M7 6h10M7 18h10M10 9h4m-4 6h4"/></>);
+    case "serving":
+      return svg(<><Path {...common} d="M2 17h20M4 16a8 8 0 1 1 16 0M7 20h10m-7-16h4m-2 0v4M8 13l1-1"/></>);
     case "home":
       return svg(<Path {...common} d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z" fill={fill} />);
     case "compass":

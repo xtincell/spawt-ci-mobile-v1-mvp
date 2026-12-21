@@ -30,6 +30,12 @@ describe("verifiedSpawtSignals — table PRD §20.5", () => {
     expect(verifiedSpawtSignals(place(), false, noon)).toContainEqual(signal("taniere_nomade", -1, 0.02));
   });
 
+  it("un trafic indisponible ou invalide ne crée aucune préférence Foule ou Secret", () => {
+    for (const total_spawts of [0, -1, 1.2, NaN, Infinity]) {
+      expect(verifiedSpawtSignals(place({ total_spawts }), true, evening).some(s => s.axis === "foule_secret")).toBe(false);
+    }
+  });
+
   it("plus de 50 spawts → Foule +1 (et +1 après 21 h) ; moins de 10 → Secret +2 ; entre les deux → rien", () => {
     expect(verifiedSpawtSignals(place({ total_spawts: 80 }), true, noon).filter((s) => s.axis === "foule_secret")).toEqual([signal("foule_secret", -1, 0.02)]);
     expect(verifiedSpawtSignals(place({ total_spawts: 80 }), true, evening).filter((s) => s.axis === "foule_secret")).toHaveLength(2);

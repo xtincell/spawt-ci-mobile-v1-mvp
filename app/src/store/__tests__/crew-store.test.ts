@@ -61,6 +61,18 @@ describe("crew-store — création et persistance", () => {
     expect(JSON.parse(raw ?? "{}").session_id).toBe(ref?.session_id);
   });
 
+  it("un second départ cible la nouvelle session même si le vote précédent est encore abonné", async () => {
+    const first = await useCrewStore.getState().start(SELF);
+    useCrewStore.getState().attach(first!.session_id);
+    await useCrewStore.getState().propose({ id: "old", name: "Ancien", neighborhood: "Cocody" });
+    const second = await useCrewStore.getState().start(SELF);
+    expect(second?.session_id).not.toEqual(first?.session_id);
+    expect(useCrewStore.getState().session?.id).toEqual(second?.session_id);
+    expect(useCrewStore.getState().proposals).toEqual([]);
+    await useCrewStore.getState().propose({ id: "new", name: "Nouveau", neighborhood: "Cocody" });
+    expect(useCrewStore.getState().proposals.map(p => p.place_id)).toEqual(["new"]);
+  });
+
   it("hydrateFromStorage() recharge une référence non expirée", async () => {
     const ref = {
       session_id: "demo-crew-x",

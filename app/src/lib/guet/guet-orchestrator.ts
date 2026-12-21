@@ -18,7 +18,6 @@ import { GUET_CONTEXT_KEY, clearGuetContext, handleNearbyEvent, serialGuet, type
 
 import { readGuetChoice, writeGuetChoice } from "./guet-disclosure";
 
-const OPTOUT = "spawt:guet:optout";
 let generation = 0; let owner: string | null = null; let lastArmAt = 0;
 let listener: { remove: () => void } | null = null; let stopResponses: (() => void) | null = null;
 let stopFlags: (() => void) | null = null;
@@ -94,8 +93,7 @@ export function rearmGuet(options: { force: boolean; requestPermissions?: boolea
 }
 async function rearmUnlocked({ force, requestPermissions = false }: { force: boolean; requestPermissions?: boolean }, epoch: number, id: string): Promise<void> {
   const canContinue = () => isCurrent(epoch, id) && Boolean(useSpawterStore.getState().spawter?.geoloc_consent_at) && isEnabledFor(id);
-  const android = Platform.OS === "android";
-  const mayAsk = !android || requestPermissions;
+  const mayAsk = requestPermissions;
   if (!useSpawterStore.getState().spawter?.geoloc_consent_at || await isGuetOptedOut()) { await pauseGuet(); return; }
   if (!isCurrent(epoch, id)) { await pauseGuet(); return; }
   // An already-disabled flag must not wait for another network read to stop.
@@ -114,10 +112,10 @@ async function rearmUnlocked({ force, requestPermissions = false }: { force: boo
   if (fg.status !== "granted" || !canContinue()) { await pauseGuet(); return; }
   let bg = await Location.getBackgroundPermissionsAsync();
   if (!canContinue()) { await pauseGuet(); return; }
-  if (android && bg.status !== "granted" && bg.canAskAgain && mayAsk) {
+  if (bg.status !== "granted" && bg.canAskAgain && mayAsk) {
     bg = await Location.requestBackgroundPermissionsAsync();
   }
-  if ((bg.status !== "granted" && (android || !bg.canAskAgain)) || !canContinue()) { await pauseGuet(); return; }
+  if (bg.status !== "granted" || !canContinue()) { await pauseGuet(); return; }
   const armed = await isGuetArmed();
   if (!canContinue()) { await pauseGuet(); return; }
   // Throttle catalogue/position work only. Revocations must take effect on the
@@ -134,13 +132,13 @@ async function rearmUnlocked({ force, requestPermissions = false }: { force: boo
   const state = useSpawterStore.getState();
   const places: NearbyPlace[] = (data ?? []).map(p => ({ ...p,
     saved: state.savedPlaceIds.has(p.id) || saved.snapshot.dishes.some(d => d.place_id === p.id),
-    visited: state.spawts.some(s => s.spawter_id === id && s.place_id === p.id && !s.is_seed && !s.is_cancelled && s.check_in_type !== "passive" && s.checked_in_at !== null),
+    visited: state.spawts.some(s => s.spawter_id === id && s.place_id === p.id && !!s.consumed_products?.length && !s.is_seed && !s.is_cancelled && s.check_in_type !== "passive" && s.checked_in_at !== null),
   }));
   const context: GuetContext = { owner: id, expiresAt: Date.now() + 86400_000, places };
   await AsyncStorage.setItem(GUET_CONTEXT_KEY, JSON.stringify(context));
   if (!canContinue()) { await pauseGuet(); return; }
   setPlaceNameLookup(id => places.find(p => p.id === id)?.name ?? null);
-  await armGuet(places, { hasGeolocConsent: true, spawter: { lat: fix.coords.latitude, lng: fix.coords.longitude }, ...(android ? { requestPermissions: false } : {}) });
+  await armGuet(places, { hasGeolocConsent: true, spawter: { lat: fix.coords.latitude, lng: fix.coords.longitude }, requestPermissions: false });
   if (!canContinue() || !(await isGuetArmed())) { await pauseGuet(); return; }
   if (!canContinue()) { await pauseGuet(); return; }
   lastArmAt = Date.now();
@@ -149,12 +147,12 @@ export const handleGeofenceEvent = (type: "enter" | "exit", place: { id: string;
 export async function handleNotifResponse(_action: "confirm" | "snooze" | "default", payload: GuetPromptPayload): Promise<void> {
   const current = useSpawterStore.getState().spawter;
   if (!current || !isGuetAvailableForBuild() || payload.owner_id !== current.id) return;
-  if (Platform.OS === "android" && await readGuetChoice(current.id) !== "accepted") return;
+  if (await readGuetChoice(current.id) !== "accepted") return;
   const { data } = await supabase.auth.getSession();
   if (data.session?.user.id !== current.id || useSpawterStore.getState().spawter?.id !== current.id) return;
   if (payload.kind === "review") {
     const { data: visit, error } = await withReadTimeout("guet_review_open", signal => supabase.from("spawt_checkin")
-      .select("id").eq("id", payload.row_id).eq("spawter_id", current.id).eq("place_id", payload.place_id)
+      .select("id").not("consumed_products", "is", null).eq("id", payload.row_id).eq("spawter_id", current.id).eq("place_id", payload.place_id)
       .eq("is_cancelled", false).eq("is_seed", false).is("deleted_at", null).is("note_etoiles", null)
       .not("checked_in_at", "is", null).neq("check_in_type", "passive").abortSignal(signal).maybeSingle());
     if (error || !visit || useSpawterStore.getState().spawter?.id !== current.id) return;
@@ -166,11 +164,8 @@ export async function handleNotifResponse(_action: "confirm" | "snooze" | "defau
 }
 export async function finalizeStalePending(): Promise<void> { await AsyncStorage.removeItem("spawt:guet:pending"); }
 export async function isGuetOptedOut(): Promise<boolean> {
-  if (Platform.OS === "android") {
-    const id = useSpawterStore.getState().spawter?.id;
-    return !id || await readGuetChoice(id) !== "accepted";
-  }
-  try { return (await AsyncStorage.getItem(OPTOUT)) === "1"; } catch { return true; }
+  const id = useSpawterStore.getState().spawter?.id;
+  return !id || !isGuetAvailableForBuild() || await readGuetChoice(id) !== "accepted";
 }
 export async function setAndroidGuetChoice(id: string, activate: boolean): Promise<void> {
   const current = useSpawterStore.getState().spawter;
@@ -194,8 +189,17 @@ export async function setGuetOptOut(value: boolean): Promise<void> {
     if (value && id) await setAndroidGuetChoice(id, false);
     return;
   }
-  if (value) { await AsyncStorage.setItem(OPTOUT, "1"); await shutdownGuet(); }
-  else { await AsyncStorage.removeItem(OPTOUT); await shutdownGuet(); await bootGuet(); }
+  const current = useSpawterStore.getState().spawter;
+  if (!current || Platform.OS !== "ios") return;
+  if (value) {
+    await Promise.all([writeGuetChoice(current.id, "declined"), shutdownGuet()]);
+    return;
+  }
+  if (!current.geoloc_consent_at || !isEnabledFor(current.id)) return;
+  await writeGuetChoice(current.id, "accepted");
+  if (useSpawterStore.getState().spawter?.id !== current.id) return;
+  if (owner === current.id) await rearmGuet({ force: true, requestPermissions: true });
+  else await bootGuet(true);
 }
 export function _resetOrchestratorForTest(): void {
   generation++; owner = null; lastArmAt = 0;

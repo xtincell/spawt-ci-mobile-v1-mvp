@@ -53,7 +53,7 @@ describe("planDuels", () => {
     expect(won.done).toBe(true);
     expect(topAfterDuels([], won)).toEqual([{ place_id: "cha", category: "lourd" }, { place_id: "sushi", category: "lourd" }]);
     expect(topAfterDuels([], playDuel(plan, "lost")).map((e) => e.place_id)).toEqual(["sushi", "cha"]);
-    expect(topAfterDuels([], playDuel(plan, "tie")).map((e) => e.place_id)).toEqual(["sushi", "cha"]);
+    expect(topAfterDuels([], playDuel(plan, "tie"))).toEqual([]);
   });
 
   const pool = ["a", "b", "c", "d", "e", "f", "g"];
@@ -88,10 +88,22 @@ describe("planDuels", () => {
     expect(topAfterDuels(top, worst).map((e) => e.place_id).slice(-2)).toEqual(["cha", "z"]);
   });
 
-  it("« Trop dur à dire » pose le lieu juste après l'adversaire et arrête", () => {
-    const plan = playDuel(planDuels({ place: place("cha"), top, spawted })!, "tie");
-    expect(plan.done).toBe(true);
-    expect(topAfterDuels(top, plan).map((e) => e.place_id).slice(3, 5)).toEqual(["d", "cha"]);
+  it.each(["tie", "pass"] as const)("abstention (%s) : ni déplacement, ni entrée, ni préférence transmise", (outcome) => {
+    for (const id of ["cha", "a", "g"]) {
+      const plan = playDuel(planDuels({ place: place(id), top, spawted })!, outcome);
+      expect(plan.done).toBe(true);
+      expect(plan.played).toEqual([]);
+      expect(topAfterDuels(top, plan)).toEqual(top);
+      expect(duelRecords(plan, { spawtId: null, verified: () => true, now: new Date(), ids: () => "id" })).toEqual([]);
+    }
+  });
+
+  it("après un choix, l'hésitation conserve le rang déjà compatible avec ce choix", () => {
+    const won = playDuel(planDuels({ place: place("a"), top, spawted })!, "won");
+    expect(won.done).toBe(false);
+    const tied = playDuel(won, "tie");
+    expect(tied).toEqual({ ...won, done: true });
+    expect(topAfterDuels(top, tied)).toEqual(top);
   });
 
   it("« Passer » d'emblée : le lieu n'entre pas dans le top ; en route : au plus bas de ce qui est su", () => {
@@ -166,6 +178,7 @@ describe("duelRecords et topNotes", () => {
     if (!plan.done) plan = playDuel(plan, "tie");
     let n = 0;
     const records = duelRecords(plan, { spawtId: "sp1", verified: (o) => o === "sams", now: new Date("2026-12-10T10:00:00Z"), ids: () => `id${++n}` });
+    expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ place_a: "cha", place_b: "sams", winner: "cha", verified: true, weight: DUEL_WEIGHT, category: "lourd", genre: "asiatique" });
     const notes = topNotes(topAfterDuels(t, plan), records);
     expect(notes.cha).toEqual({ kind: "devant", other: "sams" });

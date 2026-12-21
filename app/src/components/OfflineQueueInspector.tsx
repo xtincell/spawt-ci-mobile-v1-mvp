@@ -56,10 +56,7 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
   const handlePurge = () => {
     Alert.alert(
       t("offline_queue.purge"),
-      t("offline_queue.purge_confirm", {
-        count: entries.length,
-        defaultValue: `Tu vas effacer ${entries.length} spawts non synchronisés, ils ne seront jamais envoyés.`,
-      }),
+      t("offline_queue.purge_confirm", { count: entries.length }),
       [
         { text: t("common.cancel"), style: "cancel" },
         {
@@ -162,16 +159,10 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
                   }}
                 >
                   {item.kind === "spawt_insert"
-                    ? t("offline_queue.row_insert", {
-                        place_id: item.row.place_id,
-                        defaultValue: `Spawt ${item.row.place_id}`,
-                      })
-                    : item.kind === "spawter_upsert" || item.kind === "palais_upsert"
-                      ? t("offline_queue.row_spawter")
-                      : t("offline_queue.row_update", {
-                          row_id: item.row_id,
-                          defaultValue: `Mise à jour ${item.row_id}`,
-                        })}
+                    ? __DEV__ ? t("offline_queue.row_insert", { place_id: item.row.place_id }) : t("offline_queue.visit")
+                    : item.kind === "spawt_update"
+                      ? __DEV__ ? t("offline_queue.row_update", { row_id: item.row_id }) : t("offline_queue.change")
+                      : t(item.kind === "palais_upsert" ? "offline_queue.preferences" : "offline_queue.row_spawter")}
                 </Text>
                 <Text
                   style={{
@@ -179,7 +170,10 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
                     color: theme.colors.text.tertiary,
                   }}
                 >
-                  {item.enqueued_at} · attempts {item.attempts}
+                  {new Date(item.enqueued_at).toLocaleString("fr-FR", {
+                    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+                  })}
+                  {__DEV__ ? ` · attempts ${item.attempts}` : null}
                 </Text>
               </View>
             )}

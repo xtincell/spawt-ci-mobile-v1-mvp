@@ -1,5 +1,5 @@
 const mockOutings = { snapshot: { lists: [], items: [], dishes: [] as import("../../src/lib/outings").MenuItem[] },
-  pendingPlaces: {}, refresh: jest.fn(), loading: false, failed: false, pending: 0, rejected: 0 };
+  perform:jest.fn(async()=>undefined), pendingPlaces: {}, refresh: jest.fn(), loading: false, failed: false, pending: 0, rejected: 0 };
 jest.mock("../../src/store/outings-store", () => ({ useOutings: () => mockOutings }));
 jest.mock("../../src/components/OutingActions", () => ({ OutingActions: () => null }));
 jest.mock("../../src/lib/use-menu-items", () => ({ useMenuItems: () => ({ items: [] }) }));
@@ -11,6 +11,7 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 const mockPush = jest.fn();
+jest.mock("expo-crypto",()=>({randomUUID:()=>"nouvelle"}));
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({ back: jest.fn(), push: mockPush }) }));
 jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
 jest.mock("../../src/lib/data-source", () => ({ listPlaces: jest.fn(async () => []) }));
@@ -75,4 +76,36 @@ it("un inventaire inaccessible ne prétend pas que les favoris sont vides et peu
   await TestRenderer.act(async () => { retry!.props.onPress(); });
   expect(JSON.stringify(rendered.toJSON())).toContain("outings.empty");
   TestRenderer.act(() => rendered.unmount());
+});
+
+it("suggère un nom, respecte la saisie et évite la double création",async()=>{
+  let tree!: ReturnType<typeof TestRenderer.create>;
+  await TestRenderer.act(async()=>{tree=TestRenderer.create(<SavedScreen/>);});
+  const tap=(id:string)=>tree.root.findAll(n=>n.props.testID===id && typeof n.props.onPress==="function")[0]!;
+  const input=()=>tree.root.findAllByProps({testID:"saved-title"})[0]!;
+  TestRenderer.act(()=>tap("saved-open-editor").props.onPress());
+  expect(tap("saved-confirm").props.disabled).toBe(true);
+  TestRenderer.act(()=>tap("saved-occasion-brunch").props.onPress());
+  expect(input().props.value).toBe("outings.occasions.brunch");
+  TestRenderer.act(()=>input().props.onChangeText("  Les amis  "));
+  TestRenderer.act(()=>tap("saved-occasion-vendredi").props.onPress());
+  expect(input().props.value).toBe("  Les amis  ");
+  await TestRenderer.act(async()=>{
+    const confirm=tap("saved-confirm").props.onPress;
+    confirm();confirm();
+  });
+  expect(mockOutings.perform).toHaveBeenCalledTimes(1);
+  expect(mockOutings.perform).toHaveBeenCalledWith("list_create",{list_id:"nouvelle",title:"Les amis",occasion:"vendredi"});
+  expect(tree.root.findAllByProps({testID:"saved-editor"})).toHaveLength(0);
+  TestRenderer.act(()=>tree.unmount());
+});
+
+it("oriente une première envie vers la recherche, le Dico ou la carte",async()=>{
+  let tree!: ReturnType<typeof TestRenderer.create>;
+  await TestRenderer.act(async()=>{tree=TestRenderer.create(<SavedScreen/>);});
+  for(const id of ["saved-search","saved-explore-dishes","saved-explore-map"]){
+    TestRenderer.act(()=>tree.root.findAll(n=>n.props.testID===id && typeof n.props.onPress==="function")[0]!.props.onPress());
+  }
+  expect(mockPush.mock.calls).toEqual([["/search"],["/saveurs"],["/(tabs)/carte"]]);
+  TestRenderer.act(()=>tree.unmount());
 });

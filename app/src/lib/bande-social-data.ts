@@ -8,6 +8,7 @@
 
 import { isSupabaseConfigured } from "./data-source";
 import type { AccordAxis, Voice } from "./bande-social";
+import type { ReviewProduct } from "../types/spawt";
 
 export interface BandeReview {
   id: string;
@@ -20,6 +21,8 @@ export interface BandeReview {
   note_cuisine: number | null;
   note_cadre: number | null;
   note_service: number | null;
+  /** Produits de l'avis public uniquement, avec les indices des photos lisibles. */
+  review_products: ReviewProduct[];
   texte: string | null;
   photos: string[];
   tags: string[];

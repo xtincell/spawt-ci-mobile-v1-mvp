@@ -14,7 +14,7 @@ import { mokaSays } from "../lib/moka-says";
  * `onHomeCard` : le favori seul, en pastille ronde à poser sur la photo d'une carte de lieu.
  * `name` : le nom du lieu, pour que Moka confirme le geste ; un plat porte déjà le sien.
  */
-export function OutingActions({ placeId, dish, full = false, onHomeCard = false, homeCardSize = 44, name }: { placeId: string; dish?: MenuItem; full?: boolean; onHomeCard?: boolean;
+export function OutingActions({ placeId, dish, full = false, hideBookmark = false, onHomeCard = false, homeCardSize = 44, name }: { placeId: string; dish?: MenuItem; full?: boolean; hideBookmark?:boolean; onHomeCard?: boolean;
   /** Diamètre du favori rond de la carte : 48 à côté de « Voir la fiche », pour la même hauteur. */
   homeCardSize?: number; name?: string | undefined }) {
   const theme = useTheme(); const { t } = useTranslation(); const router = useRouter();
@@ -49,16 +49,16 @@ export function OutingActions({ placeId, dish, full = false, onHomeCard = false,
     <Ico name="bookmark" size={22} filled={saved} color={saved ? theme.colors.text.onBrand : theme.colors.brand.deep} />
   </Pressable>;
   return <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.spacing.xs }}>
-    <Pressable testID={`save-intent-${dish?.id ?? placeId}`} accessibilityRole="button" accessibilityLabel={t(saved ? removeLabel : label)} accessibilityState={{ selected: saved, disabled: busy }} disabled={busy}
+    {!hideBookmark && <Pressable testID={`save-intent-${dish?.id ?? placeId}`} accessibilityRole="button" accessibilityLabel={t(saved ? removeLabel : label)} accessibilityState={{ selected: saved, disabled: busy }} disabled={busy}
       onPress={toggle}
       style={{ ...button, flexDirection: "row", alignItems: "center", gap: theme.spacing.xs, borderRadius: theme.radius.md,
         backgroundColor: saved ? theme.colors.surface.subtle : theme.colors.brand.primary }}>
       <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.onBrand }}>{t(label)}</Text>
-    </Pressable>
+    </Pressable>}
     <Pressable accessibilityRole="button" style={button} onPress={() => router.push({ pathname: "/saved", params: dish ? { addDish: dish.id } : { addPlace: placeId } } as never)}>
       <Text style={{ ...theme.typography.preset.small, color: theme.colors.brand.accent }}>{t("outings.classify")}</Text>
     </Pressable>
-    {dish && <DishRatingButton key={(owner ?? "") + dish.id} owner={owner} dishId={dish.id} name={dish.name} published={dish.is_published} />}
+    {dish && <DishRatingButton key={(owner ?? "") + dish.id} owner={owner} dishId={dish.id} placeId={dish.place_id} placeName={dish.place_name} name={dish.name} published={dish.is_published} />}
     {full ? <Pressable accessibilityRole="button" style={button} disabled={busy} onPress={() => void run(async () => {
       await perform("choose", { place_id: placeId });
       const state = useOutingsStore.getState();

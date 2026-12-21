@@ -26,7 +26,10 @@ jest.mock("../../src/store/feature-flags", () => ({ useFlag: (code: string) => m
 const mockOffer = jest.fn();
 jest.mock("../../src/lib/duel-entry", () => ({ shouldOfferDuel: (...a: unknown[]) => mockOffer(...a) }));
 const mockAttach = jest.fn();
-const mockState = { spawter: { id: "alex" }, spawts: [{ id: "visit", spawter_id: "alex", place_id: "cha", is_seed: false, is_cancelled: false, note_etoiles: null }], attachReviewToSpawt: mockAttach };
+jest.mock("../../src/lib/use-menu-items", () => ({ useMenuItems: () => ({ items: [] }) }));
+const consumed = { id: null, name: "Garba", price: null, offMenu: true };
+const products = [{ key: JSON.stringify([null, "Garba"]), dish: consumed, shared: true, rating: 4 as const, comment: "", pricePaid: "" }];
+const mockState = { spawter: { id: "alex" }, spawts: [{ id: "visit", spawter_id: "alex", place_id: "cha", is_seed: false, is_cancelled: false, note_etoiles: null, checked_in_at: "2026-12-17T12:00:00Z", check_in_type: "manual", consumed_products: [consumed] }], attachReviewToSpawt: mockAttach };
 jest.mock("../../src/store/spawter-store", () => ({ useSpawterStore: (select: (s: typeof mockState) => unknown) => select(mockState) }));
 
 import ReviewScreen from "../../app/review/[spawt_id]";
@@ -35,16 +38,17 @@ let renderer: TestRenderer.ReactTestRenderer;
 beforeEach(async () => {
   await AsyncStorage.clear();
   [mockBack, mockReplace, mockAttach, mockOffer].forEach((m) => m.mockReset());
-  mockAttach.mockResolvedValue({ persisted: "local" });
+  mockAttach.mockResolvedValue({ persisted: "remote" });
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 });
 afterEach(async () => { if (renderer) await act(async () => renderer.unmount()); jest.restoreAllMocks(); mockFlags = {}; });
 
 async function publish(): Promise<AlertButton> {
-  await saveReviewDraft("alex", "visit", { note_cuisine: 4, note_cadre: 4, note_service: 3, tags: [], text: "", photoUris: [] });
+  await saveReviewDraft("alex", "visit", { products, note_cuisine: null, note_cadre: 4, note_service: 3, tags: [], text: "", photoUris: [] });
   await act(async () => { renderer = TestRenderer.create(<ReviewScreen />); });
+  await act(async () => { renderer.root.findByProps({ testID: "review-check" }).props.onPress(); });
   await act(async () => { renderer.root.findByProps({ testID: "review-submit" }).props.onPress(); });
-  const call = (Alert.alert as jest.Mock).mock.calls.find((c) => c[0] === "review.published_title")!;
+  const call = (Alert.alert as jest.Mock).mock.calls.find((c) => c[0] === "review.published_title" || c[0] === "review.queued_title")!;
   return (call[2] as AlertButton[])[0]!;
 }
 
@@ -73,4 +77,13 @@ test("beta-progression sans adversaire : « OK » ferme, sans duel", async () =>
   act(() => ok.onPress!());
   expect(mockBack).toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
+});
+
+test.each(["local", "queued"])("aucun duel sans confirmation distante (%s)", async persisted => {
+  mockFlags = { "beta-progression": true };
+  mockAttach.mockResolvedValue({ persisted });
+  const ok = await publish();
+  expect(mockOffer).not.toHaveBeenCalled();
+  act(() => ok.onPress!());
+  expect(mockBack).toHaveBeenCalled();
 });

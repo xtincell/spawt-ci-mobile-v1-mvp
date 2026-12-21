@@ -184,7 +184,10 @@ export const useCrewStore = create<CrewStoreState>((set, get) => ({
         set({ busy: false, offline: true });
         return null;
       }
-      set({ self, winner: null, persistedRef: ref, busy: false });
+      // refresh() privilégie l’abonnement puis la session en mémoire. Ne jamais
+      // affecter les propositions du nouveau vote à un vote précédent.
+      get().detach();
+      set({ self, session: null, members: [], proposals: [], winner: null, persistedRef: ref, busy: false });
       await persistRef(ref);
       await get().refresh();
       return ref;
@@ -200,7 +203,8 @@ export const useCrewStore = create<CrewStoreState>((set, get) => ({
     try {
       const result = await joinSession(code, self);
       if (result.ok) {
-        set({ self, winner: null, persistedRef: result.ref, busy: false });
+        get().detach();
+        set({ self, session: null, members: [], proposals: [], winner: null, persistedRef: result.ref, busy: false });
         await persistRef(result.ref);
         await get().refresh();
       } else {
@@ -268,7 +272,9 @@ export const useCrewStore = create<CrewStoreState>((set, get) => ({
     if (!self || !sessionId) return;
     try {
       const snapshot = await fetchSnapshot(sessionId, self.id);
-      if (get().self?.id !== self.id) return;
+      const current = get();
+      if (current.self?.id !== self.id ||
+        (subscribedSessionId ?? current.session?.id ?? current.persistedRef?.session_id) !== sessionId) return;
       if (!snapshot) {
         // Session inconnue (kill en mode démo, RLS post-leave…) — l'écran
         // affichera l'état expiré ; on nettoie la référence persistée.

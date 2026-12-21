@@ -12,6 +12,7 @@ import { BlockTitle, Invite, PlaceLine, ProgressionScreen, QR, Tile, TileRow, Vi
 import { shortDate, useProgressionBase, useTopAndDuels } from "../../lib/use-progression";
 import { topNotes } from "../../lib/palais-duel";
 import { placeDisplayName } from "../../lib/place-name";
+import { mokaSays } from "../../lib/moka-says";
 
 /** Les duels montrés : les plus récents, liste finie. */
 const DUELS_SHOWN = 10;
@@ -75,6 +76,10 @@ export function PalaisTopScreen() {
       <Tile icon="fork" label={t("betaProgression.top.tile_genre")} />
       <Tile icon="arrow-right" label={t("betaProgression.top.tile_pass")} />
       <Tile icon="star" filled color={colors.text.score} label={t("betaProgression.top.tile_note")} />
+    </TileRow>
+    <TileRow>
+      <Tile testID="top-journal" icon="paw" label={t("mes_spawts.title")} onPress={()=>router.push("/spawts")} />
+      <Tile testID="top-moka" icon="spark" label={t("betaProgression.topTip")} onPress={()=>mokaSays(t("betaProgression.topHelp"),"salut")} />
     </TileRow>
   </ProgressionScreen>;
 }

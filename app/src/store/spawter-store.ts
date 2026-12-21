@@ -108,7 +108,8 @@ import * as Crypto from "expo-crypto";
 import { track } from "../lib/analytics";
 import { persistReviewSpawt, type ReviewPersistence } from "../lib/manual-review";
 import { readReviewRatings } from "../lib/review-ratings";
-import { loadReviewDraft, saveReviewPlaceSignals } from "../lib/review-drafts";
+import { clearReviewDraft, loadReviewDraft, removeDraftPhotos, saveReviewPlaceSignals } from "../lib/review-drafts";
+import { checkTastingReview } from "../lib/tasting";
 import type { StructuredReviewFields } from "../lib/review-structured";
 
 let __idCounter = 0;
@@ -265,6 +266,8 @@ interface SpawterStore {
    */
   updateAvatar: (avatar_url: string) => Promise<void>;
   finalizeOnboarding: (draft: OnboardingDraft) => Promise<void | "restored">;
+  cancelPrivateTasting: (id: string) => Promise<void>;
+  replacePrivateTasting: (s: SpawtCheckin) => Promise<void>;
   registerSpawt: (s: SpawtCheckin) => Promise<void>;
   /** Réconcilie uniquement une visite déjà présente, à partir de sa ligne serveur. */
   reconcileVerifiedSpawt: (s: SpawtCheckin) => Promise<void>;
@@ -276,7 +279,8 @@ interface SpawterStore {
     spawt_id: string,
     patch: {
       note_etoiles: 1 | 2 | 3 | 4 | 5;
-      note_cuisine?: 1 | 2 | 3 | 4 | 5;
+      note_cuisine?: number;
+      review_products?: import("../types/spawt").ReviewProduct[];
       note_cadre?: 1 | 2 | 3 | 4 | 5;
       note_service?: 1 | 2 | 3 | 4 | 5;
       texte_avis: string | null;
@@ -1041,6 +1045,53 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
     useOnboardingDraft.getState().reset();
   },
 
+  cancelPrivateTasting: async (id) => {
+    const owner = get().spawter?.id;
+    const generation = sessionGeneration;
+    if (!owner) throw Error("ACCOUNT_SESSION_CHANGED");
+    const active = () => get().spawter?.id === owner && generation === sessionGeneration;
+    await withPalaisAction(() => withAccountStorage(async () => {
+      const account = get().spawter;
+      const old = get().spawts.find(s => s.id === id);
+      if (!account || !active() || old?.spawter_id !== owner || old.note_etoiles !== null ||
+          old.is_cancelled || old.is_seed || !old.consumed_products?.length) throw Error("tasting_not_editable");
+      const now = new Date().toISOString();
+      const cancelled = { ...old, is_cancelled: true, updated_at: now };
+      const spawts = get().spawts.map(s => s.id === id ? cancelled : s);
+      const remaining = spawts.filter(s => !s.is_seed && !s.is_cancelled && !!s.checked_in_at && s.check_in_type !== "passive");
+      const updated = { ...account, total_spawts: remaining.length,
+        unique_spots: new Set(remaining.filter(s => s.is_verified).map(s => s.place_id)).size, updated_at: now };
+      // Une annulation en attente remplace la création non encore acquittée sur le même ID.
+      if (isSupabaseConfigured) await enqueueMany([
+        { kind: "spawt_insert", row: cancelled }, { kind: "spawter_upsert", row: updated },
+      ]);
+      if (!active()) throw Error("ACCOUNT_SESSION_CHANGED");
+      await AsyncStorage.setItem("spawt:spawts", JSON.stringify(spawts));
+      await saveSpawterLocal(updated);
+      if (!active()) throw Error("ACCOUNT_SESSION_CHANGED");
+      set({ spawts, spawter: updated });
+    }));
+    if (isSupabaseConfigured) void flush().catch(() => undefined);
+    try {
+      const draft = await loadReviewDraft(owner, id);
+      await clearReviewDraft(owner, id);
+      if (draft?.photoUris) await removeDraftPhotos(draft.photoUris);
+    } catch { /* L'annulation durable ne dépend pas du nettoyage des fichiers. */ }
+  },
+
+  replacePrivateTasting: async (row) => {
+    await withAccountStorage(async () => {
+      const old = get().spawts.find(s => s.id === row.id);
+      if (!old || old.note_etoiles !== null || old.is_cancelled || old.is_seed || old.place_id !== row.place_id ||
+        old.spawter_id !== row.spawter_id || get().spawter?.id !== row.spawter_id || !row.consumed_products?.length)
+        throw Error("tasting_not_editable");
+      const spawts = get().spawts.map(s => s === old ? row : s);
+      await AsyncStorage.setItem("spawt:spawts", JSON.stringify(spawts));
+      if (get().spawter?.id !== row.spawter_id) throw Error("ACCOUNT_SESSION_CHANGED");
+      set({ spawts });
+    });
+  },
+
   registerSpawt: async (s) => {
     await appendSpawtLocal(s);
     const list = [s, ...get().spawts];
@@ -1059,7 +1110,7 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
       const candidate = getStade(uniqueSpots);
       const updated: Spawter = {
         ...spawter,
-        total_spawts: list.length,
+        total_spawts: list.filter(row => !row.is_cancelled).length,
         unique_spots: uniqueSpots,
         stade: maxStade(spawter.stade, candidate),
         updated_at: new Date().toISOString(),
@@ -1202,7 +1253,7 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
       if (!existing || existing.is_cancelled || existing.is_seed || existing.place_id !== verified.place_id) return;
       // Un avis local en cours d'envoi reste plus récent que la relecture présence.
       const row: SpawtCheckin = existing.note_etoiles !== null ? {
-        ...verified, note_etoiles: existing.note_etoiles, texte_avis: existing.texte_avis,
+        ...verified, review_products: existing.review_products ?? null, consumed_products: existing.consumed_products ?? null, note_etoiles: existing.note_etoiles, texte_avis: existing.texte_avis,
         note_cuisine: existing.note_cuisine ?? null, note_cadre: existing.note_cadre ?? null, note_service: existing.note_service ?? null,
         tags: existing.tags, photos: existing.photos,
       } : verified;
@@ -1248,8 +1299,9 @@ export const useSpawterStore = create<SpawterStore>((set, get) => ({
         throw new Error("review_not_editable");
       }
       const ratings = readReviewRatings(patch);
+      checkTastingReview(existing, patch);
       const updatedRow: SpawtCheckin = {
-        ...existing, note_etoiles: patch.note_etoiles,
+        ...existing, note_etoiles: patch.note_etoiles, review_products: patch.review_products!,
         note_cuisine: ratings?.note_cuisine ?? null,
         note_cadre: ratings?.note_cadre ?? null,
         note_service: ratings?.note_service ?? null,

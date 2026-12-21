@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { PlaceCover } from "./PlaceCover";
 import { SpawterAvatar } from "./SpawterAvatar";
+import { PublicVisitProducts, VisitScores } from "./review/VisitProducts";
 import { ReviewCard } from "./ReviewCard";
 import { Ico } from "./primitives/Ico";
 import { buildPlaceShareUrl } from "../lib/share-links";
@@ -112,7 +113,14 @@ export function CommunityActivityCard({ item }: { item: MeuteActivityItem }) {
           {item.place_neighborhood}
         </Text>
       </Pressable>
-      {item.kind === "review" ? (
+      {item.kind === "review" && item.review_products?.length ? (
+        <View style={{ gap: theme.spacing.sm }}>
+          <PublicVisitProducts placeId={item.place_id} scope="feed" products={item.review_products} photos={item.photos ?? []}
+            onDish={dishId => router.push({ pathname: "/place/[id]", params: { id: item.place_id, dishId } })} />
+          {item.texte_avis ? <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>{item.texte_avis}</Text> : null}
+          <VisitScores visit={item} includeKitchen />
+        </View>
+      ) : item.kind === "review" ? (
         <ReviewCard
           expandable
           theme={theme}

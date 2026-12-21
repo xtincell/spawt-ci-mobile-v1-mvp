@@ -3,9 +3,9 @@
 // Un conteneur, jamais un bouton dans une surface touchable. Trois parties :
 //   - la tête : visage, « Prénom a spawté Lieu », stade et date → la page du Spawter ; la note à droite
 //     (ou le cœur rouge d'un coup de cœur) ;
-//   - la zone : photo, mots, triple note, étiquettes → l'avis complet (pour un coup de cœur, la fiche) ;
+//   - la photo ouvre le produit associé ou le lieu. Les mots et la note ouvrent l'avis ;
 //   - les gestes, libellés, sous la zone : « Utile » (un avis, pas le sien) et « Enregistrer ».
-// Aucun compteur. Rien sur la photo.
+// Les produits partagés gardent chacun leur photo et leur prix. La visite n'a qu'un cadre et un service.
 
 import type { ReactNode } from "react";
 import { Image, Pressable, Text, View } from "react-native";
@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Ico } from "../primitives/Ico";
+import { PublicVisitProducts, VisitScores } from "../review/VisitProducts";
 import { SpawterAvatar } from "../SpawterAvatar";
 import { BandeIco } from "./BandeIco";
 import { BandeNote, PressVeil } from "./BandeParts";
@@ -39,6 +40,7 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
   const name = item.spawter_display_name;
   const note = review ? formatNote(item.note_globale ?? item.note_etoiles) : null;
   const triple = review ? tripleNote(item) : null;
+  const products = review ? item.review_products ?? [] : [];
   const photo = review ? item.photos?.[0] ?? null : item.place_cover_photo_url ?? null;
   const date = formatBandeDate(item.created_at, words);
   const stade = stadeLabel(t, item.spawter_stade);
@@ -100,6 +102,21 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
         {!review ? <View accessible accessibilityLabel={t("betaSocial.fil.coup_aria")}><Ico name="heart" size={20} color={colors.state.danger} filled /></View> : null}
       </View>
 
+      {products.length ? <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.sm, gap: spacing.sm }}>
+        <PublicVisitProducts placeId={item.place_id} scope="feed" products={products} photos={item.photos ?? []}
+          onDish={dishId => router.push({ pathname: "/place/[id]", params: { id: item.place_id, dishId } })} />
+        <VisitScores visit={item} />
+      </View> : photo ? <Pressable
+        testID={`bande-photo-${item.id}`}
+        accessibilityRole="button"
+        accessibilityLabel={t("betaSocial.fil.fiche_aria", { place: item.place_name })}
+        onPress={() => review && item.photo_dish_id
+          ? router.push({ pathname: "/place/[id]", params: { id: item.place_id, dishId: item.photo_dish_id } })
+          : router.push(`/place/${item.place_id}`)}
+        style={({ pressed }) => ({ marginHorizontal: spacing.md, marginBottom: spacing.sm, opacity: pressed ? 0.8 : 1 })}
+      >
+        <Image accessible={false} source={{ uri: photo }} resizeMode="cover" style={{ width: "100%", height: 200, borderRadius: radius.md, backgroundColor: colors.surface.subtle }} />
+      </Pressable> : null}
       <Pressable
         testID={`bande-zone-${item.id}`}
         accessibilityRole="button"
@@ -108,11 +125,10 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
         style={{ gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md }}
       >
         {({ pressed }) => <>
-          {photo ? <Image accessible={false} source={{ uri: photo }} resizeMode="cover" style={{ width: "100%", height: 200, borderRadius: radius.md, backgroundColor: colors.surface.subtle }} /> : null}
           {review && item.texte_avis ? (
             <Text numberOfLines={2} style={{ ...preset.body, color: colors.text.primary }}>{t("betaSocial.quote", { text: item.texte_avis.trim() })}</Text>
           ) : null}
-          {triple ? <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("betaSocial.triple", { cuisine: triple[0], cadre: triple[1], service: triple[2] })}</Text> : null}
+          {!products.length && triple ? <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("betaSocial.triple", { cuisine: triple[0], cadre: triple[1], service: triple[2] })}</Text> : null}
           {review && item.tags?.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {item.tags.slice(0, 3).map((tag) => (

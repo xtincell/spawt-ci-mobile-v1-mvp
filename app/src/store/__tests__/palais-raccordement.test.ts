@@ -37,13 +37,13 @@ let row: SpawtCheckin;
 let online: boolean;
 let serverPalais: UserPalais;
 let remoteRows: SpawtCheckin[];
-const patch = { note_etoiles: 5 as const, tags: ["a_refaire" as const], texte_avis: "Bien reçu", photos: [] };
+const patch = { review_products: [{ id: null, name: "Cheese Corn Dog", rating: 5 as const }], note_cuisine: 5, note_cadre: 5 as const, note_service: 5 as const, note_etoiles: 5 as const, tags: ["a_refaire" as const], texte_avis: "Bien reçu", photos: [] };
 
 beforeEach(async () => {
   useSpawterStore.getState().reset(); await useSpawterStore.getState().hydrate();
   await AsyncStorage.clear(); await _resetForTest();
   mockOwner = owner; online = false; serverPalais = { ...initial }; remoteRows = [];
-  row = { ...buildManualSpawt(owner, "place-a", 5.3, -4.0), id: "review-a" };
+  row = { ...buildManualSpawt(owner, "place-a", 5.3, -4.0), id: "review-a", consumed_products: [{ id: null, name: "Cheese Corn Dog", price: null, offMenu: true }] };
   useSpawterStore.setState({ spawter: { ...profile }, palais: { ...initial }, spawts: [row], hydrating: false });
   mockPlace.mockReset(); mockPlace.mockResolvedValue({ signals: ["institution"] });
   mockAccount.mockImplementation(async () => ({ kind: "existing", owner, spawter: profile, palais: { ...serverPalais } }));

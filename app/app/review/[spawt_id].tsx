@@ -1,47 +1,50 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable,
-  ScrollView, Text, TextInput, View, useWindowDimensions,
+  Alert, Pressable, Text, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { pickGalleryImage } from "../../src/lib/pick-gallery-image";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { Stars } from "../../src/components/primitives/Stars";
-import { Chip } from "../../src/components/primitives/Chip";
 import { useSpawterStore } from "../../src/store/spawter-store";
-import { REVIEW_TAGS, } from "../../src/types/spawt";
+import { journalEntry } from "../../src/lib/tasting";
+import { prepareReview } from "../../src/lib/review-products";
 import { track } from "../../src/lib/analytics";
 import { compressPhoto, uploadReviewPhoto } from "../../src/lib/storage-photos";
 import { getPlace, isSupabaseConfigured } from "../../src/lib/data-source";
-import { globalReviewRating, legacyReviewRating, readReviewRatings, type StarRating } from "../../src/lib/review-ratings";
+import { legacyReviewRating } from "../../src/lib/review-ratings";
 import { clearReviewDraft, loadReviewDraft, persistDraftPhoto, removeDraftPhotos, saveReviewDraft, type ReviewDraft } from "../../src/lib/review-drafts";
 import { notifyReviewChanged } from "../../src/lib/review-events";
 import { useFlag } from "../../src/store/feature-flags";
-import { buildStructuredFields, toggleAmbiance } from "../../src/lib/review-structured";
+import { buildStructuredFields } from "../../src/lib/review-structured";
 import { StructuredReview } from "../../src/components/review/StructuredReview";
-import { AmbiancePicker } from "../../src/components/review/AmbiancePicker";
 import { shouldOfferDuel } from "../../src/lib/duel-entry";
 
 const EMPTY_DRAFT: ReviewDraft = { note_cuisine: null, note_cadre: null, note_service: null, tags: [], text: "", photoUris: [] };
-const CRITERIA = ["note_cuisine", "note_cadre", "note_service"] as const;
+type Params = { spawt_id: string; entry?: string; place_name?: string };
 
 export default function ReviewScreen() {
-  const params = useLocalSearchParams<{ spawt_id: string; entry?: string; place_name?: string }>();
+  const params = useLocalSearchParams<Params>();
+  const owner = useSpawterStore(s => s.spawter?.id);
+  // Une autre visite ou un autre compte ne doit jamais hériter du formulaire ouvert.
+  return <VisitReview key={JSON.stringify([owner, params.spawt_id])} params={params} />;
+}
+
+function VisitReview({ params }: { params: Params }) {
   const router = useRouter();
   const { t } = useTranslation();
   const theme = useTheme();
   const spawts = useSpawterStore(s => s.spawts);
   const spawter = useSpawterStore(s => s.spawter);
   const attachReview = useSpawterStore(s => s.attachReviewToSpawt);
-  // Bêta 1 : drapeaux éteints (Play Store), le formulaire reste celui de la 63.
+  // Les options restent pilotées séparément de la notation obligatoire.
   const betaHome = useFlag("beta-accueil");
   const structuredFlag = useFlag("beta-avis-structure");
   const ambiancesFlag = useFlag("beta-ambiances");
   // Bêta 2 (`beta-progression`) : le duel du Palais suit l'avis publié, s'il y a un lieu du même genre.
   const progressionFlag = useFlag("beta-progression");
-  const { width: windowWidth } = useWindowDimensions();
+
   const spawt = useMemo(() => spawts.find(s => s.id === params.spawt_id && s.spawter_id === spawter?.id && !s.is_seed && !s.is_cancelled), [spawts, params.spawt_id, spawter?.id]);
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [ready, setReady] = useState(false);
@@ -55,20 +58,22 @@ export default function ReviewScreen() {
   const placeId = spawt?.place_id;
   const ownerId = spawter?.id;
   const spawtId = spawt?.id;
-  const ratings = readReviewRatings(draft);
+  const allowWait = !!(structuredFlag && betaHome && spawt?.is_verified && spawt.checked_in_at && spawt.check_in_type !== "passive");
+  const review = prepareReview(spawt?.consumed_products, draft, allowWait);
+  const hasProducts = !!spawt && journalEntry(spawt, ownerId);
 
   useEffect(() => {
-    if (!ownerId || !spawtId) return;
+    if (!ownerId || !spawtId || !hasProducts) return;
     let active = true;
     setReady(false);
     loadReviewDraft(ownerId, spawtId).then(saved => {
       if (active) { setDraft(saved ?? EMPTY_DRAFT); setPlaceName(current => saved?.placeName ?? params.place_name ?? current); setReady(true); }
     }).catch(() => { if (active) setError(t("review.draft_failed")); });
     return () => { active = false; };
-  }, [ownerId, spawtId, params.place_name, t]);
+  }, [ownerId, spawtId, params.place_name, hasProducts, t]);
 
   useEffect(() => {
-    if (!ready || !ownerId || !spawtId || published.current) return;
+    if (!ready || !ownerId || !spawtId || busy.current || published.current) return;
     void saveReviewDraft(ownerId, spawtId, { ...draft, placeName }).catch(() => setError(t("review.draft_failed")));
   }, [draft, ready, ownerId, spawtId, placeName, t]);
 
@@ -86,15 +91,35 @@ export default function ReviewScreen() {
     else router.replace("/(tabs)");
   }, [router, placeId]);
 
-  const addPhoto = async () => {
+  const leave = async (keepPrivate: boolean) => {
+    if (busy.current || photoBusy.current || !ownerId || !spawtId || !placeId) return;
+    if (!ready) { close(); return; }
+    busy.current = true;
+    setSubmitting(true);
+    try {
+      const products = keepPrivate ? review.products.map(item => ({ ...item, shared: false })) : review.products;
+      await saveReviewDraft(ownerId, spawtId, { ...draft, placeName, products });
+      track({ name: "review_abandoned", properties: { place_id: placeId, had_note: !!(draft.note_cadre || draft.note_service || products.some(p => p.rating)) } });
+      if (keepPrivate) Alert.alert(t("reviewProducts.kept"), t("reviewProducts.keptBody"));
+      close();
+    } catch {
+      setError(t("review.draft_failed")); setSubmitting(false); busy.current = false;
+    }
+  };
+
+  const addPhoto = async (productKey?: string) => {
     if (!ownerId || !spawtId || photoBusy.current || busy.current || draft.photoUris.length >= 3) return;
+    // Sans choix explicite, une photo de groupe ne revient pas au premier produit.
+    if (!review.shared.length || (productKey && !review.shared.some(p => p.key === productKey))) return;
+    const target = productKey ?? (review.shared.length === 1 ? review.shared[0]!.key : null);
     photoBusy.current = true; setAddingPhoto(true);
+    setError(previous => previous === t("review.photo_failed") ? null : previous);
     try {
       const selected = await pickGalleryImage();
       if (!selected) return;
       const compressed = await compressPhoto(selected);
       const uri = await persistDraftPhoto(compressed, ownerId, spawtId);
-      setDraft(prev => ({ ...prev, photoUris: [...prev.photoUris, uri].slice(0, 3) }));
+      setDraft(prev => ({ ...prev, photoTargets: { ...prev.photoTargets, [uri]: target }, photoUris: [...prev.photoUris, uri].slice(0, 3) }));
       track({ name: "review_photo_added", properties: { place_id: placeId ?? "", photos_count_now: draft.photoUris.length + 1 } });
     } catch (err) {
       if (__DEV__) console.warn("[review] photo add failed", err);
@@ -103,29 +128,30 @@ export default function ReviewScreen() {
   };
 
   const submit = async () => {
-    if (!spawt || !ownerId || !ratings || !ready || busy.current || photoBusy.current) return;
+    if (!spawt || !ownerId || !hasProducts || !ready || busy.current || photoBusy.current) return;
+    const { ratings, reviewProducts, shared, photos, complete, minutes } = prepareReview(spawt.consumed_products, draft, allowWait);
+    if (!complete || !ratings || !shared.length) return;
     busy.current = true; setSubmitting(true); setError(null);
     try {
       await saveReviewDraft(ownerId, spawt.id, { ...draft, placeName });
       const paths: string[] = [];
-      for (let i = 0; i < draft.photoUris.length; i++) {
+      for (let i = 0; i < photos.length; i++) {
         const path = isSupabaseConfigured
-          ? await uploadReviewPhoto(draft.photoUris[i]!, ownerId, spawt.id, i as 0 | 1 | 2)
-          : draft.photoUris[i]!;
+          ? await uploadReviewPhoto(photos[i]!, ownerId, spawt.id, i as 0 | 1 | 2)
+          : photos[i]!;
         if (!path) throw new Error("review_photo_upload_failed");
         paths.push(path);
       }
-      const structured = buildStructuredFields({ dish: draft.dish ?? null, pricePaid: draft.pricePaid ?? "",
-        ...(betaHome && spawt.is_verified && spawt.checked_in_at && spawt.check_in_type !== "passive" && draft.serviceMinutes !== undefined
-          ? { serviceMinutes: draft.serviceMinutes } : {}), ambiances: draft.ambiances ?? [] },
+      const structured = buildStructuredFields({ dish: shared[0]!.dish, pricePaid: draft.pricePaid ?? "",
+        ...(minutes ? { serviceMinutes: String(minutes) } : {}), ambiances: draft.ambiances ?? [] },
         { structure: structuredFlag, ambiances: ambiancesFlag });
-      const result = await attachReview(spawt.id, { ...ratings, note_etoiles: legacyReviewRating(ratings), texte_avis: draft.text.trim() || null, tags: draft.tags, photos: paths,
+      const result = await attachReview(spawt.id, { ...ratings, review_products: reviewProducts, note_etoiles: legacyReviewRating(ratings), texte_avis: draft.text.trim() || null, tags: draft.tags, photos: paths,
         ...(structured ? { structured } : {}) });
       published.current = true;
       // Un échec de nettoyage ne transforme pas un avis reçu en échec de publication.
       try { await clearReviewDraft(ownerId, spawt.id); await removeDraftPhotos(draft.photoUris); } catch { /* Best effort. */ }
       notifyReviewChanged(spawt.place_id);
-      const duel = progressionFlag && await shouldOfferDuel(ownerId, spawt.id);
+      const duel = progressionFlag && result.persisted === "remote" && await shouldOfferDuel(ownerId, spawt.id).catch(() => false);
       const after = duel ? () => router.replace({ pathname: "/duel/[spawt_id]", params: { spawt_id: spawt.id } } as never) : close;
       Alert.alert(t(result.persisted === "queued" ? "review.queued_title" : "review.published_title"),
         t(result.persisted === "queued" ? "review.queued_body" : result.persisted === "local" ? "review.demo_body" : "review.published_body"),
@@ -138,80 +164,25 @@ export default function ReviewScreen() {
     } finally { setSubmitting(false); }
   };
 
-  if (!spawt) return (
+  if (!spawt || !hasProducts) return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
       <View style={{ flex: 1, padding: theme.spacing.lg, justifyContent: "center", alignItems: "center", gap: theme.spacing.md }}>
-        <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{t("review.spawt_not_found")}</Text>
+        <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{t(spawt ? "reviewProducts.noProducts" : "review.spawt_not_found")}</Text>
+        {spawt ? <Pressable testID="review-consume" accessibilityRole="button"
+          onPress={() => router.replace({ pathname: "/degustation", params: { placeId: spawt.place_id } })}
+          style={{ minHeight: 48, justifyContent: "center" }}>
+          <Text style={{ ...theme.typography.preset.h3, color: theme.colors.brand.accent }}>{t("reviewProducts.chooseProducts")}</Text>
+        </Pressable> : null}
         <Pressable onPress={close} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: theme.colors.brand.accent }}>{t("common.back")}</Text></Pressable>
       </View>
     </SafeAreaView>
   );
 
-  const disabled = !ready || !ratings || submitting || addingPhoto || published.current;
-  if (structuredFlag) return (
+  return (
     <StructuredReview placeId={spawt.place_id} placeName={placeName} verifiedAt={spawt.is_verified ? spawt.arrived_at : null}
       draft={draft} setDraft={setDraft} ready={ready} submitting={submitting} addingPhoto={addingPhoto} error={error}
-      canPublish={!disabled} showServiceWait={Boolean(betaHome && spawt.is_verified && spawt.checked_in_at && spawt.check_in_type !== "passive")} showAmbiances={ambiancesFlag} onAddPhoto={() => void addPhoto()} onSubmit={() => void submit()}
-      onClose={() => { track({ name: "review_abandoned", properties: { place_id: spawt.place_id, had_note: CRITERIA.some(c => draft[c] !== null) } }); close(); }} />
-  );
-  const titleStyle = { ...theme.typography.preset.h3, color: theme.colors.text.primary, marginBottom: theme.spacing.sm };
-  return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: theme.spacing.lg }}>
-          <Text testID="review-place-name" style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary, marginBottom: theme.spacing.sm }}>{placeName ? t("review.title", { place_name: placeName }) : t("review.title_fallback")}</Text>
-          <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary, marginBottom: theme.spacing.lg }}>{t("review.subtitle")}</Text>
-          {!ready && !error ? <ActivityIndicator /> : null}
-          {CRITERIA.map(criterion => (
-            <View key={criterion} style={{ marginBottom: theme.spacing.md }}>
-              <Text style={titleStyle}>{t(`review.${criterion}`)}</Text>
-              <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
-                {([1, 2, 3, 4, 5] as StarRating[]).map(n => (
-                  <Pressable key={n} testID={`review-${criterion}-${n}`} disabled={!ready || submitting}
-                    accessibilityRole="button" accessibilityState={{ selected: draft[criterion] === n }}
-                    accessibilityLabel={t("review.rate_label", { criterion: t(`review.${criterion}`), count: n })}
-                    onPress={() => setDraft(prev => ({ ...prev, [criterion]: n }))}
-                    style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" }}>
-                    <Stars value={draft[criterion] !== null && n <= draft[criterion]! ? 1 : 0} max={1} size="lg" />
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          ))}
-          <Text testID="review-global-rating" style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary, marginBottom: theme.spacing.lg }}>{ratings ? t("review.global_rating", { rating: globalReviewRating(ratings).toFixed(1).replace(".", ",") }) : t("review.stars_hint")}</Text>
-          <Text style={titleStyle}>{t("review.section_tags")}</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm, marginBottom: theme.spacing.lg }}>
-            {REVIEW_TAGS.map(tag => <Chip key={tag} label={t(`review.tags.${tag}`)} selected={draft.tags.includes(tag)} variant={draft.tags.includes(tag) ? "gold" : "outline"} onPress={() => { if (!submitting) setDraft(prev => ({ ...prev, tags: prev.tags.includes(tag) ? prev.tags.filter(x => x !== tag) : [...prev.tags, tag] })); }} />)}
-          </View>
-          {/* Bêta, ambiances sans le reste de l'avis structuré : la grille seule, sous les mots-clés. */}
-          {ambiancesFlag ? <View style={{ marginBottom: theme.spacing.lg }}>
-            <AmbiancePicker width={windowWidth - 2 * theme.spacing.lg} value={draft.ambiances ?? []} disabled={!ready || submitting}
-              onToggle={code => setDraft(prev => ({ ...prev, ambiances: toggleAmbiance(prev.ambiances ?? [], code) }))} />
-          </View> : null}
-          <Text style={titleStyle}>{t("review.section_text")}</Text>
-          <TextInput testID="review-text" multiline maxLength={500} value={draft.text} editable={ready && !submitting}
-            onChangeText={text => setDraft(prev => ({ ...prev, text }))} placeholder={t("review.text_placeholder")} placeholderTextColor={theme.colors.text.tertiary}
-            style={{ ...theme.typography.preset.body, color: theme.colors.text.primary, minHeight: 112, padding: theme.spacing.base, borderWidth: 1, borderColor: theme.colors.border.subtle, borderRadius: theme.radius.md, textAlignVertical: "top" }} />
-          <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.tertiary, textAlign: "right", marginBottom: theme.spacing.lg }}>{draft.text.length}/500</Text>
-          <Text style={titleStyle}>{t("review.section_photos")}</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm, marginBottom: theme.spacing.md }}>
-            {draft.photoUris.map((uri, idx) => (
-              <View key={uri} style={{ width: 80 }}>
-                <Image testID={`review-photo-${idx}`} source={{ uri }} style={{ width: 80, height: 80, borderRadius: theme.radius.md }} accessibilityLabel={t("place.review_photo_alt")} />
-                <Pressable disabled={submitting} accessibilityRole="button" accessibilityLabel={t("review.photo_remove")} onPress={() => setDraft(prev => ({ ...prev, photoUris: prev.photoUris.filter((_, i) => i !== idx) }))} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...theme.typography.preset.caption, color: theme.colors.text.secondary }}>{t("review.photo_remove")}</Text></Pressable>
-              </View>
-            ))}
-            {draft.photoUris.length < 3 ? <Pressable testID="review-photo-add" disabled={!ready || submitting || addingPhoto} onPress={() => void addPhoto()} accessibilityRole="button" accessibilityLabel={t("review.photo_add")} style={{ width: 80, minHeight: 80, borderWidth: 1, borderStyle: "dashed", borderColor: theme.colors.border.strong, borderRadius: theme.radius.md, alignItems: "center", justifyContent: "center" }}>{addingPhoto ? <ActivityIndicator /> : <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.secondary }}>+</Text>}</Pressable> : null}
-          </View>
-          {error ? <Text accessibilityRole="alert" testID="review-error" style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>{error}</Text> : null}
-        </ScrollView>
-        <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, borderTopWidth: 1, borderTopColor: theme.colors.border.subtle, gap: theme.spacing.xs }}>
-          <Pressable testID="review-submit" disabled={disabled} onPress={() => void submit()} accessibilityRole="button" accessibilityState={{ disabled, busy: submitting }} accessibilityLabel={t("review.cta_save")} style={({ pressed }) => ({ minHeight: 48, padding: theme.spacing.sm, borderRadius: theme.radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.brand.accent, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 })}>
-            {submitting ? <ActivityIndicator color={theme.colors.text.inverse} /> : <Text style={{ ...theme.typography.preset.h3, color: theme.colors.text.inverse, textAlign: "center" }}>{t("review.cta_save")}</Text>}
-          </Pressable>
-          <Pressable disabled={submitting} onPress={() => { track({ name: "review_abandoned", properties: { place_id: spawt.place_id, had_note: CRITERIA.some(c => draft[c] !== null) } }); close(); }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}><Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary, textAlign: "center" }}>{t("review.cta_later")}</Text></Pressable>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      review={review} showServiceWait={allowWait} showPrice={structuredFlag} showAmbiances={ambiancesFlag}
+      onAddPhoto={productKey => void addPhoto(productKey)} onSubmit={() => void submit()}
+      onClose={() => void leave(false)} onPrivate={() => void leave(true)} />
   );
 }

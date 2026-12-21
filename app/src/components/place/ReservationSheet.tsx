@@ -1,274 +1,144 @@
-// Réservation 1-tap (migration 0042) — bottom sheet : taille du groupe
-// (stepper 1-20, bornes du CHECK DB) + créneau optionnel (DateTimePicker
-// natif ; date puis heure sur Android, datetime inline sur iOS ; absent sur
-// web → le créneau se précise sur WhatsApp). CTA → onConfirm, le parent
-// trace la demande (best-effort) puis ouvre WhatsApp pré-rempli.
-
+// Horaires souhaités uniquement. La disponibilité est confirmée par le lieu.
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, Text, View } from "react-native";
+import { Image, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import DateTimePicker, {
-  type DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
-
+import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Ico } from "../primitives/Ico";
-import {
-  clampPartySize,
-  PARTY_SIZE_MAX,
-  PARTY_SIZE_MIN,
-} from "../../lib/reservations";
+import { CatMark } from "../brand/CatMark";
+import { clampPartySize, PARTY_SIZE_MAX, PARTY_SIZE_MIN } from "../../lib/reservations";
 
 interface Props {
   visible: boolean;
   placeName: string;
-  onConfirm: (partySize: number, slotAt: string | null) => void;
+  coverUrl?: string | null | undefined;
+  neighborhood?: string | null | undefined;
+  onConfirm: (partySize: number, slotAt: string | null) => void | Promise<void>;
   onClose: () => void;
 }
 
-/** Créneau par défaut proposé au picker : ce soir 20 h (ou +1 h si passé). */
-function defaultSlot(): Date {
-  const d = new Date();
-  d.setHours(20, 0, 0, 0);
-  if (d.getTime() <= Date.now()) d.setTime(Date.now() + 3600_000);
-  return d;
+function plusDays(day: Date, n: number) {
+  const next = new Date(day);
+  next.setDate(next.getDate()+n);
+  return next;
 }
 
-export function ReservationSheet({ visible, placeName, onConfirm, onClose }: Props) {
-  const theme = useTheme();
-  const { t } = useTranslation();
-
-  const [partySize, setPartySize] = useState(2);
-  const [slot, setSlot] = useState<Date | null>(null);
-  // Android : le picker natif s'ouvre en deux temps (date → heure).
-  const [pickerStep, setPickerStep] = useState<"none" | "date" | "time">("none");
-  const pendingDateRef = useRef<Date | null>(null);
-
-  useEffect(() => {
-    if (visible) {
-      setPartySize(2);
-      setSlot(null);
-      setPickerStep("none");
+export function ReservationSheet({ visible, placeName, coverUrl, neighborhood, onConfirm, onClose }: Props) {
+  const {colors, radius, typography:{preset}}=useTheme();
+  const {t}=useTranslation();
+  const [partySize,setPartySize]=useState(2);
+  const [date,setDate]=useState(()=>new Date());
+  const [slot,setSlot]=useState<Date|null>(null);
+  const [picker,setPicker]=useState<"date"|"time"|null>(null);
+  const [now,setNow]=useState(()=>new Date());
+  const [failed,setFailed]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const sending=useRef(false);
+  useEffect(()=>{
+    if(!visible)return;
+    const start=new Date();
+    setDate(start);setNow(start);setSlot(null);setPicker(null);setPartySize(2);setFailed(false);
+    const timer=setInterval(()=>setNow(new Date()),30000);
+    return ()=>clearInterval(timer);
+  },[visible,placeName]);
+  if(!visible)return null;
+  const ink=colors.brand.deep;
+  const text={...preset.small,fontFamily:"Gotham-Medium",color:ink};
+  const title={...preset.h3,color:ink};
+  const expired=!!slot&&slot<=now;
+  const chooseDate=(day:Date)=>{
+    setDate(day);
+    if(slot){
+      const moved=new Date(day);
+      moved.setHours(slot.getHours(),slot.getMinutes(),0,0);
+      setSlot(moved>new Date()?moved:null);
     }
-  }, [visible]);
-
-  const openPicker = () => {
-    // Web : pas d'implémentation native — le créneau se précisera sur
-    // WhatsApp (le champ reste « à préciser »).
-    if (Platform.OS === "web") return;
-    pendingDateRef.current = slot ?? defaultSlot();
-    setPickerStep("date");
   };
-
-  const onPickerChange = (event: DateTimePickerEvent, selected?: Date) => {
-    if (event.type === "dismissed" || !selected) {
-      setPickerStep("none");
-      return;
-    }
-    if (Platform.OS === "ios") {
-      // iOS datetime inline : chaque tick met à jour le créneau complet.
-      setSlot(selected);
-      return;
-    }
-    if (pickerStep === "date") {
-      pendingDateRef.current = selected;
-      setPickerStep("time");
-      return;
-    }
-    // Android étape heure : fusionne la date en attente + l'heure choisie.
-    const base = pendingDateRef.current ?? defaultSlot();
-    const merged = new Date(base);
-    merged.setHours(selected.getHours(), selected.getMinutes(), 0, 0);
-    setSlot(merged);
-    setPickerStep("none");
+  const pick=(event:DateTimePickerEvent,value?:Date)=>{
+    if(Platform.OS==="android")setPicker(null);
+    if(!value||event.type==="dismissed")return;
+    if(Platform.OS==="android"&&picker==="date"){chooseDate(value);setPicker("time");return;}
+    const day=new Date(Platform.OS==="ios"?value:date);
+    day.setHours(value.getHours(),value.getMinutes(),0,0);
+    setDate(day);setSlot(day);
   };
-
-  const slotLabel = slot
-    ? slot.toLocaleString("fr-FR", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : t("resa.slot_unset");
-
-  const bump = (delta: number) => {
-    setPartySize((prev) => clampPartySize(prev + delta));
+  const submit=async()=>{
+    if(sending.current)return;
+    const current=new Date();
+    if(slot&&slot<=current){setNow(current);return;}
+    sending.current=true;setBusy(true);
+    try { await onConfirm(partySize,slot?.toISOString()??null); }
+    finally { sending.current=false;setBusy(false); }
   };
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: theme.colors.overlay.modal,
-          justifyContent: "flex-end",
-        }}
-      >
-        <SafeAreaView
-          edges={["bottom"]}
-          style={{
-            backgroundColor: theme.colors.surface.base,
-            borderTopLeftRadius: theme.radius.xl,
-            borderTopRightRadius: theme.radius.xl,
-          }}
-        >
-          <View style={{ padding: theme.spacing.lg, gap: theme.spacing.lg }}>
-            {/* Header */}
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <Text
-                style={{
-                  ...theme.typography.preset.h2,
-                  color: theme.colors.text.primary,
-                  flex: 1,
-                }}
-                numberOfLines={1}
-              >
-                {t("resa.sheet_title", { name: placeName })}
-              </Text>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel={t("common.cancel")}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
-              >
-                <Ico name="close" size={22} />
-              </Pressable>
+  const dates=Array.from({length:7},(_,i)=>plusDays(now,i));
+  const slotText=slot?slot.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):t("resa.slot_unset");
+  const action=(id:string,label:string,selected:boolean,press:()=>void,disabled=false)=>(
+    <Pressable key={id} accessibilityRole="button" accessibilityState={{selected,disabled}} disabled={disabled}
+      testID={id} onPress={press} style={{minHeight:44,flex:1,borderRadius:radius.full,alignItems:"center",justifyContent:"center",
+        backgroundColor:selected?ink:colors.surface.subtle,opacity:disabled?.4:1}}>
+      <Text style={{...text,color:selected?colors.text.inverse:ink}}>{label}</Text>
+    </Pressable>
+  );
+  return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <View style={{flex:1,justifyContent:"flex-end",backgroundColor:colors.overlay.modal}}>
+      <SafeAreaView edges={["bottom"]} style={{backgroundColor:colors.surface.raised,maxHeight:"94%",overflow:"hidden",borderTopLeftRadius:radius.xl,borderTopRightRadius:radius.xl}}>
+        <ScrollView contentContainerStyle={{paddingBottom:12}}>
+          <View style={{backgroundColor:ink,minHeight:136,justifyContent:"space-between",padding:16}}>
+            {!!coverUrl&&!failed?<Image source={{uri:coverUrl}} onError={()=>setFailed(true)} accessible={false} style={{position:"absolute",inset:0}}/>:
+              <View style={{position:"absolute",right:46,top:0}}><CatMark pose="reservation" size={108}/></View>}
+            <LinearGradient colors={["rgba(0,0,0,.38)","transparent","rgba(0,27,21,.95)"]} style={{position:"absolute",inset:0}}/>
+            <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
+              <Text numberOfLines={2} style={{...text,color:colors.text.inverse,flex:1}}>{[neighborhood,t("resa.button")].filter(Boolean).join(" · ")}</Text>
+              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.cancel")} style={{width:44,height:44,alignItems:"center",justifyContent:"center",backgroundColor:colors.overlay.glass,borderRadius:22}}><Ico name="close" color={colors.text.inverse} size={20}/></Pressable>
             </View>
-
-            {/* Taille du groupe — stepper borné 1-20 (CHECK DB). */}
-            <View style={{ gap: theme.spacing.sm }}>
-              <Text
-                style={{ ...theme.typography.preset.caption, color: theme.colors.text.tertiary }}
-              >
-                {t("resa.party_label")}
-              </Text>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: theme.spacing.lg,
-                }}
-              >
-                <StepperButton
-                  icon="arrow-down"
-                  disabled={partySize <= PARTY_SIZE_MIN}
-                  aria={t("resa.party_minus_aria")}
-                  testID="resa-party-minus"
-                  onPress={() => bump(-1)}
-                />
-                <Text
-                  testID="resa-party-size"
-                  style={{
-                    ...theme.typography.preset.display,
-                    color: theme.colors.text.primary,
-                    minWidth: 56,
-                    textAlign: "center",
-                  }}
-                >
-                  {partySize}
-                </Text>
-                <StepperButton
-                  icon="arrow-up"
-                  disabled={partySize >= PARTY_SIZE_MAX}
-                  aria={t("resa.party_plus_aria")}
-                  testID="resa-party-plus"
-                  onPress={() => bump(1)}
-                />
-              </View>
-            </View>
-
-            {/* Créneau souhaité — optionnel. */}
-            <View style={{ gap: theme.spacing.sm }}>
-              <Text
-                style={{ ...theme.typography.preset.caption, color: theme.colors.text.tertiary }}
-              >
-                {t("resa.slot_label")}
-              </Text>
-              <Pressable
-                onPress={openPicker}
-                accessibilityRole="button"
-                accessibilityLabel={t("resa.slot_aria")}
-                testID="resa-slot-field"
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  borderWidth: 1,
-                  borderColor: theme.colors.border.subtle,
-                  borderRadius: theme.radius.md,
-                  paddingHorizontal: theme.spacing.base,
-                  minHeight: 48,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Text
-                  style={{
-                    ...theme.typography.preset.body,
-                    color: slot ? theme.colors.text.primary : theme.colors.text.tertiary,
-                  }}
-                >
-                  {slotLabel}
-                </Text>
-                <Ico name="clock" size={18} color={theme.colors.text.tertiary} />
-              </Pressable>
-              <Text
-                style={{ ...theme.typography.preset.small, color: theme.colors.text.tertiary }}
-              >
-                {t("resa.slot_hint")}
-              </Text>
-              {pickerStep !== "none" ? (
-                <DateTimePicker
-                  testID="resa-slot-picker"
-                  value={slot ?? defaultSlot()}
-                  mode={
-                    Platform.OS === "ios"
-                      ? "datetime"
-                      : pickerStep === "date"
-                        ? "date"
-                        : "time"
-                  }
-                  display={Platform.OS === "ios" ? "spinner" : "default"}
-                  minimumDate={new Date()}
-                  onChange={onPickerChange}
-                />
-              ) : null}
-            </View>
-
-            {/* CTA — ouvre WhatsApp pré-rempli (le parent trace d'abord). */}
-            <Pressable
-              onPress={() => onConfirm(partySize, slot ? slot.toISOString() : null)}
-              accessibilityRole="button"
-              accessibilityLabel={t("resa.cta")}
-              testID="resa-confirm"
-              style={({ pressed }) => ({
-                backgroundColor: theme.colors.brand.primary,
-                paddingVertical: theme.spacing.base,
-                borderRadius: theme.radius.full,
-                alignItems: "center",
-                minHeight: 48,
-                justifyContent: "center",
-                opacity: pressed ? 0.85 : 1,
+            <Text accessibilityRole="header" style={{...preset.h1,color:colors.text.inverse}}>{placeName}</Text>
+          </View>
+          <View style={{padding:16,gap:10}}>
+            <Text style={title}>{date.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}</Text>
+            <View style={{flexDirection:"row",gap:3}}>
+              {dates.map((day,i)=>{
+                const selected=day.toDateString()===date.toDateString();
+                return <Pressable key={day.toDateString()} testID={"resa-date-"+i} onPress={()=>chooseDate(day)}
+                  accessibilityLabel={day.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}
+                  accessibilityRole="button" accessibilityState={{selected}} style={{backgroundColor:selected?colors.brand.honey:colors.surface.subtle,alignItems:"center",justifyContent:"center",minHeight:54,flex:1,borderRadius:radius.sm}}>
+                  <Text style={{...text,fontSize:10}}>{day.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")}</Text>
+                  <Text style={title}>{day.getDate()}</Text>
+                </Pressable>;
               })}
-            >
-              <Text style={{ ...theme.typography.preset.h3, color: theme.colors.text.onBrand }}>
-                {t("resa.cta")}
-              </Text>
+            </View>
+            <Text style={title}>{t("resa.slot_label")}</Text>
+            <View style={{flexDirection:"row",gap:5}}>
+              {[12,13.5,18,19.5,20.5].map(hour=>{
+                const at=new Date(date);at.setHours(hour|0,hour%1?30:0,0,0);
+                return action("resa-hour-"+hour,at.getHours()+" h"+(at.getMinutes()?" 30":""),slot?.getTime()===at.getTime(),()=>setSlot(at),at<=now);
+              })}
+            </View>
+            {Platform.OS!=="web"&&<Pressable testID="resa-slot-field" accessibilityRole="button" onPress={()=>setPicker(picker?null:"date")} style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:44}}>
+              <Ico name="clock" size={17} color={ink}/><Text style={text}>{t("resa.slot_aria")}</Text><Ico name="chevron-right" size={16} color={ink}/>
+            </Pressable>}
+            {picker&&<DateTimePicker testID="resa-slot-picker" value={slot??date} mode={Platform.OS==="ios"?"datetime":picker} display={Platform.OS==="ios"?"spinner":"default"} minimumDate={now} onChange={pick}/>}
+            <Text style={title}>{t("resa.party_label")}</Text>
+            <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
+              {[1,2,3,4,5,6].map(n=>action("resa-count-"+n,String(n),partySize===n,()=>setPartySize(n)))}
+            </View>
+            <View style={{flexDirection:"row",alignItems:"center",gap:7,backgroundColor:colors.surface.subtle,borderRadius:radius.md,paddingHorizontal:6}}>
+              <Text testID="resa-slot-summary" style={{...text,flex:1,padding:7,color:expired?colors.state.danger:ink}}>{slotText}</Text>
+              {slot&&<Pressable accessibilityRole="button" accessibilityLabel={t("resa.slot_unset")} onPress={()=>setSlot(null)} style={{minHeight:44,minWidth:34,justifyContent:"center"}}><Ico name="close" size={16} color={ink}/></Pressable>}
+              <StepperButton icon="arrow-down" onPress={()=>setPartySize(clampPartySize(partySize-1))} disabled={partySize<=PARTY_SIZE_MIN} aria={t("resa.party_minus_aria")} testID="resa-party-minus"/>
+              <Text testID="resa-party-size" style={title}>{partySize}</Text>
+              <StepperButton icon="arrow-up" onPress={()=>setPartySize(clampPartySize(partySize+1))} disabled={partySize>=PARTY_SIZE_MAX} aria={t("resa.party_plus_aria")} testID="resa-party-plus"/>
+            </View>
+            <Text style={{...preset.small,color:colors.text.secondary}}>{t("resa.slot_hint")}</Text>
+            <Pressable testID="resa-confirm" accessibilityRole="button" disabled={expired||busy} accessibilityState={{disabled:expired||busy}} onPress={()=>void submit()} style={{flexDirection:"row",minHeight:50,borderRadius:radius.full,paddingHorizontal:20,backgroundColor:ink,opacity:expired||busy?.5:1,alignItems:"center",justifyContent:"space-between"}}>
+              <Text style={{...title,color:colors.text.inverse}}>{t("resa.cta")}</Text><Ico name="arrow-right" color={colors.brand.honey} size={20}/>
             </Pressable>
           </View>
-        </SafeAreaView>
-      </View>
-    </Modal>
-  );
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  </Modal>;
 }
 
 function StepperButton({

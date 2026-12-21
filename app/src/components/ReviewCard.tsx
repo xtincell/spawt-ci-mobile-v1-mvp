@@ -24,11 +24,13 @@ export function ReviewCard({
   theme,
   expandable = false,
   expandedInitially = false,
+  onOpen,
 }: {
   review: PlaceReview;
   theme: Theme;
   expandable?: boolean;
   expandedInitially?: boolean;
+  onOpen?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const spawterId = useSpawterStore((s) => s.spawter?.id ?? null);
@@ -41,10 +43,11 @@ export function ReviewCard({
     !review.is_seed &&
     spawterId !== null &&
     spawterId !== review.spawter_id;
+  const published = new Date(review.created_at);
   const truncated =
     review.texte_avis !== null &&
     review.texte_avis.length > TEXTE_TRUNCATE_AT &&
-    !expanded
+    expandable && !expanded
       ? `${review.texte_avis.slice(0, TEXTE_TRUNCATE_AT).trimEnd()}…`
       : review.texte_avis;
 
@@ -95,6 +98,9 @@ export function ReviewCard({
           ) : null}
         </View>
         {review.spawter_stage ? <Text style={{...theme.typography.preset.caption,color:theme.colors.text.secondary}}>{STADE_DESCRIPTORS[review.spawter_stage].label}</Text> : null}
+        {Number.isFinite(published.getTime()) && <Text style={{ ...theme.typography.preset.caption, color: theme.colors.text.secondary }}>
+          {published.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
+        </Text>}
         <Stars value={review.note_globale ?? review.note_etoiles} size="sm" />
         {review.note_globale !== undefined ? (
           <Text
@@ -118,12 +124,23 @@ export function ReviewCard({
             }}
           >
             {t("review.ratings_detail", {
-              cuisine: review.note_cuisine,
+              cuisine: String(Math.round(review.note_cuisine * 10) / 10).replace(".", ","),
               cadre: review.note_cadre,
               service: review.note_service,
             })}
           </Text>
         ) : null}
+        {review.review_products?.map((product, index) => (
+          <View key={product.id ?? index} style={{ gap: theme.spacing.xs, marginTop: theme.spacing.sm }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
+              <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.primary, fontWeight: "600" }}>{product.name}</Text>
+              <Text style={{ ...theme.typography.preset.small, color: theme.colors.brand.accent }}>
+                {t("reviewProducts.taste")} {product.rating}/5
+              </Text>
+            </View>
+            {product.comment ? <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{product.comment}</Text> : null}
+          </View>
+        ))}
         {truncated !== null ? (
           <Text
             style={{
@@ -184,6 +201,12 @@ export function ReviewCard({
               />
             ))}
           </View>
+        ) : null}
+        {onOpen && !review.is_seed ? (
+          <Pressable accessibilityRole="button" testID={`open-review-${review.id}`} onPress={onOpen}
+            style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+            <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("place.open_review")} →</Text>
+          </Pressable>
         ) : null}
         {canReport ? (
           <>

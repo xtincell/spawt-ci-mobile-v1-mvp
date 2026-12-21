@@ -36,7 +36,7 @@ export function ModeStories({
   const { width, fontScale } = useWindowDimensions();
   const inset = width < 360 ? theme.spacing.sm : theme.spacing.base;
   const modes = compact ? BETA_HOME_MODES : HOME_MODES;
-  const minWidth = compact ? (fontScale > 1 ? 82 * fontScale : 68) : fontScale > 1 ? 72 * fontScale : 58;
+  const minWidth = compact ? (fontScale > 1 ? 90 * fontScale : 68) : fontScale > 1 ? 72 * fontScale : 58;
   const itemWidth = Math.max(minWidth, (width - 2 * inset) / modes.length);
   const row = useRef<ScrollView>(null);
   useEffect(() => {
@@ -121,7 +121,7 @@ export function ModeStories({
                     textAlign: "center",
                   }}
                 >
-                  {title}
+                  {compact && mode === "selections" && itemWidth < 88 * fontScale ? t("betaHome.shortSelections") : title}
                 </Text>
                 {subtitle ? <Text
                   style={{

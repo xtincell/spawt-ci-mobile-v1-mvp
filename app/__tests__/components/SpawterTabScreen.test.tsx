@@ -26,6 +26,7 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
+  useFocusEffect: (callback: () => () => void) => jest.requireActual("react").useEffect(callback, [callback]),
 }));
 
 const mockTrack = jest.fn();
@@ -90,6 +91,7 @@ jest.mock("react-native-safe-area-context", () => {
   };
 });
 
+import { resetPlacesInventory } from "../../src/lib/use-places";
 import SpawterTabScreen from "../../app/(tabs)/spawter";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -203,6 +205,7 @@ function tryFindByTestID(
 
 describe("<SpawterTabScreen /> — Story 4.10", () => {
   beforeEach(() => {
+    resetPlacesInventory();
     mockTranslate.mockClear();
     mockPush.mockClear();
     mockBack.mockClear();
@@ -257,6 +260,7 @@ describe("<SpawterTabScreen /> — Story 4.10", () => {
 
     const instance = await render();
     expect(tryFindByTestID(instance, "spawter-tab-empty")).not.toBeNull();
+    expect(tryFindByTestID(instance, "spawter-tab-cta-p-far")).not.toBeNull();
     expect(mockTrack).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "nearby_screen_opened",
@@ -326,92 +330,73 @@ describe("<SpawterTabScreen /> — Story 4.10", () => {
     );
   });
 
-  it("État #5 — tap CTA sur lieu <100m → registerSpawt déclaré ; vérification réservée au serveur + analytics + navigate review", async () => {
+  it.each([
+    ["p-near", 0.0005, true],
+    ["p-mid", 0.013, false],
+  ] as const)("proximité %s → seule la dégustation, même après double appui", async (id, offset, inRange) => {
     mockGetFgPerms.mockResolvedValue({ status: "granted" });
-    mockGetPos.mockResolvedValue({
-      coords: { latitude: 5.348, longitude: -3.998 },
-    });
-    mockListPlaces.mockResolvedValue([
-      makePlace("p-near", "Proche", 5.348 + 0.0005, -3.998),
-    ]);
+    mockGetPos.mockResolvedValue({ coords: { latitude: 5.348, longitude: -3.998 } });
+    mockListPlaces.mockResolvedValue([makePlace(id, "Le Chā", 5.348 + offset, -3.998)]);
 
     const instance = await render();
-    const cta = instance.root.findByProps({ testID: "spawter-tab-cta-p-near" });
+    const cta = instance.root.findByProps({ testID: `spawter-tab-cta-${id}` });
     await TestRenderer.act(async () => {
       (cta.props.onPress as () => void)();
-      await Promise.resolve();
-      await Promise.resolve();
+      (cta.props.onPress as () => void)();
     });
-
-    expect(mockRegisterSpawt).toHaveBeenCalledTimes(1);
-    const registeredRow = mockRegisterSpawt.mock.calls[0]?.[0] as {
-      is_verified: boolean;
-      place_id: string;
-      check_in_type: string;
-      geolocation_lat: number;
-      geolocation_lng: number;
-      geolocation_source: "gps" | "manual";
-    };
-    expect(registeredRow.is_verified).toBe(false);
-    expect(registeredRow.place_id).toBe("p-near");
-    expect(registeredRow.check_in_type).toBe("manual");
-    // Adversarial sweep 2026-05-21 — anti-corruption coords. Le row doit
-    // contenir les coords USER (5.348 / -3.998) et NON pas les coords du
-    // lieu (5.348+0.0005 / -3.998). la vérification GPS attend la réponse du serveur.
-    expect(registeredRow.geolocation_lat).toBe(5.348);
-    expect(registeredRow.geolocation_lng).toBe(-3.998);
-    expect(registeredRow.geolocation_source).toBe("manual");
-
-    expect(mockTrack).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "nearby_spawt_tapped",
-        properties: expect.objectContaining({
-          place_id: "p-near",
-          is_within_range: true,
-        }),
-      }),
-    );
-
-    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/review/[spawt_id]" }));
+    expect(mockRegisterSpawt).not.toHaveBeenCalled();
+    expect(mockUpsertSpawt).not.toHaveBeenCalled();
+    expect(mockTrack).toHaveBeenCalledWith({
+      name: "nearby_spawt_tapped",
+      properties: expect.objectContaining({ place_id: id, is_within_range: inRange }),
+    });
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/degustation", params: { placeId: id, placeName: "Le Chā" } });
   });
 
-  it("Tap CTA sur lieu >100m → registerSpawt(is_verified=false) + is_within_range=false", async () => {
-    mockGetFgPerms.mockResolvedValue({ status: "granted" });
-    mockGetPos.mockResolvedValue({
-      coords: { latitude: 5.348, longitude: -3.998 },
-    });
-    // ~1.4km depuis le spawter — dans le rayon mais hors zone spawt.
+  it("permission déjà refusée → sélection manuelle sans relance, coordonnées ni écriture", async () => {
+    mockGetFgPerms.mockResolvedValue({ status: "denied", canAskAgain: true });
     mockListPlaces.mockResolvedValue([
-      makePlace("p-mid", "À 1.4km", 5.348 + 0.013, -3.998),
+      makePlace("a", "Autre", 6.5, -4.5),
+      makePlace("b", "Le Chā", 6.5, -4.5),
+      { ...makePlace("c", "Le Chā privé"), is_published: false },
     ]);
-
     const instance = await render();
-    const cta = instance.root.findByProps({ testID: "spawter-tab-cta-p-mid" });
-    await TestRenderer.act(async () => {
-      (cta.props.onPress as () => void)();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
+    expect(mockReqFgPerms).not.toHaveBeenCalled();
+    expect(mockGetPos).not.toHaveBeenCalled();
+    expect(tryFindByTestID(instance, "spawter-tab-cta-a")).not.toBeNull();
+    expect(tryFindByTestID(instance, "spawter-tab-cta-c")).toBeNull();
+    const input = instance.root.findByProps({ placeholder: "crew.picker_search_placeholder", returnKeyType: "search" });
+    await TestRenderer.act(async () => { (input.props.onChangeText as (value: string) => void)("cha"); });
+    expect(tryFindByTestID(instance, "spawter-tab-cta-a")).toBeNull();
+    expect(tryFindByTestID(instance, "spawter-tab-cta-c")).toBeNull();
+    const cta = instance.root.findByProps({ testID: "spawter-tab-cta-b" });
+    await TestRenderer.act(async () => { (cta.props.onPress as () => void)(); });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/degustation", params: { placeId: "b", placeName: "Le Chā" } });
+    expect(mockRegisterSpawt).not.toHaveBeenCalled();
+    expect(mockUpsertSpawt).not.toHaveBeenCalled();
+  });
 
-    const registeredRow = mockRegisterSpawt.mock.calls[0]?.[0] as {
-      is_verified: boolean;
-      geolocation_lat: number;
-      geolocation_lng: number;
-      geolocation_source: "gps" | "manual";
-    };
-    expect(registeredRow.is_verified).toBe(false);
-    // Adversarial sweep 2026-05-21 — out-of-range = geolocation_source "manual"
-    // (passive_checkin, distance approximative). Coords USER tout de même
-    // persistées pour anti-fraude trigger frequence_meme_lieu.
-    expect(registeredRow.geolocation_lat).toBe(5.348);
-    expect(registeredRow.geolocation_lng).toBe(-3.998);
-    expect(registeredRow.geolocation_source).toBe("manual");
-    expect(mockTrack).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "nearby_spawt_tapped",
-        properties: expect.objectContaining({ is_within_range: false }),
-      }),
-    );
+  it("position indisponible malgré permission → saisie manuelle, sans renvoi aux réglages", async () => {
+    mockGetFgPerms.mockResolvedValue({ status: "granted" });
+    mockGetPos.mockRejectedValue(new Error("timeout"));
+    mockListPlaces.mockResolvedValue([makePlace("p", "Le Chā")]);
+    const instance = await render();
+    expect(tryFindByTestID(instance, "spawter-tab-no-fix")).not.toBeNull();
+    expect(tryFindByTestID(instance, "spawter-tab-open-settings")).toBeNull();
+    expect(tryFindByTestID(instance, "spawter-tab-cta-p")).not.toBeNull();
+  });
+
+  it("la recherche ne dépend pas du rayon de proximité", async () => {
+    mockGetFgPerms.mockResolvedValue({ status: "granted" });
+    mockGetPos.mockResolvedValue({ coords: { latitude: 5.348, longitude: -3.998 } });
+    mockListPlaces.mockResolvedValue([makePlace("p-near", "Ici"), makePlace("p-far", "Loin", 6.5, -4.5)]);
+    const instance = await render();
+    expect(tryFindByTestID(instance, "spawter-tab-cta-p-far")).toBeNull();
+    const input = instance.root.findByProps({ placeholder: "crew.picker_search_placeholder", returnKeyType: "search" });
+    await TestRenderer.act(async () => { (input.props.onChangeText as (value: string) => void)("loin"); });
+    expect(tryFindByTestID(instance, "spawter-tab-cta-p-far")).not.toBeNull();
+    expect(tryFindByTestID(instance, "spawter-tab-cta-p-near")).toBeNull();
   });
 
   it("expo-location qui throw → fallback gracieux sur perm_denied (pas de crash)", async () => {

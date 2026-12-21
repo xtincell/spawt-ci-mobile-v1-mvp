@@ -1,7 +1,8 @@
 export type StarRating = 1 | 2 | 3 | 4 | 5;
 
 export interface ReviewRatings {
-  note_cuisine: StarRating;
+  /** Moyenne non arrondie des goûts publics. */
+  note_cuisine: number;
   note_cadre: StarRating;
   note_service: StarRating;
 }
@@ -14,7 +15,8 @@ export function readReviewRatings(row: {
   note_cuisine?: unknown; note_cadre?: unknown; note_service?: unknown;
 }): ReviewRatings | null {
   const { note_cuisine, note_cadre, note_service } = row;
-  return isStarRating(note_cuisine) && isStarRating(note_cadre) && isStarRating(note_service)
+  return typeof note_cuisine === "number" && note_cuisine >= 1 && note_cuisine <= 5
+    && isStarRating(note_cadre) && isStarRating(note_service)
     ? { note_cuisine, note_cadre, note_service } : null;
 }
 

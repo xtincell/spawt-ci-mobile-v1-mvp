@@ -190,9 +190,12 @@ export function verifiedSpawtSignals(place: VerifiedSpawtPlace, firstVisit: bool
   out.push(firstVisit
     ? { axis: "taniere_nomade", direction: 1, weight: 0.04 }
     : { axis: "taniere_nomade", direction: -1, weight: 0.02 });
-  const popular = place.total_spawts > 50;
+  // Le catalogue historique remplace un compteur absent par 0. Un passage
+  // vérifié ne permet pas à lui seul de qualifier l'adresse de « secrète ».
+  const trafficKnown = Number.isSafeInteger(place.total_spawts) && place.total_spawts > 0;
+  const popular = trafficKnown && place.total_spawts > 50;
   if (popular) out.push({ axis: "foule_secret", direction: -1, weight: 0.02 });
-  else if (place.total_spawts < 10) out.push({ axis: "foule_secret", direction: 1, weight: 0.04 });
+  else if (trafficKnown && place.total_spawts < 10) out.push({ axis: "foule_secret", direction: 1, weight: 0.04 });
   if (place.posture.axe_informel_etabli <= -0.3) out.push({ axis: "maquis_table", direction: -1, weight: 0.04 });
   else if (place.posture.axe_informel_etabli >= 0.3 || place.posture.axe_decontracte_habille >= 0.3) {
     out.push({ axis: "maquis_table", direction: 1, weight: 0.04 });

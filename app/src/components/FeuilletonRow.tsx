@@ -1,13 +1,12 @@
 // Story 3.3c — FeuilletonRow : liste verticale numérotée du fil (sous le carrousel).
-// Compose ListeCard. Variant léger avec numéro à gauche.
+// Compose ListeCard. Le rang suit la photo de sa fiche.
 //
 // Build 57 — la liste est FINIE (consigne d'Alexandre du 29/11/2026) : l'écran principal
 // n'est pas un défilement sans fin. Elle montre au plus `limit` adresses, sans bouton
 // « voir plus » ni chargement en bas de page ; pour aller plus loin, la page renvoie
 // vers la recherche et vers la carte.
 
-import { Text, View } from "react-native";
-import { useTheme } from "../theme/ThemeProvider";
+import { View } from "react-native";
 import { ListeCard } from "./ListeCard";
 import type { PlaceWithScore } from "../lib/matching";
 import type { PlaceActivityMap } from "../lib/place-activity";
@@ -38,7 +37,6 @@ export function feedSlice<T>(places: readonly T[], offset = 0, limit = FEED_LIMI
 }
 
 export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, offset = 0, limit = FEED_LIMIT, buttonOnly = false }: Props) {
-  const theme = useTheme();
   const rows = feedSlice(places, offset, limit);
   if (rows.length === 0) return null;
   return (
@@ -46,46 +44,25 @@ export function FeuilletonRow({ places, onPlacePress, startIndex = 4, activity, 
       {rows.map((p, i) => {
         const num = (startIndex + i).toString().padStart(2, "0");
         return (
-          <View
-            key={p.place.id}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: theme.spacing.sm,
+          <ListeCard key={p.place.id} rank={num}
+            place={{
+              ...p.place,
+              adn: p.adn,
+              // `rating_display` est dénormalisé Sprint 2 (Story 4.x). En
+              // attendant on dérive depuis le rating pondéré ADN — info la
+              // plus proche déjà disponible côté client.
+              rating_display: p.adn.total_reviews > 0 ? p.adn.weighted_rating : 0,
+              // Préserve `total_spawts` du place source plutôt que de
+              // hardcoder 0. `PlaceWithScore.place` est typé `Place` (qui
+              // n'a pas total_spawts) mais le feed l'alimente toujours
+              // depuis un `PlaceWithAdn` upstream — narrow runtime safe.
+              total_spawts:
+                (p.place as { total_spawts?: number }).total_spawts ?? 0,
             }}
-          >
-            <Text
-              style={{
-                ...theme.typography.preset.h2,
-                color: theme.colors.brand.primary,
-                width: 36,
-                textAlign: "right",
-              }}
-            >
-              {num}
-            </Text>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <ListeCard
-                place={{
-                  ...p.place,
-                  adn: p.adn,
-                  // `rating_display` est dénormalisé Sprint 2 (Story 4.x). En
-                  // attendant on dérive depuis le rating pondéré ADN — info la
-                  // plus proche déjà disponible côté client.
-                  rating_display: p.adn.total_reviews > 0 ? p.adn.weighted_rating : 0,
-                  // Préserve `total_spawts` du place source plutôt que de
-                  // hardcoder 0. `PlaceWithScore.place` est typé `Place` (qui
-                  // n'a pas total_spawts) mais le feed l'alimente toujours
-                  // depuis un `PlaceWithAdn` upstream — narrow runtime safe.
-                  total_spawts:
-                    (p.place as { total_spawts?: number }).total_spawts ?? 0,
-                }}
-                buttonOnly={buttonOnly}
-                onPress={() => onPlacePress(p)}
-                activity={activity?.[p.place.id]}
-              />
-            </View>
-          </View>
+            buttonOnly={buttonOnly}
+            onPress={() => onPlacePress(p)}
+            activity={activity?.[p.place.id]}
+          />
         );
       })}
     </View>

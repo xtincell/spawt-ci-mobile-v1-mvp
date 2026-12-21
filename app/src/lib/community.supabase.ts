@@ -1,5 +1,7 @@
 import { supabase } from "./supabase";
 import { resolveReviewPhotoUrls } from "./storage-photos";
+import { publicProducts } from "./public-review-products";
+import { isMissingColumnError } from "./review-structured";
 import {
   communityPage,
   type CommunityQuery,
@@ -25,14 +27,14 @@ export async function listCommunityPageFromSupabase({
     throw new Error("Invalid community cursor");
   }
   const selectPlace = "places!inner(name, neighborhood, cover_photo_url)";
-  async function read(kind: "review" | "coup") {
+  async function read(kind: "review" | "coup", products = true): Promise<Record<string, unknown>[]> {
     if (filter !== "all" && filter !== kind) return [];
     let query =
       kind === "review"
         ? supabase
             .from("public_reviews")
             .select(
-              `id, created_at, spawter_id, note_etoiles, note_globale, note_cuisine, note_cadre, note_service, texte_avis, photos, tags, place_id, display_name, avatar_url, stade, ${selectPlace}`
+              `id, created_at, spawter_id, note_etoiles, note_globale, note_cuisine, note_cadre, note_service, texte_avis, photos, tags, place_id, display_name, avatar_url, stade, ${products ? "review_products, " : ""}${selectPlace}`
             )
             .eq("is_seed", false)
         : supabase
@@ -48,6 +50,7 @@ export async function listCommunityPageFromSupabase({
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(size + 1);
+    if (kind === "review" && products && isMissingColumnError(error)) return read(kind, false);
     if (error) throw error;
     return (data ?? []) as unknown as Record<string, unknown>[];
   }
@@ -99,9 +102,6 @@ export async function listCommunityPageFromSupabase({
               note_service: row.note_service as number | null,
               texte_avis:
                 typeof row.texte_avis === "string" ? row.texte_avis : null,
-              photos: Array.isArray(row.photos)
-                ? row.photos.filter((p): p is string => typeof p === "string")
-                : [],
               tags: Array.isArray(row.tags)
                 ? row.tags.filter((tag): tag is string => typeof tag === "string" && tag.trim().length > 0)
                 : [],
@@ -111,14 +111,28 @@ export async function listCommunityPageFromSupabase({
     }
   }
   const page = communityPage(items, size);
-  const urls = await resolveReviewPhotoUrls(
-    page.items.flatMap((item) => item.photos ?? [])
-  );
-  page.items = page.items.map((item) => ({
-    ...item,
-    photos: (item.photos ?? []).flatMap((path) =>
-      urls.has(path) ? [urls.get(path)!] : []
-    ),
-  }));
+  const byReview = new Map(reviews.map(row => [String(row.id), row]));
+  const paths = (item: MeuteActivityItem): unknown[] => {
+    const raw = item.kind === "review" ? byReview.get(item.id)?.photos : null;
+    return Array.isArray(raw) ? raw.slice(0, 3) : [];
+  };
+  const requested = page.items.flatMap(paths).filter((path): path is string => typeof path === "string" && !!path.trim());
+  // Un refus de signature empêche de montrer la photo, sans masquer l'avis.
+  const urls = await resolveReviewPhotoUrls(requested).catch(() => new Map<string, string>());
+  page.items = page.items.map(item => {
+    const photos: string[] = [];
+    const positions = new Map<number, number>();
+    paths(item).forEach((path, index) => {
+      if (typeof path !== "string") return;
+      const url = urls.get(path);
+      if (!url) return;
+      positions.set(index, photos.length);
+      photos.push(url);
+    });
+    const products = item.kind === "review" ? publicProducts(byReview.get(item.id)?.review_products, positions) : [];
+    const owners = products.filter(product => product.photo_indexes?.includes(0));
+    const dishId = owners.length === 1 ? owners[0]?.id : null;
+    return { ...item, photos, ...(products.length ? { review_products: products } : {}), ...(dishId ? { photo_dish_id: dishId } : {}) };
+  });
   return page;
 }

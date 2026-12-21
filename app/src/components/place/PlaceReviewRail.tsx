@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import { SpawterAvatar } from "../SpawterAvatar";
 import { Ico } from "../primitives/Ico";
+import { useMenuItems } from "../../lib/use-menu-items";
+import { PlaceReviewProductsCard } from "./PlaceReviewProductsCard";
 import { ReviewCard } from "../ReviewCard";
 import { PlaceRatingBadge } from "./PlaceRatingBadge";
 import { STADE_DESCRIPTORS } from "../../types/stade";
@@ -29,7 +31,8 @@ export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll,bare=false
   const cards=reviews.map(review=>({
     id:review.id, name:review.spawter_display_name, avatar:review.spawter_avatar_url,
     title:review.spawter_stage ? STADE_DESCRIPTORS[review.spawter_stage].label : undefined,
-    score:review.note_globale ?? review.note_etoiles, text:review.texte_avis,
+    score:review.note_globale ?? review.note_etoiles,
+    text:review.review_products?.length ? review.review_products.map(p => p.name + " · " + p.rating + "/5").join("   ") : review.texte_avis,
     photo:review.photos[0] ? {uri:review.photos[0]} : undefined,
     detail:()=>setOpened(review)
   }));
@@ -61,9 +64,18 @@ export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll,bare=false
       <View style={{flex:1,justifyContent:"flex-end",backgroundColor:colors.overlay.modal}}>
         <View accessibilityViewIsModal style={{backgroundColor:colors.surface.base,padding:spacing.lg,maxHeight:"85%",borderTopLeftRadius:radius.lg,borderTopRightRadius:radius.lg}}>
           <Pressable accessibilityRole="button" onPress={()=>setOpened(null)} style={{minHeight:44,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...preset.body,color:colors.brand.accent}}>{t("common.close")}</Text></Pressable>
-          <ScrollView><ReviewCard key={opened.id} review={opened} theme={theme} expandedInitially/></ScrollView>
+          <ScrollView>{opened.review_products?.length ?
+            <OpenedVisit key={opened.id} review={opened} placeId={placeId} onDish={dishId => {
+              setOpened(null);
+              router.push({ pathname: "/place/[id]", params: { id: placeId, tab: "menu", dish: dishId } });
+            }}/> : <ReviewCard key={opened.id} review={opened} theme={theme} expandedInitially/>}</ScrollView>
         </View>
       </View>
     </Modal> : null}
   </View>;
+}
+
+function OpenedVisit({ review, placeId, onDish }: { review: PlaceReview; placeId: string; onDish: (dishId: string) => void }) {
+  const menu = useMenuItems(placeId);
+  return <PlaceReviewProductsCard review={review} placeId={placeId} menu={menu.loading || menu.failed ? [] : menu.items} onDish={onDish} />;
 }

@@ -350,15 +350,13 @@ export default function RootLayout() {
             <Text
               style={{ color: palette.gold, fontSize: 18, marginBottom: 12, textAlign: "center" }}
             >
-              Configuration manquante
+              {t("common.setup_title")}
             </Text>
             <Text
               style={{ color: palette.blancCasse, fontSize: 14, lineHeight: 21, textAlign: "center" }}
             >
-              Ce binaire a été construit sans adresse de backend. Pose
-              EXPO_PUBLIC_SUPABASE_URL et EXPO_PUBLIC_SUPABASE_ANON_KEY dans le
-              profil EAS, ou EXPO_PUBLIC_DEMO_MODE=true pour une démonstration
-              hors ligne.
+              {t("common.setup_help")}
+              {__DEV__ ? "\nEXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY (EAS) / EXPO_PUBLIC_DEMO_MODE=true" : null}
             </Text>
           </View>
         </SafeAreaProvider>
@@ -392,6 +390,8 @@ export default function RootLayout() {
             <Stack.Screen name="search" options={{ presentation: "modal" }} />
             <Stack.Screen name="saved" options={{ presentation: "card" }} />
             <Stack.Screen name="fetes/index" options={{ presentation: "card" }} />
+            <Stack.Screen name="saveurs" options={{ presentation: "card" }} />
+            <Stack.Screen name="vacances" options={{ presentation: "card" }} />
             <Stack.Screen name="fetes/[id]" options={{ presentation: "card" }} />
             {/* Sprint 2 — modes plein écran (flags mode-rapide / mode-explore). */}
             <Stack.Screen name="rapide" options={{ presentation: "card" }} />

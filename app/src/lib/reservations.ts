@@ -61,9 +61,10 @@ function getAsyncStorage(): typeof import("@react-native-async-storage/async-sto
     mod) as typeof import("@react-native-async-storage/async-storage").default;
 }
 
-async function loadDemoRows(): Promise<ReservationRow[]> {
+const userKey = (owner?: string) => owner ? STORAGE_KEY + ":" + owner : STORAGE_KEY;
+async function loadDemoRows(owner?: string): Promise<ReservationRow[]> {
   try {
-    const raw = await getAsyncStorage().getItem(STORAGE_KEY);
+    const raw = await getAsyncStorage().getItem(userKey(owner));
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     return Array.isArray(parsed) ? (parsed as ReservationRow[]) : [];
@@ -83,9 +84,10 @@ function demoId(): string {
  */
 export async function createDemoReservationRequest(
   input: ReservationRequestInput,
+  owner?: string,
 ): Promise<ReservationRow | null> {
   try {
-    const rows = await loadDemoRows();
+    const rows = await loadDemoRows(owner);
     const row: ReservationRow = {
       ...input,
       party_size: clampPartySize(input.party_size),
@@ -93,7 +95,7 @@ export async function createDemoReservationRequest(
       status: "sent",
       created_at: new Date().toISOString(),
     };
-    await getAsyncStorage().setItem(STORAGE_KEY, JSON.stringify([row, ...rows]));
+    await getAsyncStorage().setItem(userKey(owner), JSON.stringify([row, ...rows]));
     return row;
   } catch (err) {
     if (__DEV__) console.warn("[reservations] create démo failed", err);
@@ -102,7 +104,7 @@ export async function createDemoReservationRequest(
 }
 
 /** Mode démo — demandes locales, plus récentes d'abord. */
-export async function listDemoReservations(): Promise<ReservationRow[]> {
-  const rows = await loadDemoRows();
+export async function listDemoReservations(owner?: string): Promise<ReservationRow[]> {
+  const rows = await loadDemoRows(owner);
   return rows.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
 }

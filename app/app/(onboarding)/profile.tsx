@@ -242,10 +242,10 @@ export default function ProfileScreen() {
   // Ce qui reste à remplir, dans l'ordre de l'écran.
   const manquants: string[] = [];
   if (!(nameLen >= 2 && nameLen <= 50 && alphaCount(trimmedName) >= 2)) {
-    manquants.push("onboarding.profile_missing_name");
+    manquants.push("auth.profile_missing_name");
   }
-  if (!communeChosen) manquants.push("onboarding.profile_missing_commune");
-  if (!dobValid) manquants.push("onboarding.profile_missing_dob");
+  if (!communeChosen) manquants.push("auth.profile_missing_commune");
+  if (!dobValid) manquants.push("auth.profile_missing_dob");
 
   const onContinue = () => {
     if (!valid) return;
@@ -499,7 +499,7 @@ export default function ProfileScreen() {
                 fontSize: theme.typography.size.sm,
               }}
             >
-              {t("onboarding.profile_missing_intro")}
+              {t("auth.profile_missing_intro")}
             </Text>
             {manquants.map((cle) => (
               <Text

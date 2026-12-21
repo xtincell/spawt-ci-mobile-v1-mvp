@@ -47,6 +47,8 @@ jest.mock("expo-image-picker", () => ({
 }));
 
 import SupportScreen from "../../app/support";
+import { Share } from "react-native";
+import { checkAppContent } from "../../src/lib/app-support";
 import { clearPendingCapture, prepareBugReport } from "../../src/lib/bug-report";
 
 type Node = { type: unknown; props: Record<string, unknown> };
@@ -81,6 +83,29 @@ beforeEach(() => {
 });
 
 describe("drapeau éteint : l'écran d'aide de la 63", () => {
+  it("partage les résultats visibles en bêta et laisse le format brut au développement", async () => {
+    const dev = __DEV__;
+    const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: Share.sharedAction });
+    try {
+      Reflect.set(globalThis, "__DEV__", false);
+      jest.mocked(checkAppContent).mockResolvedValueOnce({
+        version: "1.2.0", build: "102", platform: "android", checkedAt: "2026-11-02T10:12:00Z",
+        checks: [{ key: "places", ok: true, count: 3 }, { key: "menus", ok: false }],
+      });
+      const r = await render();
+      await press(r, "support-check");
+      await press(r, "support-share");
+      const message = spy.mock.calls[0]?.[0].message;
+      expect(message).toContain("support.checks.places · support.read_count");
+      expect(message).toContain("support.checks.menus · support.unavailable");
+      expect(message).not.toMatch(/"checkedAt"|"checks"|"ok"/);
+      await TestRenderer.act(async () => r.unmount());
+    } finally {
+      spy.mockRestore();
+      Reflect.set(globalThis, "__DEV__", dev);
+    }
+  });
+
   it("garde son titre, son ordre et son texte, sans capture", async () => {
     mockParams = { topic: "bug", screen: "/profile" };
     await prepareBugReport("/profile");

@@ -1,0 +1,275 @@
+[
+  {
+    "slug": "bao",
+    "name": "Bao",
+    "description": "Un petit pain cuit à la vapeur, tendre et léger. Ici, tu le trouveras garni de bœuf ou de poulet.",
+    "group": "salty",
+    "art": "bao",
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "dynamite-chicken-bao",
+        "label": "Dynamite Chicken Bao"
+      },
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "cheese-smash-bao",
+        "label": "Cheese Smash Bao"
+      },
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "classic-bao-burger",
+        "label": "Classic Bao Burger"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "239aab42-3620-50f5-97ab-a5b1d24f50b9",
+        "label": "Bao de boeuf confit"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "152de206-cdf4-5d84-93fa-e6b9fc7c399b",
+        "label": "Bao de boeuf confit"
+      }
+    ]
+  },
+  {
+    "slug": "burger",
+    "name": "Burger",
+    "description": "Un pain coupé en deux, une garniture et une sauce. Regarde la viande et les accompagnements pour comparer les prix.",
+    "group": "salty",
+    "art": "burger",
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "classic-bao-burger",
+        "label": "Classic Bao Burger",
+        "secondary": true
+      },
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "bulgogi-burger",
+        "label": "Bulgogi Burger"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "3b2b451c-7fad-554f-846d-f14d11c2941e",
+        "label": "Burger de poulet"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "1cc79c1f-b718-587c-aa8b-b564d8b77dbc",
+        "label": "Burger de veau"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "6a8fb17f-968d-55da-907e-58ff826b43b7",
+        "label": "Burger de poulet"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "c0888303-172a-5e60-ba88-476aa1ade30e",
+        "label": "Burger de veau"
+      }
+    ]
+  },
+  {
+    "slug": "pancake",
+    "name": "Pancake",
+    "description": "Une petite crêpe épaisse et moelleuse. Au petit déjeuner, elle se mange sucrée ou avec des œufs et du bacon.",
+    "group": "sweet",
+    "art": "pancake",
+    "links": [
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "551ba313-afd3-5a07-8de8-6448b554dcdf",
+        "label": "Pancake egg & bacon"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "9911d127-8d45-50d2-8deb-0e2a20dc5481",
+        "label": "Pancake chocolat banane"
+      }
+    ]
+  },
+  {
+    "slug": "garba",
+    "name": "Garba",
+    "description": "De l’attiéké, du thon frit et du piment. D’une adresse à l’autre, la portion et les garnitures changent.",
+    "group": "salty",
+    "art": "garba",
+    "links": [
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "2f44e7d2-498f-559c-956a-39fd28c707a1",
+        "label": "Garba façon IN'"
+      }
+    ]
+  },
+  {
+    "slug": "choukouya",
+    "name": "Choukouya",
+    "description": "De la viande assaisonnée, grillée puis découpée en morceaux. Ici, on te montre la version au poulet.",
+    "group": "salty",
+    "art": "choukouya",
+    "links": [
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "72e46ba9-0468-57f9-bd41-8f991e51d288",
+        "label": "Choukouya de poulet"
+      }
+    ]
+  },
+  {
+    "slug": "corn-dog",
+    "name": "Corn dog",
+    "description": "Une brochette enrobée de pâte et frite. Selon la recette, tu peux trouver du fromage, une saucisse ou les deux.",
+    "group": "salty",
+    "art": null,
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "basic-corn-dog",
+        "label": "Basic Corn Dog"
+      },
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "cheese-corn-dog",
+        "label": "Cheese Corn Dog"
+      },
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "okonomiyaki",
+        "label": "Okonomiyaki Corn Dog"
+      }
+    ]
+  },
+  {
+    "slug": "bubble-tea",
+    "name": "Bubble tea",
+    "description": "Un thé avec des perles à mâcher. Certaines versions sont au lait, d’autres aux fruits.",
+    "group": "drink",
+    "art": null,
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "bubble-milk-tea",
+        "label": "Bubble Milk Tea"
+      },
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "bubble-green-tea",
+        "label": "Bubble Green Tea"
+      },
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "peach-bubble-tea",
+        "label": "Peach Bubble Tea"
+      }
+    ]
+  },
+  {
+    "slug": "tteokbokki",
+    "name": "Tteokbokki",
+    "description": "Des bâtonnets de riz moelleux servis dans une sauce. Demande si elle est très pimentée avant de commander.",
+    "group": "salty",
+    "art": "tteokbokki",
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "tteokbokki",
+        "label": "Tteokbokki"
+      }
+    ]
+  },
+  {
+    "slug": "mochi",
+    "name": "Mochi glacé",
+    "description": "Une fine pâte de riz autour d’un cœur de glace.",
+    "group": "sweet",
+    "art": null,
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "mochi",
+        "label": "Mochi glacé"
+      }
+    ]
+  },
+  {
+    "slug": "katsu",
+    "name": "Katsu",
+    "description": "Une viande enrobée de chapelure puis frite. Elle peut aussi garnir un sandwich.",
+    "group": "salty",
+    "art": null,
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "chicken-katsu",
+        "label": "Chicken Katsu"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "47476edf-25d4-53be-9ef6-672880894939",
+        "label": "Katsusando club sandwich"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "e2965c02-1814-5890-b169-67b32f2633bc",
+        "label": "Katsusando club sandwich"
+      }
+    ]
+  },
+  {
+    "slug": "tiramisu",
+    "name": "Tiramisu",
+    "description": "Un dessert en couches avec une crème onctueuse et des biscuits imbibés. Le parfum varie selon la recette.",
+    "group": "sweet",
+    "art": null,
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "tiramisu",
+        "label": "Tiramisu"
+      },
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "ad021cf9-b434-5de9-98d2-c99bdde8b4e6",
+        "label": "Tiramisu insolite"
+      }
+    ]
+  },
+  {
+    "slug": "mojito",
+    "name": "Mojito",
+    "description": "Une boisson fraîche à la menthe et au citron vert. Vérifie sur place si la version proposée contient de l’alcool.",
+    "group": "drink",
+    "art": null,
+    "links": [
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "mango-mojito",
+        "label": "Mango Mojito"
+      },
+      {
+        "place": "ef8f3289-a9ca-56f0-899c-f95f93ee9c75",
+        "key": "virgin-mojito",
+        "label": "Virgin Mojito"
+      }
+    ]
+  },
+  {
+    "slug": "croissant",
+    "name": "Croissant",
+    "description": "Une viennoiserie feuilletée, dorée et croustillante à l’extérieur. À déguster nature ou avec une boisson chaude.",
+    "group": "sweet",
+    "art": "croissant",
+    "links": [
+      {
+        "place": "c5acfd12-01dd-5cd3-9beb-0531d89c3e99",
+        "key": "c5b32dae-24b3-5827-8042-eef89cc71d0e",
+        "label": "Croissant"
+      }
+    ]
+  }
+]

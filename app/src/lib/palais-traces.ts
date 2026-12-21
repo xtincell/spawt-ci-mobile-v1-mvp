@@ -10,7 +10,8 @@
 //       · tes avis (note, étiquettes et signaux du lieu, `applyReviewToPalais`) ;
 //       · tes swipes du mode Rapide (`rapide_swipe_like` / `rapide_swipe_pass`, mêmes relations
 //         que `applySwipeToPalais`).
-// Les duels n'existent pas encore en base : aucune trace de duel n'est montrée.
+// Les duels (0105) ne conservent pas l'ADN du gagnant à la date du choix.
+// Ils restent dans le classement privé, sans reconstituer un effet par axe.
 // Un lieu absent de l'inventaire ne donne pas de trace de spawt (ses faits manquent) : rien
 // n'est deviné.
 
@@ -138,12 +139,15 @@ export function parseUserSignals(rows: readonly RawUserSignal[]): { calibration:
   const swipes: SwipeSignal[] = [];
   for (const row of rows) {
     const meta = row.metadata && typeof row.metadata === "object" ? row.metadata as Record<string, unknown> : {};
+    // Un envoi différé peut regrouper plusieurs gestes à la même date serveur.
+    const at = typeof meta.captured_at === "string" && time(meta.captured_at) > 0 &&
+      time(meta.captured_at) <= time(row.created_at) ? meta.captured_at : row.created_at;
     if (row.event_name === "calibration_answered") {
       if (meta.skipped === true || typeof meta.axis !== "string" || typeof meta.direction !== "string") continue;
-      calibration.push({ axis: meta.axis, direction: meta.direction, at: row.created_at });
+      calibration.push({ axis: meta.axis, direction: meta.direction, at });
     } else if (row.event_name === "rapide_swipe_like" || row.event_name === "rapide_swipe_pass") {
       const placeId = row.place_id ?? (typeof meta.place_id === "string" ? meta.place_id : null);
-      if (placeId) swipes.push({ place_id: placeId, direction: row.event_name === "rapide_swipe_like" ? "like" : "pass", at: row.created_at });
+      if (placeId) swipes.push({ place_id: placeId, direction: row.event_name === "rapide_swipe_like" ? "like" : "pass", at });
     }
   }
   return { calibration, swipes };
@@ -159,6 +163,11 @@ export async function loadPalaisUserSignals(spawterId: string): Promise<{ calibr
     const { isSupabaseConfigured } = await import("./data-source");
     if (!isSupabaseConfigured || !spawterId) return empty;
     const { supabase } = await import("./supabase");
+    const isOwner = async () => {
+      const session = await supabase.auth.getSession();
+      return !session.error && session.data.session?.user.id === spawterId;
+    };
+    if (!await isOwner()) return empty;
     const { data, error } = await supabase
       .from("user_signals")
       .select("event_name, place_id, metadata, created_at")
@@ -166,7 +175,7 @@ export async function loadPalaisUserSignals(spawterId: string): Promise<{ calibr
       .in("event_name", ["calibration_answered", "rapide_swipe_like", "rapide_swipe_pass"])
       .order("created_at", { ascending: false })
       .limit(300);
-    if (error || !data) return empty;
+    if (error || !data || !await isOwner()) return empty;
     return parseUserSignals(data as RawUserSignal[]);
   } catch {
     return empty;

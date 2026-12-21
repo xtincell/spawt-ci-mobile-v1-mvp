@@ -47,6 +47,7 @@ function useGiveCoeur(reload: () => Promise<void>) {
 /** La zone du lieu (vers sa fiche) et, à côté, le geste « Coup de cœur ». */
 function CoeurDonner({ placeId, given, onToggle, busy, t }: { placeId: string; given: boolean; onToggle: () => void; busy: boolean; t: Translate }) {
   const router = useRouter();
+  const [confirm,setConfirm]=useState(false);
   const { colors, radius, spacing, typography: { preset } } = useTheme();
   const { fullById, spawts } = useProgressionBase();
   const place = fullById.get(placeId);
@@ -60,14 +61,20 @@ function CoeurDonner({ placeId, given, onToggle, busy, t }: { placeId: string; g
       <Vignette uri={place?.cover_photo_url} size={48} />
       <QR q={visited ? t("betaProgression.mois.spawted_on", { date: shortDate(visited, t) }) : month} a={name} />
     </Pressable>
+    <View style={{maxWidth:"48%"}}>
     <Pressable testID="coeur-donner-btn" accessibilityRole="button" disabled={busy} accessibilityState={{ selected: given, busy }}
-      accessibilityLabel={given ? t("betaProgression.mois.take_back_aria", { month }) : t("betaProgression.mois.give_aria", { month, name })} onPress={onToggle}
+      accessibilityLabel={given ? confirm?t("cdc.confirm_remove"):t("betaProgression.mois.take_back_aria", { month }) : t("betaProgression.mois.give_aria", { month, name })}
+      onPress={()=>{if(given&&!confirm){setConfirm(true);return;}setConfirm(false);onToggle();}}
       style={({ pressed }) => ({ minWidth: 88, minHeight: 64, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: spacing.sm,
         borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.subtle, backgroundColor: pressed ? colors.surface.subtle : colors.surface.raised,
         transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <Ico name="heart" size={24} filled={given} color={colors.state.danger} />
-      <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{given ? t("betaProgression.mois.given") : t("betaProgression.mois.give")}</Text>
+      <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{given ? confirm?t("cdc.confirm_remove"):t("betaProgression.mois.given") : t("betaProgression.mois.give")}</Text>
     </Pressable>
+    {given&&confirm?<Pressable testID="coeur-cancel" accessibilityRole="button" style={{minHeight:44,alignItems:"center",justifyContent:"center"}} onPress={()=>setConfirm(false)}>
+      <Text style={{...preset.small,color:colors.brand.deep}}>{t("common.cancel")}</Text>
+    </Pressable>:null}
+    </View>
   </View>;
 }
 
@@ -94,13 +101,15 @@ function CurrentCoeur({ coeurs, reload, t }: { coeurs: MonCoupDeCoeur[] | null; 
 
 export function PalaisMoisScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { colors, radius, spacing } = useTheme();
   const params = useLocalSearchParams<{ mois?: string }>();
   const { spawts, byId, fullById, createdAt } = useProgressionBase();
   const { coeurs, reload } = useMyCoeurs();
   const now = currentMonthKey();
   const fallback = (coeurs ?? []).filter((c) => !c.is_current_month).sort((a, b) => b.month_key.localeCompare(a.month_key))[0]?.month_key ?? now;
-  const key = params.mois && /^\d{4}-\d{2}$/.test(params.mois) ? params.mois : fallback;
+  const key = params.mois && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.mois) ? params.mois : fallback;
+  const ids = monthPlaces(spawts,key,createdAt);
   const summary = useMemo(() => monthSummary(spawts, key, byId, createdAt), [spawts, key, byId, createdAt]);
   const before = useMemo(() => monthSummary(spawts, previousMonthKey(key), byId, createdAt), [spawts, key, byId, createdAt]);
   const coeur = (coeurs ?? []).find((c) => c.month_key === key) ?? null;
@@ -121,6 +130,16 @@ export function PalaisMoisScreen() {
       <Tile icon="paw" label={t("betaProgression.mois.tile_passages")} value={String(summary.passages)} testID="palais-mois-passages" />
       <Tile icon="map" label={t("betaProgression.mois.tile_quartiers")} value={String(summary.quartiers)} testID="palais-mois-quartiers" />
     </TileRow>
+    {ids.length ? <View testID="month-addresses" style={{gap:spacing.xs}}>
+      <BlockTitle title={t("betaProgression.monthlyPlaces")} />
+      {ids.map(id=>{
+        const p=fullById.get(id);
+        return p ? <PlaceLine key={id} testID={"month-open-"+id} title={placeDisplayName(p)} uri={p.cover_photo_url}
+          lines={[p.location?.neighborhood].filter(Boolean)} onPress={()=>router.push({pathname:"/place/[id]",params:{id,ref:"direct"}} as never)}/>
+          : <Invite key={id} text={t("betaProgression.unknownPlace")} />;
+      })}
+    </View> : null}
+    <Tile icon="paw" testID="month-journal" label={t("mes_spawts.title")} onPress={()=>router.push("/spawts")} />
     {key !== now ? <View style={{ gap: spacing.sm }}>
       <BlockTitle title={t("betaProgression.mois.coeur_q", { month: monthName(now, t) })} />
       <CurrentCoeur coeurs={coeurs} reload={reload} t={t} />
@@ -160,6 +179,7 @@ export function PalaisEnviesScreen() {
     </View>
     <View style={{ gap: spacing.xs }}>
       <BlockTitle title={t("betaProgression.envies.envies_title")} meta={t("betaProgression.envies.envies_places", { count: saved.length })} />
+      <Tile icon="bookmark" testID="envies-lists" label={t("betaProgression.lists")} onPress={()=>router.push("/saved")} />
       {saved.length ? saved.map((p) => <PlaceLine key={p.id} testID="palais-envies-lieu" uri={p.cover_photo_url} title={placeDisplayName(p)} onPress={() => open(p.id)}
         lines={[[p.cuisine?.find((c) => c !== "autre") ? t(`cuisine.${p.cuisine.find((c) => c !== "autre")}`) : null, p.location?.neighborhood].filter(Boolean).join(" · ")]} />)
         : <Invite testID="palais-envies-vide" icon="bookmark" text={t("betaProgression.envies.envies_empty")} />}

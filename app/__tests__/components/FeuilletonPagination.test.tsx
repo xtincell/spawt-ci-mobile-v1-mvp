@@ -32,9 +32,7 @@ it("shows ten addresses in ranking order, after the day's suggestions, and never
   expect(tree.root.findAll(n => n.props.accessibilityRole === "button" && typeof n.props.onPress === "function")).toHaveLength(0);
   expect(JSON.stringify(tree.toJSON())).not.toContain("home.more_addresses");
   // La numérotation va de 01 à 10.
-  const numbers = JSON.stringify(tree.toJSON()).match(/"(\d{2})"/g);
-  expect(numbers?.[0]).toBe('"01"');
-  expect(numbers?.[numbers.length - 1]).toBe('"10"');
+  expect(cards().map(card=>card.props.rank)).toEqual(["01","02","03","04","05","06","07","08","09","10"]);
   // Le lieu choisi reste celui du classement.
   act(() => cards()[9]!.props.onPress());
   expect(open).toHaveBeenCalledWith(places[12]);

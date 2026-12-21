@@ -57,6 +57,14 @@ import { PlaceNeighbors } from "../../../src/components/place/PlaceNeighbors";
 import { PlaceTabs } from "../../../src/components/place/PlaceTabs";
 import { PlaceMediaTab } from "../../../src/components/place/PlaceMediaTab";
 import { PlaceMenuTab } from "../../../src/components/place/PlaceMenuTab";
+import { FeaturedDish } from "../../../src/components/place/FeaturedDish";
+import { PlaceFacts, PlaceSignature } from "../../../src/components/place/EditorialPlace";
+import { MacaronHeart } from "../../../src/components/place/PlaceMacaron";
+import { DishCard, DishSheet } from "../../../src/components/place/PlaceMenuDish";
+import { menuDishPhoto } from "../../../src/components/place/place-menu-photos";
+import { TraceAdn } from "../../../src/components/TraceAdn";
+import { dishVisual } from "../../../src/lib/dish-visual";
+import { DishVisualImage } from "../../../src/components/DishVisual";
 import { TabBar } from "../../../src/components/primitives/TabBar";
 import { PlaceSavedSheet } from "../../../src/components/place/PlaceSavedSheet";
 import { navOrigin, tabRoute } from "../../../src/lib/nav-origin";
@@ -115,11 +123,18 @@ export default function PlaceDetailScreen() {
 
 function LivePlaceDetailScreen() {
   const contentRevision = useContentRevision();
-  const params = useLocalSearchParams<{ id: string; ref?: string; tab?: string }>();
+  const params = useLocalSearchParams<{ id: string; ref?: string; tab?: string; dishId?: string; dish?: string }>();
   useOutings();
   const id = params.id;
   const practical = usePlacePractical(id);
   const menuData = useMenuItems(id);
+  const dishes = useMemo(() => placeDishes(id, menuData.items), [id, menuData.items]);
+  // L'accueil ne transmet qu'un identifiant public. Une recette locale ou issue
+  // d'un autre lieu ne peut pas remplacer un produit retiré de la carte.
+  const linkedKey = params.dishId ?? params.dish;
+  const linkedDish = linkedKey ? dishes.find(d => d.key === linkedKey && (!params.dishId || d.published?.is_published)) : undefined;
+  const linkedVisual = linkedDish && dishVisual(id,linkedDish);
+  const [openDishId, setOpenDishId] = useState<string | null>(null);
   // Le bas de la fiche ne porte qu'une barre, celle de « Spawt le ! » : Moka parle au-dessus.
   const insets = useSafeAreaInsets();
   useMokaDock(PLACE_DOCK_HEIGHT + insets.bottom);
@@ -144,7 +159,11 @@ function LivePlaceDetailScreen() {
   const [attempt, setAttempt] = useState(0);
   const [coverFailed, setCoverFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<PlaceTabKey>(() => tabFromRoute(params.tab));
-  useEffect(() => { setActiveTab(tabFromRoute(params.tab)); }, [params.tab, params.id]);
+  useEffect(() => {
+    setActiveTab(tabFromRoute(params.tab));
+    setOpenDishId(null);
+  }, [params.tab, params.id, params.dishId]);
+  useEffect(() => { setCoverFailed(false); setOpenDishId(null); }, [id,linkedKey,linkedDish?.photoUrl]);
 
   const spawter = useSpawterStore((s) => s.spawter);
   const palais = useSpawterStore((s) => s.palais ?? EMPTY_PALAIS);
@@ -196,6 +215,7 @@ function LivePlaceDetailScreen() {
   // Réservation 1-tap — hooks AVANT les early returns (même leçon R22).
   const resaEnabled = useFlag("reservation-1tap");
   const ficheFraiche = useFlag(BETA_FICHE_FLAG);
+  const editorial = useFlag("beta-accueil");
   const [resaVisible, setResaVisible] = useState(false);
   const [savedSheet, setSavedSheet] = useState(false);
   const reviewData = usePlaceReviewData(id ?? "");
@@ -330,7 +350,8 @@ function LivePlaceDetailScreen() {
   const coverUrl = place.cover_photo_url || place.gallery_urls.find(url => /^https?:\/\//i.test(url));
   // En tête, la même photo que la carte d'accueil (le plat), pour passer de l'une à l'autre sans changer d'image
   // (02/12/2026). La devanture de Le Chā ne sert plus que si la base n'a aucune photo.
-  const headerImage = coverUrl ? {uri:coverUrl} : place.id === leCha.placeId ? require("../../../assets/editorial/le-cha-devanture.jpg") : undefined;
+  const headerImage = linkedDish ? menuDishPhoto(place.id, linkedDish)
+    : coverUrl ? {uri:coverUrl} : place.id === leCha.placeId ? require("../../../assets/editorial/le-cha-devanture.jpg") : undefined;
   const hasCover = Boolean(headerImage) && !coverFailed;
   // Story 4.12 — carte statique sous l'adresse. `null` si pas de clé API ou
   // coords nulles → on retombe sur l'adresse texte seule (AC #1 fallback).
@@ -348,12 +369,13 @@ function LivePlaceDetailScreen() {
   const editorialTicket = place.price.avg_ticket_xof;
   const measured = typeof editorialTicket === "number" && Number.isFinite(editorialTicket) && editorialTicket >= 1;
   const estimate = measured ? null : place.price.menu_estimate_xof
-    ?? estimateMenuMeal(placeDishes(place.id, menuData.items.filter(item => item.place_id === place.id)));
+    ?? estimateMenuMeal(dishes);
   const budget = {...place.price, ...(estimate != null && {menu_estimate_xof:estimate})};
   const budgetTier = getPlaceBudgetTier(budget);
   const area = [place.location.neighborhood, city].filter(Boolean).join(" · ");
   const displayName = placeDisplayName(place);
   const overview = activeTab === "overview";
+  const showTicket = !editorial || dishes.length > 0 || !!place.menu_urls?.length || menuData.failed || menuData.loading;
 
   const onCallPress = () => {
     if (!place.phone) return;
@@ -384,8 +406,8 @@ function LivePlaceDetailScreen() {
   const resaAvailable =
     resaEnabled && (place.whatsapp ?? "").replace(/\D/g, "").length > 0;
 
-  const onReservationConfirm = (partySize: number, slotAt: string | null) => {
-    setResaVisible(false);
+  const onReservationConfirm = async (partySize: number, slotAt: string | null) => {
+    if (!resaAvailable) return;
     const slotText = slotAt
       ? new Date(slotAt).toLocaleString("fr-FR", {
           weekday: "long",
@@ -403,8 +425,14 @@ function LivePlaceDetailScreen() {
     const url = buildWaMeUrl(place.whatsapp ?? "", message);
     if (!url) return; // garde wa.me sans destinataire (même règle qu'InfoLine)
 
-    // Trace best-effort (0042) AVANT l'ouverture — mais jamais bloquante :
-    // fire-and-forget, WhatsApp s'ouvre quoi qu'il arrive.
+    // La trace signifie « préparée ». Seul le lieu peut confirmer la table.
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert(t("place.link_failed"));
+      return;
+    }
+    setResaVisible(false);
     if (spawter) {
       void createReservationRequest(spawter.id, {
         place_id: place.id,
@@ -423,7 +451,6 @@ function LivePlaceDetailScreen() {
         channel: "whatsapp",
       },
     });
-    void Linking.openURL(url);
   };
 
   const onSharePress = async () => {
@@ -431,7 +458,8 @@ function LivePlaceDetailScreen() {
       name: "share_initiated",
       properties: { place_id: place.id, surface: "place_detail" },
     });
-    const url = buildPlaceShareUrl(place.id);
+    const sharedDish = overview ? linkedDish?.published : undefined;
+    const url = buildPlaceShareUrl(place.id, sharedDish?.id);
     const rating = bandeFiche.bande ? bandeFiche.bande.rating ?? 0 : place.adn.weighted_rating;
     // Bêta : le % pour toi est privé, il ne part pas dans un partage ; la note est celle des avis réels.
     const message = bandeFiche.bande ? t(rating > 0 ? "betaGout.share.message" : "betaGout.share.message_sans_note", {
@@ -452,7 +480,7 @@ function LivePlaceDetailScreen() {
     });
     try {
       const result = await Share.share(
-        { message, title: place.name, url },
+        { message:sharedDish ? sharedDish.name+" · "+place.name+"\n"+url : message, title: sharedDish?.name ?? place.name, url },
         { dialogTitle: t("share.dialog_title") },
       );
       // Android ne distingue pas sharedAction de dismissedAction de manière
@@ -523,8 +551,11 @@ function LivePlaceDetailScreen() {
       <ScrollView ref={scroll} stickyHeaderIndices={[1]} contentContainerStyle={{paddingBottom:theme.spacing.lg}}>
         <View>
           <View testID={overview && hasCover ? "place-header-photo" : "place-header-no-gallery"} style={{minHeight:overview ? 210 : 66}}>
-            {overview && hasCover ? <Image accessible={false} source={headerImage} onError={() => setCoverFailed(true)}
+            {overview && hasCover && linkedVisual ? <DishVisualImage image={linkedVisual} onFailure={()=>setCoverFailed(true)} style={{width:"100%",height:210}}/> : overview && hasCover ? <Image accessible={false} source={headerImage} onError={() => setCoverFailed(true)}
               style={{width:"100%",height:210}} resizeMode="cover"/> : null}
+            {overview && hasCover && linkedDish ? <Pressable testID="place-linked-photo" accessibilityRole="button"
+              accessibilityLabel={linkedDish.name} onPress={() => setOpenDishId(linkedDish.key)}
+              style={{position:"absolute",left:0,right:0,top:0,bottom:0}}/> : null}
             {/* Lieu sans photo : une bannière de marque, pour que l'en-tête garde la même hauteur que les autres fiches. */}
             {overview && !hasCover ? <View testID="place-header-fallback" style={{width:"100%",height:210}}><EditorialArtwork alternate={false}/></View> : null}
             {/* Le retour à gauche ; le favori et le partage à droite, sur la photo (03/12/2026). */}
@@ -536,10 +567,29 @@ function LivePlaceDetailScreen() {
               <ActionIcon icon="share" label={t("share.button_label")} onPress={() => void onSharePress()}/>
             </View>
           </View>
-          {overview ? <View style={{paddingHorizontal:theme.spacing.base,paddingBottom:theme.spacing.sm,gap:theme.spacing.base}}>
+          {overview ? <View style={editorial ? {} : {paddingHorizontal:theme.spacing.base,paddingBottom:theme.spacing.sm,gap:theme.spacing.base}}>
             {/* Tête de la maquette : macaron à cheval sur la photo avec le coup de cœur, nom, type, présentation. */}
-            <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}/>
+            {!editorial && <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}/>}
+            {linkedDish ? <View testID="place-linked-dish">
+              {editorial ? <FeaturedDish dish={linkedDish} reviews={bandeFiche.data.reviews} open={()=>setOpenDishId(linkedDish.key)}
+                onReviews={()=>onTabChange("avis")}/> : <DishCard dish={linkedDish} open={() => setOpenDishId(linkedDish.key)} />}
+              {openDishId === linkedDish.key && <DishSheet dish={linkedDish} address={displayName} photo={headerImage} close={() => setOpenDishId(null)}/>}
+            </View> : linkedKey && !menuData.loading && !menuData.failed ? (
+              <Pressable testID="place-linked-dish-retired" accessibilityRole="button" onPress={() => onTabChange("menu")}
+                style={{minHeight:44,justifyContent:"center",gap:theme.spacing.xs,paddingHorizontal:editorial?16:0}}>
+                <Text style={{...theme.typography.preset.body,color:theme.colors.text.primary}}>{t("outings.retired")}</Text>
+                <Text style={{...theme.typography.preset.h3,color:theme.colors.brand.deep}}>{t("menu_detail.full")}</Text>
+              </Pressable>
+            ) : null}
             {/* « L'essentiel » : le budget en billets à gauche ; quartier, horaires et trajet à droite. */}
+            {editorial ? (!showTicket && <View style={{paddingHorizontal:16,paddingTop:15,gap:12}}>
+              <View style={{paddingRight:42}}><PlaceSignature place={place}/></View>
+              <View style={{position:"absolute",right:15,top:12}}><MacaronHeart placeId={place.id} name={displayName}/></View>
+              <PlaceFacts place={{...place,price:budget}} score={bandeFiche.score} count={bandeFiche.bande?.count??place.adn.total_reviews}
+                distanceKm={position.source==="gps"?distanceKm:null} onReviews={()=>onTabChange("avis")}
+                onDetails={()=>onTabChange("infos")} onTrip={hasPin||hasAddress?onOpenMap:undefined}
+                onContribute={()=>void handleSpawt()}/>
+            </View>) : <>
             <PlaceEssentials place={place} tier={budgetTier} estimated={estimate != null}
               distanceKm={position.source === "gps" && Number.isFinite(distanceKm) ? distanceKm : null}
               onOpenMap={hasPin || hasAddress ? onOpenMap : undefined}
@@ -549,6 +599,7 @@ function LivePlaceDetailScreen() {
             {betaGout ? <PlacePourToi place={place} position={position}/> : null}
             <PlaceChips place={place}/>
             {!betaGout && matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
+            </>}
           </View> : null}
         </View>
         <View style={{backgroundColor:theme.colors.surface.base,paddingVertical:theme.spacing.sm,paddingHorizontal:theme.spacing.sm}}>
@@ -559,7 +610,7 @@ function LivePlaceDetailScreen() {
         <View style={{paddingHorizontal:theme.spacing.base,gap:theme.spacing.base}}>
           {/* L'Aperçu en cartes, comme la maquette « Fiche v2 » (03/12/2026) : « L'essentiel », l'avis de la
               Bande, le menu, le lieu, les horaires, les distinctions. */}
-          {overview ? <>
+          {overview && !editorial ? <>
             <PlaceSectionHeader icon="spark" title={t("place.essentials_heading")} eyebrow={displayName} meta={t("place.essentials_meta")}/>
             <PlaceBandeCard placeId={place.id} score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
           </> : null}
@@ -568,9 +619,19 @@ function LivePlaceDetailScreen() {
             <PlaceReviews key={place.id} placeId={place.id} limit={5} hideTitle
               onSeeAll={() => router.push(`/place/${place.id}/reviews` as never)}/>
           </View> : null}
-          {overview || activeTab === "menu" ? <PlaceMenuTab urls={place.menu_urls} placeId={place.id} menuData={menuData} placeName={displayName} locationLabel={area}
+          {(overview && showTicket) || activeTab === "menu" ? <PlaceMenuTab urls={place.menu_urls} placeId={place.id} menuData={menuData} placeName={displayName} locationLabel={area} featuredDishId={linkedDish?.key}
+            facts={{ place: { ...place, price: budget }, score: bandeFiche.score, count: bandeFiche.bande?.count ?? place.adn.total_reviews,
+              distanceKm: position.source === "gps" && Number.isFinite(distanceKm) ? distanceKm : null,
+              onReviews: () => onTabChange("avis"), onDetails: () => onTabChange("infos"), onTrip: hasPin || hasAddress ? onOpenMap : undefined,
+              onContribute:()=>void handleSpawt() }}
             {...(overview ? {onOpenMenu:()=>onTabChange("menu")} : {onBackToPlace:()=>onTabChange("overview")})}/> : null}
           {overview ? <>
+            {editorial ? <>
+              <PlaceIdentity detailsOnly place={place} practical={practical.facts}/>
+              <PlaceChips place={place}/>
+              {betaGout ? <PlacePourToi place={place} position={position}/> : matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
+              <PlaceBandeCard placeId={place.id} score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
+            </> : null}
             {ficheFraiche ? <FreshLieu place={place} name={displayName} onHours={()=>onTabChange("infos")}
               onCall={place.phone ? onCallPress : undefined} onWhatsApp={place.whatsapp ? onWhatsAppPress : undefined}/> : <>
               <PlaceLieuCard address={descriptive_address} area={area} mapUrl={staticMapUrl} lat={hasPin ? lat : null} lng={hasPin ? lng : null}
@@ -605,6 +666,7 @@ function LivePlaceDetailScreen() {
               <Text accessibilityRole="header" style={{...theme.typography.preset.h2,color:theme.colors.text.primary}}>{t("place.adn_section_title")}</Text>
               {betaGout ? <AdnPostures adn={place.adn}/> : adnHasEnoughReviews ? <AdnTags adn={place.adn}/> : <Text style={{...theme.typography.preset.body,color:theme.colors.text.secondary}}>{t("place.adn_in_construction")}</Text>}
             </View>
+            {!betaGout && <TraceAdn kind="place" id={place.id}/>}
             <PlaceNeighbors key={`nearby-${place.id}`} place={place}/>
             <View style={{gap:theme.spacing.sm}}>
               <PlaceButton testID="place-contribute" label={t("contribution.title")} onPress={()=>router.push({pathname:"/contribute/[id]",params:{id:place.id,name:place.name}} as never)}/>
@@ -629,6 +691,8 @@ function LivePlaceDetailScreen() {
       <ReservationSheet
         visible={resaVisible}
         placeName={place.name}
+        coverUrl={coverUrl}
+        neighborhood={place.location.neighborhood}
         onConfirm={onReservationConfirm}
         onClose={() => setResaVisible(false)}
       />

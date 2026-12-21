@@ -7,7 +7,7 @@
 // se cachent, le reste de l'avis s'affiche.
 
 import { useEffect, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -21,7 +21,8 @@ import { BandeNote, BandePicto, BandeTop, PlaceThumb, PressVeil, useDateWords } 
 import { stadeLabel } from "../../../src/components/bande/BandeFilCard";
 import { useUseful } from "../../../src/components/bande/useBandeGestures";
 import { getBandeReview, getReviewPassages, type BandeReview } from "../../../src/lib/bande-social-data";
-import { formatBandeDate, formatNote, tripleNote } from "../../../src/lib/bande-social";
+import { formatBandeDate, formatNote } from "../../../src/lib/bande-social";
+import { PublicVisitProducts, VisitProducts, VisitScores } from "../../../src/components/review/VisitProducts";
 import { useSpawterStore } from "../../../src/store/spawter-store";
 
 export default function BandeAvisScreen() {
@@ -46,6 +47,8 @@ function BandeAvis() {
     let alive = true;
     setReview(undefined);
     setFailed(false);
+    setVerified(null);
+    setReporting(false);
     getBandeReview(id)
       .then((read) => { if (alive) setReview(read); })
       .catch(() => { if (alive) { setFailed(true); setReview(null); } });
@@ -67,17 +70,10 @@ function BandeAvis() {
 
   const own = Boolean(me && review.spawter_id === me);
   const note = formatNote(review.note);
-  const triple = tripleNote(review);
   const stade = stadeLabel(t, review.stade);
   const cuisine = review.place.cuisine.filter((c) => c !== "autre").map((c) => t(`cuisine.${c}`, { defaultValue: c.replace(/_/g, " ") }));
   const placeLine = [...cuisine, review.place.neighborhood].filter(Boolean).join(" · ");
-  const pill = (label: string, value: number) => (
-    <View key={label} style={{ minWidth: 64, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border.hairline, backgroundColor: colors.surface.paper }}>
-      <Text style={{ ...preset.small, color: colors.text.secondary }}>{label}</Text>
-      <Text style={{ fontFamily: "Gotham-Bold", fontSize: 16, lineHeight: 20, color: colors.text.primary }}>{t("betaSocial.avis.out_of_5", { n: value })}</Text>
-    </View>
-  );
-
+  const products = review.review_products ?? [];
   return (
     <BandePage testID="bande-avis">
       <BandeTop title={t("betaSocial.avis.title", { name: review.display_name })} />
@@ -128,24 +124,11 @@ function BandeAvis() {
           )}
         </View>
 
-        {triple ? (
-          <View style={{ flexDirection: "row", gap: spacing.sm }}>
-            {pill(t("betaSocial.cuisine"), triple[0])}
-            {pill(t("betaSocial.cadre"), triple[1])}
-            {pill(t("betaSocial.service"), triple[2])}
-          </View>
-        ) : null}
-
+        {products.length ? <PublicVisitProducts scope="bande" products={products} photos={review.photos} placeId={review.place_id}
+          onDish={dishId => router.push({ pathname: "/place/[id]", params: { id: review.place_id, dishId } })} />
+          : review.photos.length ? <VisitProducts scope="bande" products={[]} menu={[]} photos={review.photos} placeId={review.place_id} /> : null}
         {review.texte ? <Text style={{ ...preset.body, color: colors.text.primary }}>{t("betaSocial.quote", { text: review.texte.trim() })}</Text> : null}
-
-        {review.photos.length ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            {review.photos.slice(0, 3).map((uri) => (
-              <Image key={uri} accessibilityLabel={t("betaSocial.avis.photo_aria", { name: review.display_name, place: review.place.name })}
-                source={{ uri }} resizeMode="cover" style={{ width: 96, height: 96, borderRadius: radius.md, backgroundColor: colors.surface.subtle }} />
-            ))}
-          </View>
-        ) : null}
+        <VisitScores visit={review} includeKitchen />
 
         {review.tags.length ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>

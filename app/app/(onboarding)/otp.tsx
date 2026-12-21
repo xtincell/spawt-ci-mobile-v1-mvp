@@ -73,11 +73,7 @@ export default function OtpScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [accountPending, setAccountPending] = useState(false);
   const authenticatedRef = useRef<{ owner: string | null } | null>(null);
-  // Détail technique affiché sous l'erreur, en clair, y compris dans un binaire
-  // distribué. Sans lui, trois échecs très différents — pas de jetons, session
-  // refusée, exception — s'affichaient tous « Pas de réseau », et la vraie
-  // raison n'était journalisée que sous __DEV__, donc jamais là où on en a
-  // besoin. Une personne bloquée peut désormais lire ce code et le transmettre.
+  // Le détail et la sonde de diagnostic restent réservés au développement.
   const [detail, setDetail] = useState<string | null>(null);
   // Le verrou doit être SYNCHRONE. `submitting` est un état : il n'est visible
   // qu'au rendu suivant, donc deux appels partis dans le même tour le lisent
@@ -208,7 +204,7 @@ export default function OtpScreen() {
         : reason === "ACCOUNT_NO_SESSION" || reason === "ACCOUNT_SESSION_CHANGED"
           ? "auth.error_account_session" : "auth.error_account_recovery";
       setError(t(message));
-      setDetail(`OTP-4 · ${reason}`);
+      if (__DEV__) setDetail(`OTP-4 · ${reason}`);
     }
   }, [anciens, router, t]);
 
@@ -364,7 +360,7 @@ export default function OtpScreen() {
       };
       if (!body.access_token || !body.refresh_token) {
         setError(t("auth.error_no_tokens"));
-        setDetail("OTP-1 · missing_tokens");
+        if (__DEV__) setDetail("OTP-1 · missing_tokens");
         return;
       }
       // Deux chemins indépendants pour ouvrir la session, parce qu'un seul ne
@@ -395,25 +391,10 @@ export default function OtpScreen() {
         if (!repliErr) sessionErr = null;
       }
       if (sessionErr) {
-        // La raison ne doit PAS rester derrière __DEV__ : c'est précisément
-        // dans un APK distribué qu'on en a besoin.
-        //
-        // `sessionErr.message` seul ne suffit pas : « Unauthorized » est le
-        // texte de statut HTTP, il ne dit ni QUELLE couche refuse ni pourquoi.
-        // On refait donc l'appel que setSession vient de faire — GET /user avec
-        // le jeton — et on rapporte le statut et le début du corps. C'est la
-        // différence entre « le serveur a dit non » et « quelque chose sur le
-        // trajet a dit non », et les deux n'ont pas le même correctif.
-        //
-        // Ce que dit l'empreinte, et pourquoi elle est décisive ici.
-        //
-        // `/functions/v1/*` ne vérifie AUCUNE clé au niveau de la passerelle :
-        // envoyer et vérifier le code marche donc même avec une clé fausse.
-        // `/auth/v1/*`, lui, est derrière `key-auth`. Mesuré sur le serveur
-        // réel, une seule et unique forme de requête produit
-        // `401 {"message":"Unauthorized"}` : une clé `apikey` que la passerelle
-        // ne connaît pas. Le statut ne suffit donc pas — il faut savoir QUELLE
-        // clé le binaire installé porte, et d'où elle vient.
+        if (!mountedRef.current) return;
+        setError(t("auth.error_session_open"));
+        if (!__DEV__) return;
+        // En développement, distinguer un refus de la passerelle d'une panne de transport.
         let sonde = "";
         try {
           const r = await fetch(`${url}/auth/v1/user`, {
@@ -422,7 +403,7 @@ export default function OtpScreen() {
               authorization: `Bearer ${body.access_token}`,
             },
           });
-          sonde = ` | ${empreinteBackend()} | GET /user → ${r.status} ${(await r.text()).slice(0, 50)}`;
+          sonde = ` | ${empreinteBackend()} | GET /user → ${r.status}`;
         } catch (e) {
           sonde =
             ` | ${empreinteBackend()} | GET /user injoignable : ` +
@@ -430,15 +411,16 @@ export default function OtpScreen() {
         }
         // L'écart d'horloge du téléphone décide du chemin que prend setSession
         // (validation directe, ou rafraîchissement s'il croit le jeton périmé).
-        const charge = JSON.parse(
-          globalThis.atob(body.access_token.split(".")[1] ?? ""),
-        ) as { iat?: number; exp?: number };
-        const ecartS = Math.round(Date.now() / 1000) - (charge.iat ?? 0);
-        setError(t("auth.error_session_open"));
+        if (!mountedRef.current) return;
+        let horloge = "";
+        try {
+          const charge = JSON.parse(globalThis.atob(body.access_token.split(".")[1] ?? "")) as { iat?: number };
+          if (charge.iat) horloge = ` | horloge ${Math.round(Date.now() / 1000) - charge.iat}s`;
+        } catch { /* Le diagnostic facultatif ne doit pas masquer l'erreur de connexion. */ }
         setDetail(
           `OTP-2 · ${String(sessionErr.message ?? sessionErr).slice(0, 60)}` +
             ` | statut ${String((sessionErr as { status?: number }).status ?? "?")}` +
-            ` | horloge ${ecartS >= 0 ? "+" : ""}${ecartS}s${sonde}`,
+            horloge + sonde,
         );
         return;
       }
@@ -464,7 +446,7 @@ export default function OtpScreen() {
       if ((err as { name?: string })?.name === "AbortError") return;
       if (!mountedRef.current) return;
       setError(t("auth.error_network"));
-      setDetail(`OTP-3 · ${String((err as { message?: string })?.message ?? err).slice(0, 120)}`);
+      if (__DEV__) setDetail(`OTP-3 · ${String((err as { message?: string })?.message ?? err).slice(0, 120)}`);
     } finally {
       // Ne pas reset l'abortRef si un autre call l'a déjà remplacé.
       if (submitAbortRef.current === abort) submitAbortRef.current = null;
@@ -633,7 +615,7 @@ export default function OtpScreen() {
           </Text>
         ) : null}
 
-        {detail ? (
+        {__DEV__ && detail ? (
           <Text
             selectable
             testID="otp-detail"

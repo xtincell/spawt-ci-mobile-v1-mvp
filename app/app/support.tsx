@@ -89,17 +89,29 @@ export default function SupportScreen() {
   const body = { ...theme.typography.preset.body, color: theme.colors.text.primary };
   const button = (label: string, onPress: () => void, id: string, disabled = false) => <Pressable testID={id} accessibilityRole="button" disabled={disabled} onPress={onPress} style={{ minHeight: 44, justifyContent: "center", opacity: disabled ? 0.5 : 1 }}><Text style={{ ...body, color: theme.colors.brand.accent }}>{label}</Text></Pressable>;
   if (!ready) return <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}><ActivityIndicator accessibilityLabel={t("common.loading")} /></SafeAreaView>;
+  const version = t("support.version", { version: diagnostic.version, build: diagnostic.build });
+  const verified = diagnostic.checkedAt ? t("support.checked_at", { date: new Date(diagnostic.checkedAt).toLocaleString("fr-FR") }) : "";
+  const results = diagnostic.checks?.map(({ key, ok, count }) => {
+    const status = !ok ? t("support.unavailable") : count === undefined ? t("support.ok") : t("support.read_count", { count });
+    return { key, line: `${t(`support.checks.${key}`)} · ${status}` };
+  }) ?? [];
+  const shareChecks = () => {
+    const message = __DEV__ ? JSON.stringify(diagnostic, null, 2) : [
+      `SPAWT · ${version} · ${diagnostic.platform}`, verified, ...results.map(result => result.line),
+    ].join("\n");
+    void Share.share({ message }).catch(() => {});
+  };
   const checks = <Fragment key="checks">
     {bugFirst ? <Text accessibilityRole="header" style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary, marginTop: theme.spacing.base }}>{t("betaBug.app_title")}</Text> : null}
-    <Text style={body}>{t("support.version", { version: diagnostic.version, build: diagnostic.build })}</Text>
+    <Text style={body}>{version}</Text>
     <Text style={body}>{t("support.check_intro")}</Text>
     {button(t("support.check"), () => void check(), "support-check", checking)}
     {checking ? <ActivityIndicator accessibilityLabel={t("common.loading")} /> : null}
     {checkFailed ? <Text accessibilityRole="alert" style={body}>{t("support.check_failed")}</Text> : null}
-    {diagnostic.checks?.map(result => <Text key={result.key} testID={`support-check-${result.key}`} style={body}>{t(`support.checks.${result.key}`)} : {result.ok ? (result.count === undefined ? t("support.ok") : t("support.read_count", { count: result.count })) : t("support.unavailable")}</Text>)}
+    {results.map(result => <Text key={result.key} testID={`support-check-${result.key}`} style={body}>{result.line}</Text>)}
     {diagnostic.checkedAt ? <>
-      <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{t("support.checked_at", { date: new Date(diagnostic.checkedAt).toLocaleString("fr-FR") })}</Text>
-      {button(t("support.share"), () => { void Share.share({ message: JSON.stringify(diagnostic, null, 2) }).catch(() => {}); }, "support-share")}
+      <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{verified}</Text>
+      {button(t("support.share"), shareChecks, "support-share")}
     </> : null}
   </Fragment>;
   const form = <Fragment key="form">

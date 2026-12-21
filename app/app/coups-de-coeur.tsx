@@ -34,10 +34,14 @@ export default function CoupsDeCoeurScreen() {
 
   const [liste, setListe] = useState<MonCoupDeCoeur[] | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   const charger = useCallback(async () => {
-    const res = await listMyCoupsDeCoeur();
-    setListe(res ?? []);
+    const res = await listMyCoupsDeCoeur().catch(()=>null);
+    if(res === null) {setError(true);return;}
+    setError(false);
+    setListe(res);
   }, []);
 
   useEffect(() => {
@@ -46,6 +50,7 @@ export default function CoupsDeCoeurScreen() {
 
   const retirer = async (place_id: string) => {
     if (enCours) return;
+    setConfirm(null);
     setEnCours(place_id);
     try {
       const res = await removeCoupDeCoeur(place_id);
@@ -54,8 +59,10 @@ export default function CoupsDeCoeurScreen() {
       // d'afficher un échec — la vérité est côté serveur.
       if (res?.ok) {
         track({ name: "coup_de_coeur_removed", properties: { place_id } });
-      }
+      } else if(res?.code !== "not_given") {setError(true);return;}
       await charger();
+    } catch {
+      setError(true);
     } finally {
       setEnCours(null);
     }
@@ -89,13 +96,16 @@ export default function CoupsDeCoeurScreen() {
         </Text>
       </View>
 
+      {error?<Pressable accessibilityRole="button" onPress={()=>void charger()} style={{padding:theme.spacing.base,minHeight:48}}>
+        <Text style={{...theme.typography.preset.body,color:theme.colors.brand.deep}}>{t("common.load_error_body")} {t("common.retry")}</Text>
+      </Pressable>:null}
       {!isSupabaseConfigured ? (
         <EmptyState
           icon="heart"
           title={t("cdc.mine_offline_title")}
           body={t("cdc.mine_offline_body")}
         />
-      ) : liste === null ? (
+      ) : liste === null && error ? null : liste === null ? (
         <View style={{ padding: theme.spacing.lg }}>
           <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.tertiary }}>
             {t("common.loading")}
@@ -161,13 +171,15 @@ export default function CoupsDeCoeurScreen() {
               </Pressable>
 
               {item.is_current_month ? (
+                <View style={{gap:4,maxWidth:"48%"}}>
                 <Pressable
                   testID={`cdc-remove-${item.place_id}`}
                   accessibilityRole="button"
                   accessibilityLabel={t("cdc.remove_aria")}
-                  disabled={enCours === item.place_id}
-                  onPress={() => void retirer(item.place_id)}
+                  disabled={enCours !== null}
+                  onPress={() => confirm===item.place_id?void retirer(item.place_id):setConfirm(item.place_id)}
                   style={({ pressed }) => ({
+                    minHeight:44,justifyContent:"center",
                     paddingVertical: theme.spacing.xs,
                     paddingHorizontal: theme.spacing.base,
                     borderRadius: theme.radius.full,
@@ -182,9 +194,14 @@ export default function CoupsDeCoeurScreen() {
                       color: theme.colors.text.secondary,
                     }}
                   >
-                    {t("cdc.remove_action")}
+                    {t(confirm===item.place_id?"cdc.confirm_remove":"cdc.remove_action")}
                   </Text>
                 </Pressable>
+                {confirm===item.place_id?<Pressable testID="cdc-cancel" accessibilityRole="button" onPress={()=>setConfirm(null)}
+                  style={{minHeight:44,alignItems:"center",justifyContent:"center"}}>
+                  <Text style={{...theme.typography.preset.small,color:theme.colors.brand.deep}}>{t("common.cancel")}</Text>
+                </Pressable>:null}
+                </View>
               ) : (
                 // Mois clos : on explique pourquoi il n'y a pas de bouton,
                 // plutôt que de laisser un vide qui ressemble à un oubli.

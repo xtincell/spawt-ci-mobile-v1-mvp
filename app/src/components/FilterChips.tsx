@@ -38,7 +38,7 @@ export function FilterChips({ filters, onToggle, onOpenSheet }: Props) {
       {filters.cuisines.map((c) => (
         <Chip
           key={`cuisine-${c}`}
-          label={c}
+          label={t("cuisine." + c, { defaultValue: c })}
           variant="dark"
           selected
           onPress={() => onToggle("cuisine", c)}

@@ -17,7 +17,10 @@ const mockUpload = jest.fn();
 jest.mock("../../src/lib/storage-photos", () => ({ uploadReviewPhoto: (...a: unknown[]) => mockUpload(...a), compressPhoto: jest.fn() }));
 jest.mock("../../src/lib/review-drafts", () => ({ ...jest.requireActual("../../src/lib/review-drafts"), removeDraftPhotos: jest.fn().mockResolvedValue(undefined) }));
 const mockAttach = jest.fn();
-const mockState = { spawter: { id: "alex" }, spawts: [{ id: "visit", spawter_id: "alex", place_id: "place", is_seed: false, is_cancelled: false, note_etoiles: null }], attachReviewToSpawt: mockAttach };
+jest.mock("../../src/lib/use-menu-items", () => ({ useMenuItems: () => ({ items: [] }) }));
+const consumed = { id: null, name: "Garba", price: null, offMenu: true };
+const products = [{ key: JSON.stringify([null, "Garba"]), dish: consumed, shared: true, rating: 5 as const, comment: "", pricePaid: "" }];
+const mockState = { spawter: { id: "alex" }, spawts: [{ id: "visit", spawter_id: "alex", place_id: "place", is_seed: false, is_cancelled: false, note_etoiles: null, checked_in_at: "2026-12-17T12:00:00Z", check_in_type: "manual", consumed_products: [consumed] }], attachReviewToSpawt: mockAttach };
 jest.mock("../../src/store/spawter-store", () => ({ useSpawterStore: (select: (s: typeof mockState) => unknown) => select(mockState) }));
 import ReviewScreen from "../../app/review/[spawt_id]";
 let renderer: TestRenderer.ReactTestRenderer;
@@ -25,10 +28,11 @@ beforeEach(async () => { await AsyncStorage.clear(); mockBack.mockReset(); mockU
 afterEach(async () => { if (renderer) await act(async () => renderer.unmount()); jest.restoreAllMocks(); });
 async function mount() { await act(async () => { renderer = TestRenderer.create(<ReviewScreen />); }); }
 test("reprend un brouillon avec le nom réel, calcule 4,3 et bloque la double publication", async () => {
- await saveReviewDraft("alex", "visit", { note_cuisine: 5, note_cadre: 4, note_service: 4, tags: [], text: "Mon avis", photoUris: [] });
+ await saveReviewDraft("alex", "visit", { products, note_cuisine: null, note_cadre: 4, note_service: 4, tags: [], text: "Mon avis", photoUris: [] });
  let release!: (value: { persisted: "queued" }) => void;
  mockAttach.mockImplementation(() => new Promise(resolve => { release = resolve; }));
  await mount();
+ await act(async () => { renderer.root.findByProps({ testID: "review-check" }).props.onPress(); });
  expect(renderer.root.findByProps({ testID: "review-place-name" }).props.children).toBe("Avis La Grande République");
  const submit = renderer.root.findByProps({ testID: "review-submit" }).props.onPress;
  await act(async () => { submit(); submit(); });
@@ -40,10 +44,11 @@ test("reprend un brouillon avec le nom réel, calcule 4,3 et bloque la double pu
  expect(await loadReviewDraft("alex", "visit")).toBeNull();
 });
 test("un upload refusé conserve les photos et ne publie pas un avis amputé", async () => {
- await saveReviewDraft("alex", "visit", { note_cuisine: 5, note_cadre: 4, note_service: 4, tags: [], text: "À conserver", photoUris: ["file:///documents/review-drafts/image.jpg"] });
+ await saveReviewDraft("alex", "visit", { products, note_cuisine: null, note_cadre: 4, note_service: 4, tags: [], text: "À conserver", photoUris: ["file:///documents/review-drafts/image.jpg"] });
  mockUpload.mockResolvedValue(null);
  await mount();
- expect(renderer.root.findByProps({ testID: "review-photo-0" }).props.source.uri).toContain("image.jpg");
+ await act(async () => { renderer.root.findByProps({ testID: "review-check" }).props.onPress(); });
+ expect(renderer.root.findByProps({ testID: "review-preview" })).toBeDefined();
  await act(async () => { renderer.root.findByProps({ testID: "review-submit" }).props.onPress(); });
  expect(mockAttach).not.toHaveBeenCalled();
  expect(Alert.alert).toHaveBeenCalledWith("review.publish_error_title", "review.publish_failed");

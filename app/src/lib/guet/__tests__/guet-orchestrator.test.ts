@@ -1,3 +1,4 @@
+jest.mock("../guet-disclosure", () => ({ readGuetChoice: async () => "accepted" }));
 jest.mock("expo-location", () => ({}));
 jest.mock("expo-task-manager", () => ({ defineTask: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));

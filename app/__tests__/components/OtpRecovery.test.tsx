@@ -20,12 +20,16 @@ jest.mock("../../src/store/spawter-store", () => ({
   useSpawterStore: { getState: () => ({ recoverAuthenticatedAccount: mockRecover }) },
 }));
 const mockSetSession = jest.fn();
+const mockRefreshSession = jest.fn();
 jest.mock("../../src/lib/supabase", () => ({
-  supabase: { auth: { setSession: (...args: unknown[]) => mockSetSession(...args) } },
+  supabase: { auth: {
+    setSession: (...args: unknown[]) => mockSetSession(...args),
+    refreshSession: (...args: unknown[]) => mockRefreshSession(...args),
+  } },
 }));
 import OtpScreen from "../../app/(onboarding)/otp";
 
-type Tree = { root: { findByProps: (props: Record<string, unknown>) => { props: Record<string, any> } }; unmount: () => void };
+type Tree = { root: { findByProps: (props: Record<string, unknown>) => { props: Record<string, any> } }; toJSON: () => unknown; unmount: () => void };
 let tree: Tree;
 const originalFetch = global.fetch;
 const mockFetch = jest.fn();
@@ -80,6 +84,20 @@ it("un compte incomplet reste distinct d'une nouvelle inscription", async () => 
   expect(mockPush).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
   expect(tree.root.findByProps({ testID: "otp-recover" })).toBeTruthy();
+});
+it("en bêta, une erreur de session a son message sans exposer les détails ni lancer une sonde", async () => {
+  const dev = __DEV__;
+  try {
+    Reflect.set(globalThis, "__DEV__", false);
+    mockSetSession.mockResolvedValueOnce({ error: new Error("refus-interne") });
+    mockRefreshSession.mockResolvedValueOnce({ error: new Error("refus-interne") });
+    await enterCode();
+    const view = JSON.stringify(tree.toJSON());
+    expect(view).toContain("auth.error_session_open");
+    expect(view).not.toMatch(/otp-detail|refus-interne|OTP-2/);
+    expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  } finally { Reflect.set(globalThis, "__DEV__", dev); }
 });
 it("un retour tardif après fermeture de l'écran ne navigue pas", async () => {
   let resolve!: (value: string) => void;

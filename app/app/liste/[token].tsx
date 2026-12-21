@@ -14,10 +14,12 @@ import { useOutings } from "../../src/store/outings-store";
 import { holidayDateLabel, holidayTimeLabel } from "../../src/components/HolidayCalendar";
 import { holidayDay } from "../../src/lib/holiday-season";
 import { DataLoadNotice } from "../../src/components/DataLoadNotice";
+import { useMenuItems } from "../../src/lib/use-menu-items";
 interface Item { place_id: string; place_name: string; neighborhood: string; photo_url: string | null; menu_item_id: string | null; dish_name: string | null; price_xof: number | null; observed_on: string | null; event_id?: string | null; event_title?: string | null; event_starts_at?: string | null; event_selected_on?: string | null; event_adult_xof?: number | null;
   event_status?: "confirmed" | "tentative" | "cancelled" | "sold_out" | null; event_date_changed?: boolean | null; }
 interface List { title: string; items: Item[]; }
 export default function SharedListScreen() {
+  const catalog=useMenuItems();
   const { token } = useLocalSearchParams<{ token: string }>(); const router = useRouter();
   const theme = useTheme(); const { t } = useTranslation(); useOutings();
   const revision = useContentRevision(); const [attempt, setAttempt] = useState(0);
@@ -35,7 +37,17 @@ export default function SharedListScreen() {
     <Pressable accessibilityRole="button" style={{ minHeight: 44 }} onPress={() => router.canGoBack() ? router.back() : router.replace("/")}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("common.back")}</Text></Pressable>
     <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }}>{list?.title ?? t("outings.shared")}</Text>
     <DataLoadNotice loading={loading} failed={failed} onRetry={() => setAttempt(n => n + 1)} />
-    {!loading && !failed && !list ? <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{t("outings.link_unavailable")}</Text> : null}
+    {!loading && !failed && !list ? <View style={{gap:theme.spacing.md}}>
+      <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{t("outings.link_unavailable")}</Text>
+      <Pressable accessibilityRole="button" testID="shared-open-saved" onPress={()=>router.replace("/saved")}
+        style={{minHeight:46,alignItems:"center",justifyContent:"center",borderRadius:theme.radius.full,backgroundColor:theme.colors.brand.deep}}>
+        <Text style={{...theme.typography.preset.body,color:theme.colors.text.inverse}}>{t("saved.title")}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" testID="shared-open-home" onPress={()=>router.replace("/(tabs)")}
+        style={{minHeight:46,alignItems:"center",justifyContent:"center"}}>
+        <Text style={{...theme.typography.preset.body,color:theme.colors.brand.deep}}>{t("nav.feed")}</Text>
+      </Pressable>
+    </View> : null}
     {list?.items.map((item, index) => item.event_id ? (
       <Pressable key={item.event_id} accessibilityRole="button" onPress={() => router.push({ pathname: "/fetes/[id]", params: { id: item.event_id, ...(item.event_selected_on ? { day: item.event_selected_on } : {}) } } as never)}>
         <PlaceCover uri={item.photo_url} style={{ height: 180, borderRadius: theme.radius.lg }} />
@@ -55,7 +67,7 @@ export default function SharedListScreen() {
             : t("outings.price", { price: item.event_adult_xof.toLocaleString("fr-CI") })}
         </Text>
       </Pressable>
-    ) : item.menu_item_id ? <MenuItemCard key={`${item.place_id}-${index}`} item={{ id: item.menu_item_id, name: item.dish_name ?? "", place_id: item.place_id, place_name: item.place_name, photo_url: item.photo_url, price_xof: item.price_xof, observed_on: item.observed_on ?? "", is_published: true }} visual /> : <View key={`${item.place_id}-${index}`} style={{ gap: theme.spacing.sm }}>
+    ) : item.menu_item_id ? <MenuItemCard key={`${item.place_id}-${index}`} item={catalog.items.find(row=>row.id===item.menu_item_id && row.place_id===item.place_id && row.is_published) ?? { id: item.menu_item_id, name: item.dish_name ?? "", place_id: item.place_id, place_name: item.place_name, photo_url: item.photo_url, price_xof: item.price_xof, observed_on: item.observed_on ?? "", is_published: true }} visual /> : <View key={`${item.place_id}-${index}`} style={{ gap: theme.spacing.sm }}>
       <Pressable accessibilityRole="button" onPress={() => router.push(`/place/${item.place_id}` as never)}><PlaceCover uri={item.photo_url} style={{ height: 180, borderRadius: theme.radius.lg }} /><Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{item.place_name}</Text><Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{item.neighborhood}</Text></Pressable>
       <OutingActions placeId={item.place_id} />
     </View>)}

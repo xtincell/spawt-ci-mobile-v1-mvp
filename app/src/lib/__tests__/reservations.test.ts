@@ -58,6 +58,11 @@ describe("clampPartySize — bornes du CHECK DB 0042", () => {
 });
 
 describe("createDemoReservationRequest / listDemoReservations", () => {
+  it("only lists the current account’s prepared requests", async () => {
+    await createDemoReservationRequest(input(), "first-account");
+    expect(await listDemoReservations("first-account")).toHaveLength(1);
+    expect(await listDemoReservations("second-account")).toEqual([]);
+  });
   it("trace la demande en statut sent et la restitue", async () => {
     const row = await createDemoReservationRequest(input());
     expect(row).toMatchObject({

@@ -67,6 +67,7 @@ jest.mock("../../src/store/onboarding-draft", () => {
 });
 
 import ProfileScreen from "../../app/(onboarding)/profile";
+import fr from "../../src/i18n/fr.json";
 
 interface FoundProps {
   props: Record<string, unknown>;
@@ -148,6 +149,9 @@ describe("<ProfileScreen /> — Story 2.4", () => {
     const instance = render();
     const cta = instance.root.findByProps({ testID: "profile-continue" });
     expect(cta.props.disabled).toBe(true);
+    const labels = mockTranslate.mock.calls.map(([key]) => key).filter(key => key.includes("profile_missing_"));
+    expect(new Set(labels).size).toBe(4);
+    for (const key of labels) expect(fr).toHaveProperty(key, expect.any(String));
   });
 
   it("name >=2 + neighborhood >=2 + date_of_birth ≥13 ans → CTA actif → tap → emit + push calibration", () => {

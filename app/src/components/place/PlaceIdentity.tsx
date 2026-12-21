@@ -16,7 +16,7 @@ export const MACARON_OVERLAP = 44;
  * sur son bord, puis le nom, le type et la présentation. La note n'est plus à côté du macaron :
  * elle a son bloc sous le bloc pratique, comme dans la maquette (03/12/2026).
  */
-export function PlaceIdentity({ place, practical }: { place:Place; practical:PlacePractical|null }) {
+export function PlaceIdentity({ place, practical, detailsOnly=false }: { place:Place; practical:PlacePractical|null; detailsOnly?:boolean }) {
   const {t} = useTranslation();
   const {spacing, colors, radius, typography:{preset}} = useTheme();
   const name = placeDisplayName(place);
@@ -24,7 +24,9 @@ export function PlaceIdentity({ place, practical }: { place:Place; practical:Pla
   const description = place.editorial_profile?.identity || practical?.official_description;
   const specialties = place.editorial_profile?.specialties;
   const cuisine = place.cuisine.filter(c => c !== "autre").map(c => t("cuisine." + c, {defaultValue:c})).join(" · ");
+  if(detailsOnly && !description && !specialties) return null;
   return <View style={{gap:spacing.sm}}>
+    {!detailsOnly && <>
     <View style={{flexDirection:"row",alignItems:"flex-start",justifyContent:"space-between",gap:spacing.md,minHeight:MACARON - MACARON_OVERLAP + spacing.sm}}>
       <View style={{width:MACARON,height:MACARON,marginTop:-MACARON_OVERLAP}}>
         <PlaceMacaron place={place} size={MACARON}/>
@@ -35,6 +37,7 @@ export function PlaceIdentity({ place, practical }: { place:Place; practical:Pla
       <Text accessibilityRole="header" testID="place-identity-name" style={{...preset.display,fontSize:compact ? 30 : 38,lineHeight:compact ? 34 : 42,letterSpacing:-0.8,color:colors.brand.deep}}>{name}</Text>
       {cuisine ? <Text style={{...preset.overline,fontSize:12,lineHeight:16,letterSpacing:0.96,color:colors.brand.accent}}>{cuisine}</Text> : null}
     </View>
+    </>}
     {description ? <Text style={{...preset.body,fontSize:15,lineHeight:23,marginTop:spacing.sm,color:colors.text.primary}}>{description}</Text> : null}
     {specialties ? <Text style={{...preset.body,color:colors.text.secondary}}><Text style={{fontFamily:"Gotham-Bold",color:colors.text.primary}}>{t("editorial.specialties")} · </Text>{specialties}</Text> : null}
   </View>;

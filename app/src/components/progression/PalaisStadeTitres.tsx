@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "expo-router";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Ico, type IconName } from "../primitives/Ico";
 import { Bar, BlockTitle, Hearts, ProgressionScreen, QR, Tile, TileRow } from "./ProgressionUi";
@@ -52,6 +53,7 @@ export function titleName(item: TitleItem, t: ReturnType<typeof useTranslation>[
 
 export function PalaisStadeScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { colors, radius, spacing, typography: { preset } } = useTheme();
   const { spawter, verified, titles } = useTitles();
   const stade = spawter?.stade ?? "touriste";
@@ -133,5 +135,10 @@ export function PalaisStadeScreen() {
       </View>)}
       <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("betaProgression.stade.titres_rule")}</Text>
     </View>
+    <TileRow>
+      <Tile icon="calendrier" testID="stade-mois" label={t("betaProgression.monthlySummary")} onPress={()=>router.push("/palais/mois")} />
+      <Tile icon="map" testID="stade-commune" label={t("betaProgression.commune.title")} onPress={()=>router.push("/palais/commune")} />
+      <Tile icon="heart" testID="stade-coeurs" label={t("cdc.mine_title")} onPress={()=>router.push("/palais/envies")} />
+    </TileRow>
   </ProgressionScreen>;
 }

@@ -1,3 +1,4 @@
+import { editorialColors } from "../theme/tokens";
 // Bêta 1 (drapeau `beta-ambiances`) : la rangée de puces de l'accueil et son état zéro.
 //
 // Maquette validée : captures accueil-393 et accueil-ouvert-393 ; état zéro dans l'esprit de
@@ -9,7 +10,9 @@
 //   Mouvement réduit : fondus courts (120 ms), rien ne glisse ni ne rétrécit.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { miniShadow } from "../theme/cardShadow";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { CatMark } from "./brand/CatMark";
@@ -60,6 +63,7 @@ function AmbianceChip({ chip, label, selected, onPress }: {
   const { t } = useTranslation();
   const reduce = useReduceMotion();
   const on = useRef(new Animated.Value(selected ? 1 : 0)).current;
+  const narrow=useWindowDimensions().width<360;
   useEffect(() => {
     Animated.timing(on, {
       toValue: selected ? 1 : 0,
@@ -79,39 +83,43 @@ function AmbianceChip({ chip, label, selected, onPress }: {
       accessibilityLabel={label}
       accessibilityHint={t("betaAmbiances.chip_hint")}
       accessibilityState={{ selected }}
-      style={({ pressed }) => ({ transform: [{ scale: pressed && !reduce ? 0.98 : 1 }] })}
+      style={({ pressed }) => ({minHeight:44,justifyContent:"center",transform:[{scale:pressed&&!reduce?.97:1}]})}
     >
       <View
         style={{
-          minHeight: 44,
+          ...miniShadow,
+          minHeight: 37,
+          backgroundColor:editorialColors.white,
           flexDirection: "row",
           alignItems: "center",
-          gap: spacing.sm,
-          paddingHorizontal: spacing.base,
+          gap: 6,
+          paddingHorizontal: narrow?10:14,
           borderRadius: radius.full,
         }}
       >
-        {/* Au repos : un simple contour. Allumée : fond noir et liseré or, en fondu. */}
-        <Animated.View pointerEvents="none" style={[layer, { borderWidth: 1, borderColor: colors.border.strong, opacity: rest }]} />
+        <Animated.View pointerEvents="none" style={[layer, { borderWidth: 1, borderColor:editorialColors.chipLine, opacity: rest }]} />
         <Animated.View
           pointerEvents="none"
           testID={selected ? `home-chip-${chip}-selected` : undefined}
-          style={[layer, { borderWidth: 2, borderColor: colors.brand.primary, backgroundColor: colors.surface.inverse, opacity: on }]}
+          style={[layer, {backgroundColor:editorialColors.forest,opacity:on}]}
         />
         {selected ? (
           <Animated.View testID={`home-chip-${chip}-check`} style={{ opacity: on, transform: [{ translateX: shift }] }}>
-            <Ico name="check" size={16} color={colors.text.inverse} />
+            <Ico name="check" size={15} color={editorialColors.sun} />
           </Animated.View>
         ) : chip === OPEN_NOW ? (
           <View
             testID="home-chip-open-dot"
-            style={{ width: 8, height: 8, borderRadius: radius.full, backgroundColor: colors.state.openDot }}
+            style={{width:11,height:11,borderRadius:radius.full,borderWidth:2,borderColor:editorialColors.mint,backgroundColor:editorialColors.open}}
           />
-        ) : null}
+        ) : chip==="ferme-tard" ? <Svg width={15} height={15} viewBox="0 0 20 20" accessible={false}>
+          <Path d="M9 2A8 8 0 1 0 18 12A7.1 7.1 0 0 1 9 2Z" fill={editorialColors.chipText}/>
+          <Path d="M14 1L15 4L18 5L15 6L14 9L13 6L10 5L13 4Z" fill={editorialColors.moon}/>
+        </Svg> : null}
         <Text
           numberOfLines={1}
           maxFontSizeMultiplier={1.3}
-          style={{ ...preset.body, fontFamily: "Gotham-Medium", color: selected ? colors.text.inverse : colors.text.primary }}
+          style={{...preset.body,fontFamily:"Gotham-Medium",letterSpacing:-.3,fontSize:narrow?12:13,lineHeight:18,color:selected?colors.text.inverse:editorialColors.coverTitle}}
         >
           {label}
         </Text>
@@ -135,12 +143,12 @@ export function AmbianceChipRow({ chips, active, onToggle }: {
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityLabel={t("betaAmbiances.row_label")}
-      style={{ flexGrow: 0, backgroundColor: colors.surface.subtle }}
+      style={{ flexGrow: 0, backgroundColor:editorialColors.paper }}
       contentContainerStyle={{
         gap: spacing.sm,
         paddingHorizontal: spacing.base,
-        paddingTop: spacing.sm,
-        paddingBottom: spacing.md,
+        paddingTop: 3,
+        paddingBottom: 5,
       }}
     >
       {chips.map((chip) => (

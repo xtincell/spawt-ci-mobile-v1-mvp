@@ -488,24 +488,24 @@ features:
     migrations:
       - 0044
 
-# ───────────── Textes exacts de la note MAJ (R2/R4/R5/R6/R7/R9/R11/R26) ─────────────
+# ───────────── Textes exacts actualisés pour la bêta 5 (R2/R4/R5/R6/R7/R9/R11/R26) ─────────────
 note_maj:
   texts:
     - ref: R2
       key: onboarding.neighborhood_body
-      equals: "Pour t'afficher des lieux proches de toi."
+      equals: "Pour te proposer des adresses près de chez toi."
     - ref: R4
       key: onboarding.age_body
-      equals: "Pour te souhaiter Joyeux anniversaire, promis. (Et ça restera secret)"
+      equals: "Pour vérifier ton âge. Ta date de naissance reste privée."
     - ref: R5
       key: calibration.q_maquis_table.card.maquis_garba
       equals: "🍢 Garbadrome"
     - ref: R5
       key: calibration.q_maquis_table.card.foodtruck
-      equals: "🚚 Foodtruck"
+      equals: "🚚 Food truck"
     - ref: R5
       key: calibration.q_maquis_table.card.restaurant_chic
-      equals: "🍽️ Restaurant chic"
+      equals: "🍽️ Table chic"
     - ref: R5
       key: calibration.q_maquis_table.card.brunch_cocody
       equals: "🥞 Brunch"
@@ -526,16 +526,16 @@ note_maj:
       equals: "En duo"
     - ref: R7
       key: home.suggestions_title
-      equals: "Voici mes 3 suggestions du jour."
+      equals: "Voici mes idées du jour."
     - ref: R9
       key: palais_reveal.first_title
-      equals: "Voici ton palais"
+      equals: "Voici ton Palais"
     - ref: R11
       key: place.spawt_cta
-      equals: "Spawt le !"
+      equals: "Spawter"
     - ref: R26
       key: onboarding.origin_country_body
-      equals: "Pour te proposer les goûts de chez toi. (Optionnel, promis)"
+      equals: "Pour retrouver les saveurs de chez toi, si tu veux."
   contains:
     - ref: "#V07"
       file: app/app/(onboarding)/otp.tsx

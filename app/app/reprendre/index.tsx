@@ -33,5 +33,8 @@ export default function ResumeByCode() {
     <Pressable accessibilityRole="button" onPress={()=>router.replace(spawter?"/(tabs)":"/")} style={{padding:12}}>
       <Text style={{color:theme.colors.text.primary}}>{t("pilot.continue")}</Text>
     </Pressable>
+    <Pressable accessibilityRole="link" testID="pilot-help" onPress={()=>router.push("/support")} style={{minHeight:46,padding:12}}>
+      <Text style={{...theme.typography.preset.body,color:theme.colors.brand.deep,textDecorationLine:"underline"}}>{t("support.title")}</Text>
+    </Pressable>
   </View>;
 }

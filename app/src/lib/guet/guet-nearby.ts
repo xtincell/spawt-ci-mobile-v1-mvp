@@ -1,6 +1,6 @@
 // Background entrypoint: no React mount, hydrated store, or created visit required.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
+import { isGuetAvailableForBuild } from "./guet-availability";
 import { readGuetChoice } from "./guet-disclosure";
 import * as Crypto from "expo-crypto";
 import { supabase } from "../supabase";
@@ -23,7 +23,7 @@ export async function readGuetContext(): Promise<GuetContext | null> {
   const raw = await AsyncStorage.getItem(GUET_CONTEXT_KEY); if (!raw) return null;
   const context = JSON.parse(raw) as GuetContext;
   if (!context.owner || !Array.isArray(context.places) || !(context.expiresAt > Date.now())) return null;
-  if (Platform.OS === "android" && await readGuetChoice(context.owner) !== "accepted") return null;
+  if (!isGuetAvailableForBuild() || await readGuetChoice(context.owner) !== "accepted") return null;
   const { data, error } = await supabase.auth.getSession();
   return !error && data.session?.user.id === context.owner ? context : null;
 }
@@ -59,7 +59,7 @@ export async function handleNearbyEvent(type: "enter" | "exit", placeId: string,
       if (now >= stay.dueAt && mayNotify(state.history, placeId, dueAt, "review")) {
         try {
           const { data, error } = await withReadTimeout("guet_review", signal => supabase.from("spawt_checkin")
-            .select("id").eq("spawter_id", context.owner).eq("place_id", placeId).eq("is_seed", false).eq("is_cancelled", false)
+            .select("id").not("consumed_products", "is", null).eq("spawter_id", context.owner).eq("place_id", placeId).eq("is_seed", false).eq("is_cancelled", false)
             .is("deleted_at", null).is("note_etoiles", null).neq("check_in_type", "passive")
             .gte("checked_in_at", new Date(stay.arrivedAt).toISOString()).lte("checked_in_at", new Date(now).toISOString())
             .order("checked_in_at", { ascending: false }).limit(1).abortSignal(signal));

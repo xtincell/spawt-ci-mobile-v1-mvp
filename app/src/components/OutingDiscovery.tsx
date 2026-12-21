@@ -1,4 +1,6 @@
-import { Alert, Image, Pressable, Text, View } from "react-native";
+import { Alert, Image, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { HomeEditionCard } from "./HomeEditionCard";
+import { useHomeProducts } from "../lib/home-products";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -45,21 +47,41 @@ export function EditorialDiscovery({ buttonOnly = false }: { buttonOnly?: boolea
     {!buttonOnly ? <ExploreCollections preview /> : null}
   </>;
 }
-export function OutingDiscovery({ ranked, buttonOnly = false }: { ranked: readonly PlaceWithScore[]; buttonOnly?: boolean }) {
+export function OutingDiscovery({ ranked, buttonOnly = false, onOpen, hasGps=false, refreshKey=0 }: {
+  ranked: readonly PlaceWithScore[]; buttonOnly?: boolean; hasGps?:boolean; refreshKey?:number;
+  onOpen?:(item:PlaceWithScore,tab?:"avis",dishId?:string)=>void;
+}) {
   const theme = useTheme(); const { t } = useTranslation(); const router = useRouter();
+  const {width}=useWindowDimensions();
   const outings = useOutings(); const menu = useMenuItems();
   const order = new Map(ranked.map((r, i) => [r.place.id, i]));
   const chosen = new Set(outings.snapshot.choices.map(choice => choice.place_id));
   const upcoming = ranked.filter(item => chosen.has(item.place.id)).slice(0, 2);
   const seen = new Set<string>();
-  const dishes = [...menu.items].filter(d => order.has(d.place_id) && !outings.snapshot.dismissed.includes(d.place_id))
+  const dishes = menu.items.filter(d => d.is_published && order.has(d.place_id) && !outings.snapshot.dismissed.includes(d.place_id))
     .sort((a, b) => order.get(a.place_id)! - order.get(b.place_id)!)
     .filter(d => { if (seen.has(d.place_id)) return false; seen.add(d.place_id); return true; }).slice(0, 3);
   const ink = { ...theme.typography.preset.body, color: theme.colors.brand.accent };
+  const highlights=useHomeProducts(onOpen?dishes.map(d=>d.place_id).join("|"):"",refreshKey);
   return <View style={{ paddingHorizontal: theme.spacing.base, paddingVertical: theme.spacing.lg, gap: theme.spacing.base }}>
     {dishes.length || menu.failed ? <SectionHead icon="fork" pine title={t("outings.dishes")} /> : null}
     <DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />
-    {dishes.map(item => <View key={item.id}><MenuItemCard buttonOnly={buttonOnly} item={item} visual /><Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={() => void outings.perform("dismiss", { place_id: item.place_id }).catch(() => Alert.alert(t("outings.failed")))}><Text style={ink}>{t("outings.not_for_me")}</Text></Pressable></View>)}
+    {dishes.map((item,index) => {
+      const row=ranked[order.get(item.place_id)!];
+      const products=highlights.get(item.place_id);
+      return <View key={item.id} testID={"discovery-"+item.place_id}>
+        {row && products?.length && onOpen ?
+          <HomeEditionCard item={row} products={products} index={index} hasGps={hasGps}
+            width={width-2*theme.spacing.base} placement="adresse"
+            onPress={()=>onOpen(row)} onOpenProduct={dishId=>onOpen(row,undefined,dishId)}
+            onOpenReviews={()=>onOpen(row,"avis")}/> :
+          <MenuItemCard buttonOnly={buttonOnly} item={item} visual />}
+        <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }}
+          onPress={() => void outings.perform("dismiss", { place_id: item.place_id }).catch(() => Alert.alert(t("outings.failed")))}>
+          <Text style={ink}>{t("outings.not_for_me")}</Text>
+        </Pressable>
+      </View>;
+    })}
     <View style={{ borderTopWidth: 1, borderColor: theme.colors.border.subtle, paddingTop: theme.spacing.sm, gap: theme.spacing.xs }}>
       {upcoming.length > 0 ? (
         <>

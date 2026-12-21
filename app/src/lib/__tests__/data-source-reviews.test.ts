@@ -27,6 +27,7 @@ interface MockResponse {
 
 // Préfixe `mock` requis par jest pour pouvoir hoister `jest.mock()` au top et
 // référencer ces variables depuis la factory.
+const mockOnce: MockResponse[] = [];
 let mockResponse: MockResponse = { data: [], error: null };
 const mockCalls: { kind: string; args: unknown[] }[] = [];
 
@@ -51,7 +52,7 @@ function mockMakeBuilder(): MockBuilder {
   // `limit` est le terminateur de chaîne — il déclenche la résolution.
   b.limit = jest.fn((...args: unknown[]) => {
     mockCalls.push({ kind: "limit", args });
-    return Promise.resolve(mockResponse);
+    return Promise.resolve(mockOnce.shift() ?? mockResponse);
   });
   b.ilike = jest.fn((...args: unknown[]) => {
     mockCalls.push({ kind: "ilike", args });
@@ -59,7 +60,7 @@ function mockMakeBuilder(): MockBuilder {
   });
   b.range = jest.fn((...args: unknown[]) => {
     mockCalls.push({ kind: "range", args });
-    return Promise.resolve(mockResponse);
+    return Promise.resolve(mockOnce.shift() ?? mockResponse);
   });
   return b as MockBuilder;
 }
@@ -228,4 +229,31 @@ it("cherche sur la vue publique entière puis pagine avec un ordre stable", asyn
   expect(mockCalls).toContainEqual({kind: "ilike", args: ["texte_avis", "%brunch\\_20\\%%"]});
   expect(mockCalls.filter(c => c.kind === "order").map(c => c.args[0])).toEqual(["created_at","id"]);
   expect(mockCalls).toContainEqual({kind: "range", args: [24, 48]});
+});
+
+it("ne lit que les produits publics et garde une seule visite pour deux notes de goût", async () => {
+  mockCalls.length = 0;
+  const review_products = [{ id: null, name: "Corn Dog", rating: 5, comment: "Croustillant" }, { id: null, name: "Thé", rating: 4 }];
+  mockResponse = { data: [{ id: "r", spawter_id: "s", display_name: "Rose", note_etoiles: 4, note_cuisine: 4.5,
+    note_cadre: 4, note_service: 3, review_products, consumed_products: [{ name: "Privé" }] }], error: null };
+  const rows = await listReviewsForPlaceFromSupabase("place", 5);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ review_products, note_globale: 3.8 });
+  expect(JSON.stringify(rows)).not.toContain("Privé");
+  const columns = mockCalls.find(c => c.kind === "select")!.args[0];
+  expect(columns).toContain("review_products");
+  expect(columns).not.toContain("consumed_products");
+});
+
+it("relit la même page sans les produits si la colonne manque sur un ancien serveur", async () => {
+  mockCalls.length = 0;
+  mockOnce.push({ data: null, error: { message: "column review_products does not exist" } });
+  mockResponse = { data: [{ id: "r", display_name: "Rose", note_etoiles: 4 }], error: null };
+  const rows = await listReviewsForPlaceFromSupabase("place", 25, { order: "recent", offset: 24, search: "bon" });
+  expect(rows).toHaveLength(1);
+  const columns = mockCalls.filter(c => c.kind === "select");
+  expect(columns).toHaveLength(2);
+  expect(columns[1]!.args[0]).not.toContain("review_products");
+  expect(mockCalls.filter(c => c.kind === "range").map(c => c.args)).toEqual([[24,48],[24,48]]);
+  expect(mockCalls.filter(c => c.kind === "ilike")).toHaveLength(2);
 });

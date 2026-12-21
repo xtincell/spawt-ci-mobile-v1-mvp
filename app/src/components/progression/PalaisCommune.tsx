@@ -30,7 +30,7 @@ export function PalaisCommuneScreen() {
 
   if (!commune || !summary) {
     return <ProgressionScreen testID="palais-commune" title={t("betaProgression.commune.title")}>
-      <Invite testID="palais-commune-sans" text={t("betaProgression.commune.no_commune")} onPress={() => router.push("/settings" as never)} />
+      <Invite testID="palais-commune-sans" text={t("betaProgression.commune.no_commune")} onPress={() => router.push("/(tabs)/carte" as never)} />
     </ProgressionScreen>;
   }
   const big = t("betaProgression.commune.big_a", { commune, count: summary.mine.length, total: summary.total });
@@ -63,7 +63,7 @@ export function PalaisCommuneScreen() {
           <Text key="i" style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.text.score }}>{t("betaProgression.commune.give_first")}</Text>,
           [genre(p.id), p.neighborhood].filter(Boolean).join(" · "),
         ]} />)}
-      <PlaceButton testID="palais-commune-carte" label={t("betaProgression.commune.see_map")} onPress={() => router.push("/(tabs)/carte" as never)} />
+      <PlaceButton testID="palais-commune-carte" label={t("betaProgression.commune.see_map")} onPress={() => router.push({pathname:"/(tabs)/carte",params:{commune}} as never)} />
     </View> : null}
 
     {summary.others.length || summary.untouched.length ? <View style={{ gap: spacing.md }}>
@@ -82,7 +82,7 @@ export function PalaisCommuneScreen() {
         <Text style={{ ...preset.body, fontSize: 16, lineHeight: 20, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{t("betaProgression.commune.untouched_title")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {summary.untouched.map((u) => <Pressable key={u.commune} testID="palais-commune-chip" accessibilityRole="button"
-            accessibilityLabel={t("betaProgression.commune.chip", { commune: u.commune, total: u.total })} onPress={() => router.push("/(tabs)/carte" as never)}
+            accessibilityLabel={t("betaProgression.commune.chip", { commune: u.commune, total: u.total })} onPress={() => router.push({pathname:"/(tabs)/carte",params:{commune:u.commune}} as never)}
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md,
               borderRadius: radius.full, borderWidth: 1, borderColor: colors.border.subtle, backgroundColor: pressed ? colors.surface.subtle : colors.surface.raised })}>
             <Ico name="pin" size={16} color={colors.brand.deep} />

@@ -36,10 +36,13 @@ it("selects the published price, opens dish actions with the real ID, and keeps 
   const button = (id: string) => tree.root.findAll(node => node.props.testID === id && typeof node.props.onPress === "function")[0]!;
   const copy = () => tree.root.findAllByType(Text).flatMap(node => typeof node.props.children === "string" ? [node.props.children] : []);
   const preview = copy();
+  expect(tree.root.findAllByProps({ testID: "menu-search" })).toHaveLength(0);
   const title = preview.indexOf(live.name);
-  const price = preview.indexOf((5900).toLocaleString("fr-FR"));
+  const price = preview.findIndex(text => text.replace(/\s/g, "") === "5900");
+  expect(title).toBeGreaterThanOrEqual(0);
   expect(price).toBeGreaterThan(title);
-  expect(preview.indexOf(live.description!)).toBeGreaterThan(price);
+  // Sur le ticket, chaque ligne se limite à la photo, au nom et au prix.
+  expect(preview).not.toContain(live.description!);
   expect(preview.join(" ")).not.toContain("27/11/2026");
   act(() => button("menu-information").props.onPress());
   expect(copy().join(" ")).toContain("27/11/2026");
@@ -47,6 +50,7 @@ it("selects the published price, opens dish actions with the real ID, and keeps 
   act(() => button("open-full-menu").props.onPress());
   expect(onOpenMenu).toHaveBeenCalledTimes(1);
   act(() => button("menu-dish-published").props.onPress());
+  expect(copy()).toContain(live.description!);
   expect(tree.root.findByType(OutingActions).props.dish).toEqual(live);
 });
 
@@ -64,18 +68,57 @@ it("keeps every documented IN’ section and attaches actions only to its public
   expect(merged.find(d => d.key === benedict.key)).toMatchObject({ section: "Œufs", family: "Brunch", price: 7500, published });
 });
 
-it("shows drinks through their family tab, without a menu search field, and offers direct favorites on published items only", async () => {
+it("searches across families, preserves the previous tab and offers favorites on published items only", async () => {
   const croissant = placeDishes(inMenuId, []).find(dish => dish.name === "Croissant")!;
   mockRows.push({ ...live, place_id: inMenuId, id: croissant.key, name: croissant.name, menu_section: "" });
   const back = jest.fn();
   await act(async () => { tree = TestRenderer.create(<ThemeProvider><PlaceMenuCatalog placeId={inMenuId} placeName="IN’" onBackToPlace={back} /></ThemeProvider>); });
   expect(tree.root.findAll(node => node.props.testID === "menu-favorite-" + croissant.key).length).toBeGreaterThan(0);
   expect(new Set(tree.root.findAll(node => String(node.props.testID).startsWith("menu-favorite-")).map(node => node.props.testID)).size).toBe(1);
-  // Une seule recherche, dans le bandeau de la fiche (02/12/2026) : le menu n'a plus son propre champ.
-  expect(tree.root.findAll(node => typeof node.props.onChangeText === "function")).toHaveLength(0);
+  const byId = (testID: string) => tree.root.findByProps({ testID });
   const drinks = tree.root.findAll(node => node.props.accessibilityRole === "tab" && typeof node.props.onPress === "function"
     && node.findAllByType(Text).some(text => text.props.children === "Boissons"))[0]!;
   act(() => drinks.props.onPress());
   expect(tree.root.findAllByType(Text).some(node => node.props.children === "Eau minérale naturelle")).toBe(true);
   expect(tree.root.findAll(node => node.props.testID === "menu-favorite-" + croissant.key)).toHaveLength(0);
+  act(() => byId("menu-search").props.onChangeText("CROISSANT"));
+  expect(byId("menu-favorite-" + croissant.key)).toBeTruthy();
+  act(() => byId("menu-dish-" + croissant.key).props.onPress());
+  expect(tree.root.findByType(OutingActions).props.dish.id).toEqual(croissant.key);
+  act(() => byId("menu-dismiss").props.onPress());
+  expect(byId("menu-search").props.value).toBe("CROISSANT");
+  act(() => byId("menu-search-clear").props.onPress());
+  expect(tree.root.findAllByType(Text).some(node => node.props.children === "Eau minérale naturelle")).toBe(true);
+  expect(tree.root.findAllByProps({ testID: "menu-favorite-" + croissant.key })).toHaveLength(0);
+  act(() => tree.root.findAll(node => typeof node.props.onPress === "function"
+    && node.findAllByType(Text).some(text => text.props.children === "menu_detail.back_to_place"))[0]!.props.onPress());
+  expect(back).toHaveBeenCalledTimes(1);
+});
+
+it("finds a local drink without accents, keeps local items read-only, and restores the menu after an empty result", async () => {
+  const drink = placeDishes(inMenuId, []).find(d => d.name === "Eau minérale naturelle")!;
+  await act(async () => { tree = TestRenderer.create(<ThemeProvider><PlaceMenuCatalog placeId={inMenuId} /></ThemeProvider>); });
+  const byId = (testID: string) => tree.root.findByProps({ testID });
+  act(() => byId("menu-search").props.onChangeText("minerale   EAU"));
+  act(() => byId("menu-dish-" + drink.key).props.onPress());
+  expect(tree.root.findAllByType(OutingActions)).toHaveLength(0);
+  act(() => byId("menu-dismiss").props.onPress());
+  act(() => byId("menu-search").props.onChangeText("plat jamais référencé"));
+  expect(tree.root.findAllByType(Text).some(node => node.props.children === "menu_detail.no_results")).toBe(true);
+  expect(tree.root.findAllByProps({ testID: "menu-dish-" + drink.key })).toHaveLength(0);
+  act(() => byId("menu-search-clear").props.onPress());
+  expect(tree.root.findAllByType(Text).some(node => node.props.children === "Eggs Benedict")).toBe(true);
+});
+
+it("matches variants from this place only and retains source information while filtering", async () => {
+  mockRows.push({ ...live, place_id: "cafe", price_options: [{ label: "Épicé", price_xof: 6300 }] },
+    { ...live, id: "other", name: "Épicé" }, { ...live, place_id: "cafe", name: "Épicé", id: "hidden", is_published: false });
+  await act(async () => { tree = TestRenderer.create(<ThemeProvider><PlaceMenuCatalog placeId="cafe" /></ThemeProvider>); });
+  const byId = (testID: string) => tree.root.findByProps({ testID });
+  act(() => byId("menu-search").props.onChangeText("epice"));
+  expect(byId("menu-dish-published")).toBeTruthy();
+  expect(tree.root.findAllByProps({ testID: "menu-dish-other" })).toHaveLength(0);
+  expect(tree.root.findAllByProps({ testID: "menu-dish-hidden" })).toHaveLength(0);
+  act(() => byId("menu-information").props.onPress());
+  expect(tree.root.findAllByType(Text).some(node => String(node.props.children).includes("27/11/2026"))).toBe(true);
 });

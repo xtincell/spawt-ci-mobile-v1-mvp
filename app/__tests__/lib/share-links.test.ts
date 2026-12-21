@@ -11,5 +11,6 @@ describe("partages vers l'app installée", () => {
 
   it("encode le segment de la fiche vers la page publique avec ouverture dans l’app", () => {
     expect(buildPlaceShareUrl("lieu/a")).toBe("https://spawt.online/lieu/lieu%2Fa");
+    expect(buildPlaceShareUrl("cha", "bao & riz")).toBe("https://spawt.online/lieu/cha?dishId=bao%20%26%20riz");
   });
 });

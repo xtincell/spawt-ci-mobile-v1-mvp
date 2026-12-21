@@ -1,8 +1,13 @@
 // « Ce qui l'a fait bouger » : traces relues dans les vraies données, avec les règles du moteur.
 
-import { axisSources, buildPalaisTraces, parseUserSignals, type TracePlace } from "../palais-traces";
+import { axisSources, buildPalaisTraces, loadPalaisUserSignals, parseUserSignals, type TracePlace } from "../palais-traces";
 import type { PlaceAdn } from "../../types/place";
 import type { SpawtCheckin } from "../../types/spawt";
+
+const mockGetSession = jest.fn();
+const mockFrom = jest.fn();
+jest.mock("../supabase", () => ({ supabase: { auth: { getSession: mockGetSession }, from: mockFrom } }));
+jest.mock("../data-source", () => ({ isSupabaseConfigured: true }));
 
 const adn = (o: Partial<PlaceAdn> = {}): PlaceAdn => ({
   place_id: "p", axe_local_international: 0, axe_informel_etabli: 0, axe_budget_premium: 0, axe_populaire_prive: 0,
@@ -69,6 +74,34 @@ describe("buildPalaisTraces", () => {
 });
 
 describe("parseUserSignals", () => {
+  it("préserve la date du geste différé et écarte une date future", () => {
+    const created_at = "2026-12-19T14:10:00Z";
+    const earlier = "2026-12-18T17:55:00Z";
+    const result = parseUserSignals([
+      { event_name: "calibration_answered", place_id: null, metadata: { axis: "maquis_table", direction: "neg", captured_at: earlier }, created_at },
+      { event_name: "rapide_swipe_like", place_id: "cha", metadata: { captured_at: "2027-01-01T00:00:00Z" }, created_at },
+    ]);
+    expect(result.calibration[0]?.at).toBe(earlier);
+    expect(result.swipes[0]?.at).toBe(created_at);
+  });
+
+  it("écarte la lecture d'un autre compte et une réponse reçue après le changement de compte", async () => {
+    const session = (id: string) => ({ data: { session: { user: { id } } }, error: null });
+    mockGetSession.mockResolvedValueOnce(session("autre")).mockResolvedValueOnce(session("moi"))
+      .mockResolvedValueOnce(session("autre")).mockResolvedValue(session("moi"));
+    const query = {
+      select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(), in: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(), limit: jest.fn().mockResolvedValue({
+        data: [{ event_name: "rapide_swipe_like", place_id: "cha", metadata: {}, created_at: "2026-12-19T14:10:00Z" }],
+      }),
+    };
+    mockFrom.mockReturnValue(query);
+    expect((await loadPalaisUserSignals("moi")).swipes).toEqual([]);
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect((await loadPalaisUserSignals("moi")).swipes).toEqual([]);
+    expect((await loadPalaisUserSignals("moi")).swipes).toHaveLength(1);
+    expect(query.eq).toHaveBeenCalledWith("spawter_id", "moi");
+  });
   it("garde les réponses franches du calibrage et les swipes, avec le lieu", () => {
     const parsed = parseUserSignals([
       { event_name: "calibration_answered", place_id: null, metadata: { axis: "maquis_table", direction: "neg", value: -0.4, skipped: false }, created_at: "a" },

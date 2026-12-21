@@ -362,3 +362,85 @@ it("keeps real published places usable when the native map is unavailable", asyn
   expect(mockPush).toHaveBeenCalledTimes(1);
   expect(mockPush).toHaveBeenCalledWith("/place/published");
 });
+
+function pressMapControl(testID: string) {
+  const node = tree.root.findAll(n => n.props.testID === testID && typeof n.props.onPress === "function")[0]!;
+  act(() => node.props.onPress());
+}
+
+it("ne change la requête géographique qu’après Chercher ici, puis élargit sans perdre le plat", async () => {
+  const initial = mockPlaces[0]!;
+  const cha = { ...initial, name: "Le Cha", id: "ef8f3289-a9ca-56f0-899c-f95f93ee9c75", cuisine: ["asiatique"] };
+  mockPlaces = [cha];
+  await act(async () => {
+    tree = TestRenderer.create(<ThemeProvider><SpotsMap initialSearch={{ q: "tteok" }} /></ThemeProvider>);
+  });
+  const native = tree.root.findByType("Map" as any);
+  act(() => native.props.onDidFinishLoadingStyle());
+  const pins = () => tree.root.findByType("GeoJSONSource" as any).props.data.features;
+  expect(pins()).toHaveLength(1);
+  const move = { center: [-4.2, 5.4], zoom: 13, bounds: [-4.3, 5.38, -4.1, 5.42] };
+  act(() => native.props.onRegionDidChange({ nativeEvent: { ...move, userInteraction: false } }));
+  expect(tree.root.findAllByProps({ testID: "carte-search-here" })).toHaveLength(0);
+  act(() => native.props.onRegionDidChange({ nativeEvent: { ...move, userInteraction: true } }));
+  expect(pins()).toHaveLength(1);
+  pressMapControl("carte-search-here");
+  expect(pins()).toHaveLength(0);
+  expect(JSON.stringify(tree.toJSON())).toContain("cartePlus.emptyHere");
+  pressMapControl("carte-widen");
+  expect(pins()).toHaveLength(1);
+  pressMapControl("carte-view-toggle");
+  expect(JSON.stringify(tree.toJSON())).toContain("Tteokbokki");
+  pressMapControl("carte-photo-" + cha.id);
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/place/[id]", params: {
+    id: cha.id, tab: "menu", dish: expect.any(String),
+  } });
+  pressMapControl("carte-open-dish-" + cha.id);
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/place/[id]", params: {
+    id: cha.id, tab: "menu", dish: expect.any(String),
+  } });
+});
+
+it("conserve le repère et le cadrage en liste, au retour d’une fiche et au retour d’arrière-plan", async () => {
+  const other = { ...mockPlaces[0]!, id: "z2", name: "Autre lieu" };
+  mockPlaces.push(other);
+  await act(async () => { tree = TestRenderer.create(mapScreen()); });
+  act(() => tree.root.findByType("Map" as any).props.onDidFinishLoadingStyle());
+  const source = tree.root.findByType("GeoJSONSource" as any);
+  act(() => source.props.onPress({ nativeEvent: { features: [source.props.data.features[1]] } }));
+  const view = { center: [-3.986, 5.351], zoom: 14 };
+  act(() => tree.root.findByType("Map" as any).props.onRegionDidChange({
+    nativeEvent: { ...view, bounds: [-4, 5.345, -3.97, 5.37], userInteraction: false },
+  }));
+  pressMapControl("carte-view-toggle");
+  const order = tree.root.findAll(n => String(n.props.testID).startsWith("carte-row-"));
+  expect(order[0]!.props.testID).toBe("carte-row-z2");
+  pressMapControl("carte-view-toggle");
+  expect(tree.root.findByType("Camera" as any).props.initialViewState).toEqual(view);
+  pressMapControl("carte-open-selected");
+  expect(mockPush).toHaveBeenCalledWith("/place/z2");
+  mockFocused = false;
+  act(() => tree.update(mapScreen()));
+  mockFocused = true;
+  act(() => tree.update(mapScreen()));
+  expect(tree.root.findByType("Camera" as any).props.initialViewState).toEqual(view);
+  expect(JSON.stringify(tree.toJSON())).toContain("Autre lieu");
+});
+
+it("ouvre le sélecteur de commune sans GPS, sans exiger de permission", async () => {
+  const first = mockPlaces[0]!;
+  mockPlaces.push({ ...first, id: "b", location: { ...first.location, neighborhood: "Zone 4" } });
+  await act(async () => { tree = TestRenderer.create(mapScreen()); });
+  act(() => tree.root.findByType("Map" as any).props.onDidFinishLoadingStyle());
+  pressMapControl("carte-position");
+  expect(JSON.stringify(tree.toJSON())).toContain("cartePlus.noGPS");
+  pressMapControl("carte-zone-Marcory");
+  const source = tree.root.findByType("GeoJSONSource" as any);
+  expect(source.props.data.features.map((row: any) => row.properties.placeId)).toEqual(["b"]);
+  expect(source.props.cluster).toBe(true);
+  act(() => source.props.onPress({ nativeEvent: { features: [
+    { properties: { point_count: 4 }, geometry: { type: "Point", coordinates: [-3.98, 5.35] } },
+  ] } }));
+  expect(mockPush).not.toHaveBeenCalled();
+  expect(tree.root.findAllByProps({ testID: "carte-selected-place" })).toHaveLength(0);
+});

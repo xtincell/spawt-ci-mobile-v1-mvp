@@ -3,15 +3,15 @@
 // confirmation se joue hors app (WhatsApp), le statut évolue côté lieu/staff.
 // Flag `reservation-1tap` OFF par défaut → redirect feed (pattern rapide).
 
-import { useEffect, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../src/theme/ThemeProvider";
 import { Ico } from "../src/components/primitives/Ico";
-import { EmptyState } from "../src/components/EmptyState";
+import { CatMark } from "../src/components/brand/CatMark";
 import { listMyReservations } from "../src/lib/data-source";
 import type { ReservationRow } from "../src/lib/reservations";
 import { useSpawterStore } from "../src/store/spawter-store";
@@ -25,19 +25,19 @@ export default function ReservationsScreen() {
   // Hooks AVANT tout early return (leçon R22 — rules of hooks).
   const enabled = useFlag("reservation-1tap");
   const spawter = useSpawterStore((s) => s.spawter);
-  const [rows, setRows] = useState<ReservationRow[]>([]);
-
-  const spawterId = spawter?.id ?? null;
-  useEffect(() => {
-    if (!enabled || !spawterId) return;
-    let cancelled = false;
-    void listMyReservations(spawterId).then((list) => {
-      if (!cancelled) setRows(list);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, spawterId]);
+  const spawterId=spawter?.id;
+  const [reload,refresh]=useState(0);
+  const [result,setResult]=useState<{owner:string;rows:ReservationRow[]|null}>();
+  const rows=result&&result.owner===spawterId?result.rows:undefined;
+  useFocusEffect(useCallback(()=>{
+    if(!enabled||!spawterId)return;
+    let current=true;
+    setResult(undefined);
+    void listMyReservations(spawterId).then(list=>{
+      if(current)setResult({owner:spawterId,rows:list});
+    }).catch(()=>{if(current)setResult({owner:spawterId,rows:null});});
+    return ()=>{current=false;};
+  },[enabled,spawterId,reload]));
 
   if (!enabled || !spawter) {
     return <Redirect href="/(tabs)" />;
@@ -73,15 +73,22 @@ export default function ReservationsScreen() {
         </Text>
       </View>
 
-      {rows.length === 0 ? (
-        <EmptyState
-          icon="clock"
-          title={t("resa.mine_empty_title")}
-          body={t("resa.mine_empty_body")}
-        />
+      {rows===undefined?<ActivityIndicator testID="resa-loading" color={theme.colors.brand.deep}/>:
+      !rows?.length?(
+        <View style={{padding:theme.spacing.lg,alignItems:"center",gap:14}}>
+          <CatMark pose={rows?"reservation":"erreur"} size={118}/>
+          <Text style={{...theme.typography.preset.h2,color:theme.colors.brand.deep,textAlign:"center"}}>
+            {rows?t("resa.mine_empty_title"):t("resa.read_failure")}
+          </Text>
+          {rows&&<Text style={{...theme.typography.preset.body,color:theme.colors.text.secondary,textAlign:"center"}}>{t("resa.mine_empty_body")}</Text>}
+          <Pressable accessibilityRole="button" testID="resa-retry" onPress={()=>refresh(x=>x+1)} style={{minHeight:44,justifyContent:"center"}}>
+            <Text style={{...theme.typography.preset.h3,color:theme.colors.brand.deep}}>{t("common.retry")}</Text>
+          </Pressable>
+        </View>
       ) : (
         <FlatList
           data={rows}
+          refreshing={false} onRefresh={()=>refresh(x=>x+1)}
           keyExtractor={(r) => r.id}
           contentContainerStyle={{
             padding: theme.spacing.lg,
@@ -95,6 +102,7 @@ export default function ReservationsScreen() {
 }
 
 function ReservationLine({ row }: { row: ReservationRow }) {
+  const router=useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
 
@@ -105,15 +113,14 @@ function ReservationLine({ row }: { row: ReservationRow }) {
         ? theme.colors.state.danger
         : theme.colors.text.tertiary;
 
-  const slotLabel = row.slot_at ? formatSlotFr(row.slot_at) : t("resa.slot_unset");
+  const slotLabel = (row.slot_at&&formatSlotFr(row.slot_at)) || t("resa.slot_unset");
 
   return (
-    <View
+    <Pressable accessibilityRole="button" disabled={!row.place_id||!row.place_name} onPress={()=>router.push({pathname:"/place/[id]",params:{id:row.place_id}})}
       testID={`resa-row-${row.id}`}
       style={{
-        paddingVertical: theme.spacing.base,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border.subtle,
+        padding: theme.spacing.base, marginBottom:12,backgroundColor:theme.colors.surface.raised,
+        borderRadius:theme.radius.card,borderLeftWidth:5,borderLeftColor:statusColor,
         gap: theme.spacing.xs,
       }}
     >
@@ -142,7 +149,9 @@ function ReservationLine({ row }: { row: ReservationRow }) {
       <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>
         {t("resa.line_party", { count: row.party_size })} · {slotLabel}
       </Text>
-    </View>
+      {row.status==="sent"&&row.channel==="whatsapp"&&<Text style={{...theme.typography.preset.small,color:theme.colors.text.secondary}}>{t("resa.slot_hint")}</Text>}
+      {!!row.place_id&&!!row.place_name&&<View style={{flexDirection:"row",gap:6,alignItems:"center",minHeight:40}}><Text style={{...theme.typography.preset.small,color:theme.colors.brand.deep}}>{t("carte.open_place")}</Text><Ico name="arrow-right" color={theme.colors.brand.deep} size={16}/></View>}
+    </Pressable>
   );
 }
 

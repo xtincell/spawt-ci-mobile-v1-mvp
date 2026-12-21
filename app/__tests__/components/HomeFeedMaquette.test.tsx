@@ -3,6 +3,7 @@
 
 import TestRenderer, { act, type ReactTestRenderer } from "react-test-renderer";
 import { Image, Share } from "react-native";
+import { ListeCard } from "../../src/components/ListeCard";
 
 jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -64,7 +65,7 @@ describe("« Les mieux notés »", () => {
     expect(tree.toJSON()).toBeNull();
   });
 
-  it("montre la note ou « À spawter », ouvre la fiche et propose de décider vite", () => {
+  it("montre la note ou l’absence d’avis, ouvre la fiche et propose de décider vite", () => {
     const onPlacePress = jest.fn();
     const onDecide = jest.fn();
     const ranked = [item("sans-avis", 4.9, 0), item("bon", 4.1, 4)];
@@ -72,7 +73,7 @@ describe("« Les mieux notés »", () => {
     const out = JSON.stringify(tree.toJSON());
     expect(out).toContain("4,1");
     expect(out).not.toContain("4,9");
-    expect(out).toContain("home.card_to_spawt");
+    expect(out).toContain("home.row_unrated");
     expect(tree.root.findAllByProps({ testID: "section-seal" }).length).toBeGreaterThan(0);
     // Un lieu sans photo montre son initiale, jamais une photo d'illustration.
     act(() => tree.update(<ThemeProvider><BestRated ranked={ranked.map((row) => ({ ...row, place: { ...row.place, cover_photo_url: null } }))} onPlacePress={onPlacePress} onDecide={onDecide} /></ThemeProvider>));
@@ -170,4 +171,21 @@ describe("favori en pastille sur la carte", () => {
     expect(mockSays).not.toHaveBeenCalled();
     alert.mockRestore();
   });
+});
+
+it("ouvre le neuvième lieu depuis la ligne entière et retrouve son initiale si la photo est indisponible",()=>{
+  const open=jest.fn();
+  const place={...seed,id:"clay",name:"Clay",cover_photo_url:"https://test.invalid/clay.jpg",
+    gallery_urls:[],logo_url:null,signage_url:null,location:{...seed.location,neighborhood:"Marcory"},adn:{...seed.adn,total_reviews:0},rating_display:4.9};
+  render(<ListeCard buttonOnly rank="09" place={place} onPress={open}/>);
+  const content=()=>JSON.stringify(tree.toJSON());
+  expect(content()).toContain('"09"');
+  expect(content()).toContain("Marcory");
+  expect(content()).toContain("home.row_unrated");
+  expect(content()).not.toContain("4,9");
+  expect(content()).not.toContain("home-row-initial");
+  act(()=>tree.root.findByType(Image).props.onError());
+  expect(content()).toContain("home-row-initial");
+  act(()=>pressable("liste-card-clay").props.onPress());
+  expect(open).toHaveBeenCalledTimes(1);
 });

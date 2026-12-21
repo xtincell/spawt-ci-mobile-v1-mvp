@@ -1,3 +1,4 @@
+import { editorialColors } from "../theme/tokens";
 import { ExploreCollections, DuoEditorial } from "./ExploreCollections";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -11,11 +12,13 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
+import { useHomeProducts } from "../lib/home-products";
 import { selectHomeEditorial } from "../lib/home-editorial";
 import type { PlaceWithScore } from "../lib/matching";
 import type { ModeKey } from "./ModeStories";
 import type { PlaceActivityMap } from "../lib/place-activity";
 import { CarouselNav } from "./CarouselNav";
+import { useReducedMotion } from "./GoutSheet";
 import { HomePlaceCard, homeCardPhotoHeight } from "./HomePlaceCard";
 import { DEFAULT_BAND_PLACEMENT, type BandPlacement } from "./PracticalBand";
 
@@ -37,11 +40,12 @@ export function HomeEditorial({
   placement = DEFAULT_BAND_PLACEMENT,
   viewportBottom,
   buttonOnly = false,
+  productsEnabled = false,
 }: {
   mode: ModeKey;
   ranked: readonly PlaceWithScore[];
   /** Ouvre la fiche ; `"avis"` l'ouvre sur ses avis (le verso de la carte dans l'app). */
-  onPlacePress: (item: PlaceWithScore, tab?: "avis") => void;
+  onPlacePress: (item: PlaceWithScore, tab?: "avis", dishId?: string) => void;
   refreshKey?: number;
   inventoryPending?: boolean;
   onImpression?: (item: PlaceWithScore, index: number) => void;
@@ -53,6 +57,7 @@ export function HomeEditorial({
   /** Bas de la zone visible de l'accueil (au-dessus de la barre du bas), en coordonnées d'écran. */
   viewportBottom?: number | undefined;
   buttonOnly?: boolean;
+  productsEnabled?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -86,6 +91,7 @@ export function HomeEditorial({
   // Carrousel : rang affiché (« 1 / 3 ») et hauteur commune de la légende,
   // pour que les photos gardent le même format d'une carte à l'autre.
   const rail = useRef<FlatList<PlaceWithScore>>(null);
+  const reduced=useReducedMotion();
   const [current, setCurrent] = useState(0);
   const [legendHeight, setLegendHeight] = useState(0);
   // La carte entière tient à l'écran (règle d'Alexandre, 29/11/2026) : entre le haut du carrousel
@@ -94,16 +100,20 @@ export function HomeEditorial({
   const [railTop, setRailTop] = useState<number | null>(null);
   const [rest, setRest] = useState(0);
   const ids = places.map((item) => item.place.id).join("|");
+  const products = useHomeProducts(productsEnabled ? ids : "", refreshKey);
   useEffect(() => {
     setCurrent(0);
     setLegendHeight(0);
-  }, [ids, placement]);
+    setRest(0);
+    setRailTop(null);
+    rail.current?.scrollToOffset?.({offset:0,animated:false});
+  }, [ids, placement,width]);
 
   if (mode === "selections")
     return <ExploreCollections refreshKey={refreshKey} />;
   if (mode === "duo") return <DuoEditorial refreshKey={refreshKey} />;
   // La carte suivante dépasse toujours de 24 px : marge de 16, écart de 12, 24 visibles.
-  const cardWidth = Math.min(width - theme.spacing.base - theme.spacing.md - theme.spacing.lg, 440);
+  const cardWidth = Math.min(width - (productsEnabled ? (places.length===1?32:44) : theme.spacing.base + theme.spacing.md + theme.spacing.lg), 440);
   const step = cardWidth + theme.spacing.md;
   const natural = homeCardPhotoHeight(cardWidth);
   const room = viewportBottom !== undefined && railTop !== null && rest > 0
@@ -122,7 +132,7 @@ export function HomeEditorial({
   };
   const go = (delta: number) => {
     const next = Math.min(places.length - 1, Math.max(0, current + delta));
-    rail.current?.scrollToOffset({ offset: next * step, animated: true });
+    rail.current?.scrollToOffset({ offset: next * step, animated: !reduced });
     setCurrent(next);
   };
 
@@ -130,8 +140,8 @@ export function HomeEditorial({
     <View
       testID="home-editorial"
       style={{
-        paddingBottom: theme.spacing.lg,
-        backgroundColor: theme.colors.surface.subtle,
+        paddingBottom: productsEnabled?5:theme.spacing.lg,
+        backgroundColor: productsEnabled?editorialColors.paper:theme.colors.surface.subtle,
       }}
     >
       {places.length > 0 ? (
@@ -139,13 +149,16 @@ export function HomeEditorial({
           <View
             style={{
               flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.md,
-              minHeight: 44, paddingHorizontal: theme.spacing.base, marginBottom: theme.spacing.sm,
+              minHeight: 44, paddingHorizontal: theme.spacing.base, marginBottom: productsEnabled?0:theme.spacing.sm,
             }}
           >
-            <Text style={{ ...theme.typography.preset.body, fontSize: 15, lineHeight: 22, flexShrink: 1, color: theme.colors.text.secondary }}>
-              {t("home.suggestions_count", { count: places.length })}
+            <Text accessibilityRole="header" style={productsEnabled
+              ? {fontFamily:"KlinsmanTypefaceBold",fontSize:width<360?16:20,lineHeight:23,letterSpacing:-.5,flexShrink:1,color:editorialColors.ink}
+              : { ...theme.typography.preset.body, fontSize: 15, lineHeight: 22, flexShrink: 1, color: theme.colors.text.secondary }}>
+              {productsEnabled?t(places.length===1?"home.picked":"home.picks"):t("home.suggestions_count", { count: places.length })}
             </Text>
             <CarouselNav
+              editorial={productsEnabled}
               index={current}
               count={places.length}
               onPrevious={() => go(-1)}
@@ -166,6 +179,7 @@ export function HomeEditorial({
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.base,
               paddingVertical: theme.spacing.xs,
+              ...(productsEnabled?{paddingTop:7,paddingBottom:18,paddingRight:Math.max(16,width-cardWidth-theme.spacing.base)}:{}),
               gap: theme.spacing.md,
             }}
             snapToInterval={step}
@@ -176,6 +190,7 @@ export function HomeEditorial({
             onViewableItemsChanged={onVisible}
             renderItem={({ item, index }) => (
               <HomePlaceCard
+                edition={productsEnabled}
                 buttonOnly={buttonOnly}
                 item={item}
                 index={index}
@@ -185,6 +200,8 @@ export function HomeEditorial({
                 placement={placement}
                 active={index === current}
                 onPress={() => onPlacePress(item)}
+                products={productsEnabled ? products.get(item.place.id) : undefined}
+                onOpenProduct={dishId => onPlacePress(item, undefined, dishId)}
                 onOpenReviews={() => onPlacePress(item, "avis")}
                 photoHeight={photoHeight}
                 onRestLayout={(measured) => setRest((known) => (measured > known + 0.5 ? Math.ceil(measured) : known))}

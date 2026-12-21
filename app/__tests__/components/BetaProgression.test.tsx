@@ -199,6 +199,21 @@ describe("le duel", () => {
     TestRenderer.act(() => r.unmount());
   });
 
+  it("« Trop dur à dire » conserve un classement existant sans signal ni message de victoire", async () => {
+    mockFlags = { "beta-progression": true };
+    mockParams = { spawt_id: "v-cha" };
+    await saveTop("awa", [{ place_id: "cha", category: "lourd" }, { place_id: "kaja", category: "lourd" }]);
+    const before = await loadTop("awa");
+    const r = await render(<DuelRoute />);
+    await TestRenderer.act(async () => { pressable(r, "duel-tie").props.onPress(); });
+    expect(await loadTop("awa")).toEqual(before);
+    expect(await loadDuels("awa")).toEqual([]);
+    expect(mockApplyDuel).not.toHaveBeenCalled();
+    expect(mockMoka).not.toHaveBeenCalled();
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    TestRenderer.act(() => r.unmount());
+  });
+
   it("« Passer » ne range rien ni ne touche le Palais", async () => {
     mockFlags = { "beta-progression": true };
     mockParams = { spawt_id: "v-cha" };
@@ -235,6 +250,10 @@ describe("les pages du Palais", () => {
     expect(json).toContain("betaProgression.top.spawted");
     expect(json).not.toMatch(/★|\/10|\/5|note_/);
     expect(byTestId(r, "palais-top-duel")).toHaveLength(1);
+    pressable(r,"top-journal").props.onPress();
+    expect(mockRouter.push).toHaveBeenCalledWith("/spawts");
+    pressable(r,"top-moka").props.onPress();
+    expect(mockMoka).toHaveBeenCalledWith("betaProgression.topHelp","salut");
     TestRenderer.act(() => r.unmount());
   });
 
@@ -248,6 +267,9 @@ describe("les pages du Palais", () => {
   it("ton stade et tes titres : seuils, cœurs par mois, « Encore 7 », visites d'avant SPAWT exclues", async () => {
     mockFlags = { "beta-progression": true };
     const r = await render(<StadeRoute />);
+    for(const [action,target] of [["stade-mois","/palais/mois"],["stade-commune","/palais/commune"],["stade-coeurs","/palais/envies"]] as const){
+      pressable(r,action).props.onPress();expect(mockRouter.push).toHaveBeenCalledWith(target);
+    }
     const json = text(r);
     // Quatre lieux vérifiés depuis SPAWT (Kajazoma, Sam's, le maquis, Le Chā) ; Au Petit Bouddha est d'avant.
     expect(json).toContain('betaProgression.stade.lead|{\\"count\\":4');
@@ -284,6 +306,8 @@ describe("les pages du Palais", () => {
     expect(json).toContain('betaProgression.mois.title|{\\"month\\":\\"betaProgression.month.11\\"}');
     expect(json).toContain("Kajazoma");
     expect(byTestId(r, "palais-mois-lieux")).toHaveLength(1);
+    pressable(r,"month-journal").props.onPress();
+    expect(mockRouter.push).toHaveBeenCalledWith("/spawts");
     // Le coup de cœur du mois en cours se donne à un lieu spawté ce mois-ci.
     if (thisMonth !== "2026-11") expect(byTestId(r, "coeur-donner").length + byTestId(r, "coeur-donner-vide").length).toBeGreaterThan(0);
     TestRenderer.act(() => r.unmount());
@@ -294,6 +318,8 @@ describe("les pages du Palais", () => {
     const r = await render(<EnviesRoute />);
     expect(byTestId(r, "palais-envies-a-donner")).toHaveLength(1);
     expect(byTestId(r, "palais-envies-lieu")).toHaveLength(1);
+    pressable(r,"envies-lists").props.onPress();
+    expect(mockRouter.push).toHaveBeenCalledWith("/saved");
     const json = text(r);
     expect(json).toContain("betaProgression.envies.rule_djidji");
     expect(json).toContain("Au Petit Bouddha");

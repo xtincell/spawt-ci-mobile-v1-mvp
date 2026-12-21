@@ -1,173 +1,139 @@
-// Story 4.10 — Onglet Spawter géolocalisé.
-//
-// Écran accessible UNIQUEMENT via tap sur le FAB central de la TabBar
-// (route masquée du TabBar via `href: null` dans _layout.tsx). Remplace
-// le stub Alert du FAB livré en Story 3.1.
-//
-// Flux :
-//   1. Mount → check perm foreground via expo-location (no pré-fetch boot).
-//   2. Si granted → getCurrentPositionAsync → listNearbyPlaces(2km, top 5).
-//   3. Tap « Spawter ici » → création/reprise durable → formulaire.
-//
-// `is_verified` du spawt produit = `is_within_spawt_range` (distance < 100m).
-// Sinon spawt passif (poids 0.5x — PRD §7.2 PASSIVE_CHECKIN_WEIGHT).
-//
-// Pas de carte interactive en V1 (déféré Sprint 2). Liste textuelle suffit.
-// Pas de hiérarchie « le plus proche est mieux » — tri pur par distance,
-// sans podium ni mise en avant compétitive (anti-pattern PRD §20.1).
-
-import { useCallback, useEffect, useRef, useState } from "react";
+// La patte choisit un lieu. Seule la confirmation de consommation dans
+// /degustation peut créer la visite. La proximité aide à chercher, sans preuve locale.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  AppState,
+  FlatList,
   Image,
   Linking,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { BudgetTag } from "../../src/components/BudgetBills";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import * as Location from "expo-location";
 
 import { useTheme } from "../../src/theme/ThemeProvider";
+import { BudgetTag } from "../../src/components/BudgetBills";
 import { DataLoadNotice } from "../../src/components/DataLoadNotice";
+import { SearchBar } from "../../src/components/SearchBar";
 import { Chip } from "../../src/components/primitives/Chip";
 import { Ico } from "../../src/components/primitives/Ico";
-import {
-  formatDistance,
-  listNearbyPlaces,
-  type NearbyPlace,
-} from "../../src/lib/nearby-places";
-import { listPlaces } from "../../src/lib/data-source";
-import { startManualReview } from "../../src/lib/manual-review";
+import { formatDistance, listNearbyPlaces, type NearbyPlace } from "../../src/lib/nearby-places";
+import { usePlaces } from "../../src/lib/use-places";
+import { EMPTY_FILTERS, searchPlaces } from "../../src/lib/search";
+import type { PlaceWithAdn } from "../../src/lib/data-source";
 import { useSpawterStore } from "../../src/store/spawter-store";
 import { useFlag } from "../../src/store/feature-flags";
-import { useMenuBudgets, withMenuBudget } from "../../src/lib/use-menu-budgets";
 import { track } from "../../src/lib/analytics";
 
-type ScreenState =
-  | { kind: "loading_perm" }
-  | { kind: "perm_denied" }
-  | { kind: "loading_position" }
-  | { kind: "empty" }
-  | { kind: "unavailable" }
-  | { kind: "loaded"; items: NearbyPlace[]; userLat: number; userLng: number };
+type Position =
+  | { kind: "loading" | "denied" | "no_fix" }
+  | { kind: "ready"; lat: number; lng: number };
+
+type Choice = { place: PlaceWithAdn; nearby?: NearbyPlace };
+
+async function locate(): Promise<Position> {
+  try {
+    const current = await Location.getForegroundPermissionsAsync();
+    const permission = current.status === "undetermined"
+      ? await Location.requestForegroundPermissionsAsync()
+      : current;
+    if (permission.status !== "granted") return { kind: "denied" };
+  } catch {
+    return { kind: "denied" };
+  }
+  try {
+    const { coords } = await Location.getCurrentPositionAsync({});
+    return { kind: "ready", lat: coords.latitude, lng: coords.longitude };
+  } catch {
+    return { kind: "no_fix" };
+  }
+}
 
 export default function SpawterTabScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const spawter = useSpawterStore((s) => s.spawter);
-  const spawts = useSpawterStore((s) => s.spawts);
-  const busy = useRef(false);
-  const [starting, setStarting] = useState(false);
-  const registerSpawt = useSpawterStore((s) => s.registerSpawt);
   const suggestionsEnabled = useFlag("suggestions-lieux");
+  const { places, loading, failed, reload } = usePlaces();
+  const [query, setQuery] = useState("");
+  const [position, setPosition] = useState<Position>({ kind: "loading" });
+  const navigating = useRef(false);
+  const fromSettings = useRef(false);
+  const tracked = useRef(false);
 
-  const [state, setState] = useState<ScreenState>({ kind: "loading_perm" });
-
-  const budgets = useMenuBudgets(state.kind === "loaded");
-
-  const loadNearby = useCallback(async () => {
-    setState({ kind: "loading_perm" });
-
-    // 1. Permission foreground.
-    let permGranted = false;
-    try {
-      const current = await Location.getForegroundPermissionsAsync();
-      if (current.status === "granted") {
-        permGranted = true;
-      } else if (current.status === "undetermined" || current.canAskAgain) {
-        const req = await Location.requestForegroundPermissionsAsync();
-        permGranted = req.status === "granted";
-      }
-    } catch (err) {
-      if (__DEV__) {
-        console.warn("[spawter-tab] expo-location permission threw", err);
-      }
-      // Native module manquant (web / Expo Go bare) → on retombe sur perm_denied
-      // plutôt que crasher.
-    }
-
-    if (!permGranted) {
-      setState({ kind: "perm_denied" });
-      track({
-        name: "nearby_screen_opened",
-        properties: { count_in_radius: 0, has_geoloc_perm: false },
+  // L'onglet reste monté entre deux visites. Reprendre la position au retour
+  // des réglages, sans redemander une permission déjà refusée.
+  useFocusEffect(useCallback(() => {
+    navigating.current = false;
+    tracked.current = false;
+    let generation = 0;
+    function refresh() {
+      const run = ++generation;
+      setPosition({ kind: "loading" });
+      void locate().then(next => {
+        if (run === generation) setPosition(next);
       });
-      return;
     }
-
-    // 2. Position.
-    setState({ kind: "loading_position" });
-    let userLat: number;
-    let userLng: number;
-    try {
-      const pos = await Location.getCurrentPositionAsync({});
-      userLat = pos.coords.latitude;
-      userLng = pos.coords.longitude;
-    } catch (err) {
-      if (__DEV__) console.warn("[spawter-tab] getCurrentPositionAsync failed", err);
-      setState({ kind: "perm_denied" });
-      track({
-        name: "nearby_screen_opened",
-        properties: { count_in_radius: 0, has_geoloc_perm: false },
-      });
-      return;
-    }
-
-    // 3. Listing.
-    try {
-      const places = await listPlaces();
-      const items = listNearbyPlaces(places, userLat, userLng);
-      track({
-        name: "nearby_screen_opened",
-        properties: { count_in_radius: items.length, has_geoloc_perm: true },
-      });
-      if (items.length === 0) {
-        setState({ kind: "empty" });
-        return;
+    refresh();
+    const subscription = AppState.addEventListener("change", status => {
+      if (status === "active" && fromSettings.current) {
+        fromSettings.current = false;
+        refresh();
       }
-      setState({ kind: "loaded", items, userLat, userLng });
-    } catch (err) {
-      if (__DEV__) console.warn("[spawter-tab] listPlaces failed", err);
-      setState({ kind: "unavailable" });
-    }
-  }, []);
+    });
+    return () => { generation++; subscription.remove(); };
+  }, []));
+
+  const nearby = useMemo(() => position.kind === "ready"
+    ? listNearbyPlaces(places, position.lat, position.lng) : [], [places, position]);
+  const searching = query.trim().length > 0;
+  const choices = useMemo<Choice[]>(() => {
+    if (!searching && nearby.length) return nearby.map(item => ({ place: item.place, nearby: item }));
+    // La saisie ne dépend ni du rayon de 2 km, ni de la disponibilité du GPS.
+    const published = places.filter(place => place.is_published);
+    const visible = searching
+      ? searchPlaces(published, query, EMPTY_FILTERS, { spawter_lat: null, spawter_lng: null })
+      : published.sort((a, b) => a.name.localeCompare(b.name));
+    return visible.map(place => ({ place }));
+  }, [places, nearby, query, searching]);
 
   useEffect(() => {
-    void loadNearby();
-  }, [loadNearby]);
+    if (tracked.current || loading || failed || position.kind === "loading") return;
+    tracked.current = true;
+    track({
+      name: "nearby_screen_opened",
+      properties: { count_in_radius: nearby.length, has_geoloc_perm: position.kind !== "denied" },
+    });
+  }, [loading, failed, position, nearby.length]);
 
-  const handleSpawt = useCallback(
-    async (item: NearbyPlace, userLat: number, userLng: number) => {
-      if (!spawter) {
-        if (__DEV__) console.warn("[spawter-tab] handleSpawt called without spawter");
-        return;
-      }
+  const choose = ({ place, nearby: item }: Choice) => {
+    if (!spawter) {
+      Alert.alert(t("place.spawter_required_title"), t("place.spawter_required_body"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("place.spawter_required_cta"), onPress: () => router.replace("/") },
+      ]);
+      return;
+    }
+    if (navigating.current) return;
+    navigating.current = true;
+    if (item) {
+      track({ name: "nearby_spawt_tapped", properties: {
+        place_id: place.id,
+        distance_m: Math.round(item.distance_km * 1000),
+        is_within_range: item.is_within_spawt_range,
+      } });
+    }
+    router.push({ pathname: "/degustation", params: { placeId: place.id, placeName: place.name } });
+  };
 
-      if (busy.current) return;
-      busy.current = true; setStarting(true);
-      try {
-        const row = await startManualReview({
-          spawterId: spawter.id, placeId: item.place.id, lat: userLat, lng: userLng,
-          verified: item.is_within_spawt_range, spawts, register: registerSpawt,
-          placeSignals: item.place.signals,
-        });
-        track({ name: "nearby_spawt_tapped", properties: { place_id: item.place.id, distance_m: Math.round(item.distance_km * 1000), is_within_range: item.is_within_spawt_range } });
-        router.push({ pathname: "/review/[spawt_id]", params: { spawt_id: row.id, place_name: item.place.name } });
-      } catch (err) {
-        if (__DEV__) console.warn("[spawter-tab] start review failed", err);
-        Alert.alert(t("review.error_title"), t("review.start_failed"));
-      } finally { busy.current = false; setStarting(false); }
-    },
-    [spawter, spawts, registerSpawt, router, t],
-  );
-
+  const info = { ...theme.typography.preset.body, color: theme.colors.text.secondary };
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: theme.colors.surface.base }}
@@ -191,7 +157,7 @@ export default function SpawterTabScreen() {
           }}
           accessibilityRole="header"
         >
-          {t("fab.nearby_title")}
+          {t("nav.fab")}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -204,163 +170,83 @@ export default function SpawterTabScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
-        contentContainerStyle={{
-          padding: theme.spacing.lg,
-          gap: theme.spacing.md,
-        }}
-      >
-        {state.kind === "loading_perm" || state.kind === "loading_position" ? (
-          <View
-            style={{ alignItems: "center", paddingVertical: theme.spacing.xl }}
-            testID="spawter-tab-loading"
-          >
-            <ActivityIndicator size="large" color={theme.colors.brand.primary} />
-            <Text
-              style={{
-                marginTop: theme.spacing.md,
-                ...theme.typography.preset.body,
-                color: theme.colors.text.secondary,
-              }}
-            >
-              {t("fab.nearby_loading")}
+      <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md }}>
+        <SearchBar value={query} onChange={setQuery} placeholder={t("crew.picker_search_placeholder")} />
+      </View>
+      <DataLoadNotice loading={loading} failed={failed} onRetry={() => void reload()} />
+      {!loading && !failed ? (
+        <FlatList<Choice>
+          data={choices}
+          keyExtractor={({ place }) => place.id}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.lg, gap: theme.spacing.md }}
+          ListHeaderComponent={searching ? null : (
+            <View style={{ gap: theme.spacing.sm }}>
+              {position.kind === "loading" ? (
+                <View style={{ flexDirection: "row", gap: theme.spacing.sm }} testID="spawter-tab-loading">
+                  <ActivityIndicator color={theme.colors.brand.primary} />
+                  <Text style={info}>{t("fab.nearby_loading")}</Text>
+                </View>
+              ) : position.kind === "denied" ? (
+                <View testID="spawter-tab-perm-required">
+                  <Text style={info}>{t("fab.nearby_perm_required")}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    testID="spawter-tab-open-settings"
+                    onPress={() => {
+                      fromSettings.current = true;
+                      void Linking.openSettings().catch(() => { fromSettings.current = false; });
+                    }}
+                    style={{ minHeight: 44, alignSelf: "flex-start", justifyContent: "center" }}
+                  >
+                    <Text style={{ ...info, color: theme.colors.brand.primary, textDecorationLine: "underline" }}>
+                      {t("fab.nearby_perm_open_settings")}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : position.kind === "no_fix" ? (
+                <Text testID="spawter-tab-no-fix" style={info}>{t("fab.nearby_no_fix")}</Text>
+              ) : nearby.length === 0 ? (
+                <Text testID="spawter-tab-empty" style={info}>{t("fab.nearby_empty")}</Text>
+              ) : (
+                <Text style={info}>{t("fab.nearby_title")}</Text>
+              )}
+            </View>
+          )}
+          ListEmptyComponent={
+            <Text style={info} accessibilityLiveRegion="polite">
+              {t(searching ? "crew.picker_empty" : "common.catalogue_unavailable")}
             </Text>
-          </View>
-        ) : null}
-
-        {state.kind === "perm_denied" ? (
-          <View
-            style={{ alignItems: "center", paddingVertical: theme.spacing.xl }}
-            testID="spawter-tab-perm-required"
-          >
-            <Text
-              style={{
-                ...theme.typography.preset.body,
-                color: theme.colors.text.primary,
-                textAlign: "center",
-                marginBottom: theme.spacing.lg,
-              }}
-            >
-              {t("fab.nearby_perm_required")}
-            </Text>
+          }
+          renderItem={({ item }) => (
+            <PlaceChoiceCard place={item.place} distance={item.nearby?.distance_km} onSpawt={() => choose(item)} />
+          )}
+          ListFooterComponent={suggestionsEnabled ? (
             <Pressable
+              onPress={() => router.push("/suggest-place" as never)}
               accessibilityRole="button"
-              testID="spawter-tab-open-settings"
-              onPress={() => {
-                void Linking.openSettings();
-              }}
-              style={{
-                paddingHorizontal: theme.spacing.lg,
-                paddingVertical: theme.spacing.md,
-                backgroundColor: theme.colors.brand.primary,
-                borderRadius: theme.radius.md,
-              }}
+              testID="spawter-tab-suggest-cta"
+              style={{ paddingVertical: theme.spacing.base, paddingHorizontal: theme.spacing.lg }}
             >
-              <Text
-                style={{
-                  ...theme.typography.preset.body,
-                  fontFamily: theme.typography.family.body,
-                  fontWeight: theme.typography.weight.bold,
-                  color: theme.colors.text.onBrand,
-                }}
-              >
-                {t("fab.nearby_perm_open_settings")}
+              <Text style={{ ...info, color: theme.colors.brand.primary, textAlign: "center", textDecorationLine: "underline" }}>
+                {t("fab.nearby_suggest_cta")}
               </Text>
             </Pressable>
-          </View>
-        ) : null}
-
-        <DataLoadNotice loading={false} failed={state.kind === "unavailable"} onRetry={() => void loadNearby()} />
-        {state.kind === "empty" ? (
-          <View
-            style={{ alignItems: "center", paddingVertical: theme.spacing.xl }}
-            testID="spawter-tab-empty"
-          >
-            <Text
-              style={{
-                ...theme.typography.preset.body,
-                color: theme.colors.text.primary,
-                textAlign: "center",
-              }}
-            >
-              {t("fab.nearby_empty")}
-            </Text>
-          </View>
-        ) : null}
-
-        {/*
-          Le spot où je suis n'existe pas encore → je le crée.
-          C'est une promesse fondatrice du produit (PRD FR-018 : « un
-          utilisateur ne doit JAMAIS arriver sur une carte vide »), et c'était
-          le seul endroit de l'app où le lien n'avait pas été posé : l'état
-          vide du bouton central était un cul-de-sac, un simple texte sans
-          aucune action. Or c'est LE moment le plus légitime pour proposer
-          l'ajout — le spawter est physiquement dans un lieu inconnu.
-
-          Affiché aussi quand des lieux SONT trouvés : être à 800 m de trois
-          spots connus ne veut pas dire être dans le bon.
-
-          Motif repris de app/search.tsx (état vide de la recherche).
-        */}
-        {suggestionsEnabled && (state.kind === "empty" || state.kind === "loaded") ? (
-          <Pressable
-            onPress={() => router.push("/suggest-place" as never)}
-            accessibilityRole="button"
-            accessibilityLabel={t("fab.nearby_suggest_cta")}
-            testID="spawter-tab-suggest-cta"
-            style={({ pressed }) => ({
-              alignSelf: "center",
-              paddingVertical: theme.spacing.base,
-              paddingHorizontal: theme.spacing.lg,
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            <Text
-              style={{
-                ...theme.typography.preset.body,
-                color: theme.colors.brand.primary,
-                textAlign: "center",
-                textDecorationLine: "underline",
-              }}
-            >
-              {t("fab.nearby_suggest_cta")}
-            </Text>
-          </Pressable>
-        ) : null}
-
-        {state.kind === "loaded"
-          ? state.items.map((item) => {
-              // Capture les coords USER du state.loaded — pas du lieu —
-              // pour préserver l'invariant anti-fraude (distance réelle
-              // spawter↔lieu). item.distance_km a été calculé au mount,
-              // staleness ≤30s typique acceptée V1.
-              const userLat = state.userLat;
-              const userLng = state.userLng;
-              return (
-                <NearbyCard
-                  key={item.place.id}
-                  item={{ ...item, place: withMenuBudget(item.place, budgets) }}
-                  disabled={starting}
-                  onSpawt={() => void handleSpawt(item, userLat, userLng)}
-                />
-              );
-            })
-          : null}
-      </ScrollView>
+          ) : null}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
 
-interface NearbyCardProps {
-  item: NearbyPlace;
-  disabled?: boolean;
+function PlaceChoiceCard({ place, distance, onSpawt }: {
+  place: PlaceWithAdn;
+  distance: number | undefined;
   onSpawt: () => void;
-}
-
-function NearbyCard({ item, onSpawt, disabled }: NearbyCardProps) {
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { place } = item;
   const firstCuisine = place.cuisine[0] ?? null;
   const cuisineLabel = firstCuisine
     ? t(`cuisine.${firstCuisine}`, { defaultValue: firstCuisine })
@@ -421,9 +307,9 @@ function NearbyCard({ item, onSpawt, disabled }: NearbyCardProps) {
             ...theme.typography.preset.small,
             color: theme.colors.text.secondary,
           }}
-          testID={`spawter-tab-distance-${place.id}`}
+          testID={`spawter-tab-location-${place.id}`}
         >
-          {formatDistance(item.distance_km)}
+          {[distance != null ? formatDistance(distance) : null, place.location.neighborhood, place.location.descriptive_address].filter(Boolean).join(" · ")}
         </Text>
 
         <View
@@ -442,13 +328,10 @@ function NearbyCard({ item, onSpawt, disabled }: NearbyCardProps) {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("fab.nearby_cta_spawt")}
+          accessibilityLabel={`${t("fab.nearby_cta_spawt")} · ${place.name}, ${place.location.neighborhood}`}
           testID={`spawter-tab-cta-${place.id}`}
           onPress={onSpawt}
-          disabled={disabled}
-          accessibilityState={{ disabled, busy: disabled }}
           style={{
-            opacity: disabled ? 0.5 : 1,
             minHeight: 44,
             marginTop: theme.spacing.sm,
             paddingHorizontal: theme.spacing.md,

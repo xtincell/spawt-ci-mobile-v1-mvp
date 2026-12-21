@@ -4,6 +4,10 @@ import { Platform } from "react-native";
 import fr from "../../src/i18n/fr.json";
 import { AndroidGuetDisclosure } from "../../src/components/AndroidGuetDisclosure";
 import { ThemeProvider } from "../../src/theme/ThemeProvider";
+let mockBackgroundEnabled:boolean|undefined;
+jest.mock("expo-constants", () => ({
+  get expoConfig(){ return {extra:{androidBackgroundGuetEnabled:mockBackgroundEnabled}}; }
+}));
 
 jest.mock("expo-router", () => ({ useFocusEffect: (effect: () => void) => require("react").useEffect(effect, [effect]) }));
 jest.mock("react-i18next", () => ({
@@ -31,6 +35,7 @@ let tree: ReturnType<typeof TestRenderer.create>;
 
 beforeEach(() => {
   Platform.OS = "android";
+  mockBackgroundEnabled=true;
   mockChoice = null;
   mockSetChoice.mockClear();
 });
@@ -83,4 +88,10 @@ it("does not expose the Android dialog on iOS", async () => {
   Platform.OS = "ios";
   await mount("home");
   expect(tree.toJSON()).toBeNull();
+});
+it.each([false,undefined])("hides background controls when the build capability is %s",async flag=>{
+  mockBackgroundEnabled=flag;
+  await mount("settings");
+  expect(tree.toJSON()).toBeNull();
+  expect(mockSetChoice).not.toHaveBeenCalled();
 });

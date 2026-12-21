@@ -8,7 +8,10 @@ import { Ico } from "../../../src/components/primitives/Ico";
 import { subscribeReviewChanges } from "../../../src/lib/review-events";
 import { LeChaReviewLink } from "../../../src/components/LeChaReviewLink";
 import editorialReview from "../../../src/data/le-cha-review.json";
+import { useFlag } from "../../../src/store/feature-flags";
 import { ReviewCard } from "../../../src/components/ReviewCard";
+import { PlaceReviewProductsCard } from "../../../src/components/place/PlaceReviewProductsCard";
+import { useMenuItems } from "../../../src/lib/use-menu-items";
 import { listReviewsForPlace, type PlaceReview, type ReviewPageOptions } from "../../../src/lib/data-source";
 
 const PAGE_SIZE = 24;
@@ -18,6 +21,8 @@ export default function PlaceReviewsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
+  const social = useFlag("beta-social");
+  const menu = useMenuItems(id);
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [order, setOrder] = useState<ReviewPageOptions["order"]>("recent");
@@ -63,8 +68,15 @@ export default function PlaceReviewsScreen() {
         accessibilityRole="button" accessibilityLabel={t("place.back")} style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}><Ico name="arrow-left"/></Pressable>
       <Text accessibilityRole="header" style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("place.reviews_all_title")}</Text>
     </View>
-    <FlatList data={rows} keyExtractor={r => r.id} renderItem={({item}) => <ReviewCard review={item} theme={theme}/>}
-      keyboardShouldPersistTaps="handled" contentContainerStyle={{padding: theme.spacing.lg, gap: theme.spacing.base}}
+    <FlatList data={rows} keyExtractor={r => r.id} renderItem={({item}) => item.review_products?.length ? (
+      <PlaceReviewProductsCard review={item} placeId={id} menu={menu.failed || menu.loading ? [] : menu.items}
+        onDish={dish => router.push({pathname:"/place/[id]", params:{id, tab:"menu", dish}})}
+        onOpen={social ? () => router.push({ pathname: "/bande/avis/[id]", params: { id: item.id } }) : undefined}/>
+    ) : (
+      <ReviewCard review={item} theme={theme} expandable
+        onOpen={social ? () => router.push({ pathname: "/bande/avis/[id]", params: { id: item.id } }) : undefined} />
+    )}
+      keyboardShouldPersistTaps="handled" contentContainerStyle={{padding: theme.spacing.base, gap: theme.spacing.base}}
       ListHeaderComponent={<View style={{gap: theme.spacing.sm}}>
         {/* L'avis embarqué de Le Chā, seulement si la base n'en publie aucun (jamais en double). */}
         {id === editorialReview.placeId && !search && !loading && !failed && rows.length === 0 ? <LeChaReviewLink placeId={id}/> : null}

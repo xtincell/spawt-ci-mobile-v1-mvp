@@ -5,10 +5,13 @@ import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { useTheme } from "../theme/ThemeProvider";
 import { readMenuItemRating, writeMenuItemRating } from "../lib/menu-item-ratings";
+import { useSpawterStore } from "../store/spawter-store";
+import { confirmedProducts, journalEntry } from "../lib/tasting";
+import type { SpawtCheckin } from "../types/spawt";
 import { Ico } from "./primitives/Ico";
 
-interface Props { owner?: string | undefined; dishId: string; name: string; published: boolean }
-export function DishRatingButton({ owner, dishId, name, published }: Props) {
+interface Props { owner?: string | undefined; dishId: string; placeId: string; placeName?: string | undefined; name: string; published: boolean }
+export function DishRatingButton({ owner, dishId, placeId, placeName, name, published }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors, spacing, radius, typography: { preset } } = useTheme();
@@ -16,6 +19,10 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
   const [phase, setPhase] = useState<"loading" | "ready" | "readingError" | "saving" | "writingError">("loading");
   const [saved, setSaved] = useState<number | null>(null);
   const [draft, setDraft] = useState<number | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const hasTasted = (visits: readonly SpawtCheckin[]) => visits.some(v =>
+    v.place_id === placeId && journalEntry(v, owner) && confirmedProducts(v.consumed_products).some(p => p.id === dishId));
+  const canRate = useSpawterStore(s => published && !!owner && owner === s.spawter?.id && hasTasted(s.spawts));
   const request = useRef(0);
   const writing = useRef(false);
   function close() {
@@ -26,7 +33,7 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
   async function open() {
     if (!owner) { router.push("/consent"); return; }
     const key = ++request.current;
-    setVisible(true); setPhase("loading"); setSaved(null); setDraft(null);
+    setClearing(false); setVisible(true); setPhase("loading"); setSaved(null); setDraft(null);
     try {
       const current = await readMenuItemRating(owner, dishId);
       if (key !== request.current) return;
@@ -35,6 +42,8 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
   }
   async function save(value: number | null) {
     if (!owner || writing.current) return;
+    const state = useSpawterStore.getState();
+    if (state.spawter?.id !== owner || (value !== null && (!published || !hasTasted(state.spawts)))) return;
     writing.current = true; setPhase("saving");
     try {
       await writeMenuItemRating(owner, dishId, value);
@@ -68,7 +77,14 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
              phase === "readingError" ? <View><Text accessibilityRole="alert" style={{ ...preset.body, color: colors.text.primary }}>{t("dish_rating.read_error")}</Text>
              <Pressable accessibilityRole="button" onPress={() => void open()} style={button}><Text style={{...preset.body,color:colors.brand.accent}}>{t("common.retry")}</Text></Pressable></View> :
              <>
-               {published && <View style={{flexDirection:"row", flexWrap:"wrap",gap:spacing.sm}}>
+               {published && !canRate && !clearing && <>
+                 <Text style={{ ...preset.body, color: colors.text.primary }}>{t("dish_rating.requires_tasting", { name })}</Text>
+                 <Pressable testID="dish-rating-taste" accessibilityRole="button" style={button} onPress={() => {
+                   close();
+                   router.push({ pathname: "/degustation", params: { placeId, ...(placeName ? { placeName } : {}) } });
+                 }}><Text style={{ ...preset.body, color: colors.brand.accent }}>{t("dish_rating.taste")}</Text></Pressable>
+               </>}
+               {canRate && !clearing && <View style={{flexDirection:"row", flexWrap:"wrap",gap:spacing.sm}}>
                  {[1,2,3,4,5].map(score => <Pressable key={score} testID={"dish-score-"+score} accessibilityRole="radio"
                    accessibilityState={{checked:draft===score,disabled:!active}} disabled={!active}
                    accessibilityLabel={t("dish_rating.score",{score})} onPress={() => setDraft(score)}
@@ -79,11 +95,17 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
                </View>}
                {phase === "writingError" && <Text accessibilityRole="alert" style={{...preset.small,color:colors.state.danger}}>{t("dish_rating.write_error")}</Text>}
                <View style={{ flexDirection:"row", flexWrap:"wrap", gap:spacing.sm }}>
-                 {published && <Pressable testID="dish-rating-save" accessibilityRole="button" disabled={!active || draft===null || draft===saved}
+                 {canRate && !clearing && <Pressable testID="dish-rating-save" accessibilityRole="button" disabled={!active || draft===null || draft===saved}
                    onPress={() => void save(draft)} style={{...button, borderRadius:radius.md, backgroundColor:colors.brand.accent, opacity:!active || draft===null || draft===saved ? .55 : 1}}>
                    <Text style={{...preset.body,color:colors.text.inverse}}>{t("dish_rating.save")}</Text>
                  </Pressable>}
-                 {saved !== null && <Pressable testID="dish-rating-clear" accessibilityRole="button" disabled={!active} onPress={() => void save(null)} style={button}>
+                 {clearing && <>
+                   <Text style={{ ...preset.body, color: colors.text.primary }}>{t("dish_rating.confirm_clear")}</Text>
+                   <Pressable testID="dish-rating-cancel" accessibilityRole="button" disabled={!active} onPress={() => setClearing(false)} style={button}>
+                     <Text style={{ ...preset.small, color: colors.text.primary }}>{t("common.cancel")}</Text>
+                   </Pressable>
+                 </>}
+                 {saved !== null && <Pressable testID={clearing ? "dish-rating-confirm" : "dish-rating-clear"} accessibilityRole="button" disabled={!active} onPress={() => clearing ? void save(null) : setClearing(true)} style={button}>
                    <Text style={{...preset.small,color:colors.text.secondary}}>{t("dish_rating.clear")}</Text>
                  </Pressable>}
                  {!published && saved===null && <Text style={{...preset.body,color:colors.text.secondary}}>{t("dish_rating.none")}</Text>}

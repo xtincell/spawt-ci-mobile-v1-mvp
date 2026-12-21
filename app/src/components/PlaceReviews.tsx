@@ -1,4 +1,8 @@
 import { useContentRevision } from "../lib/content-sync";
+import { useRouter } from "expo-router";
+import { useMenuItems } from "../lib/use-menu-items";
+import { useFlag } from "../store/feature-flags";
+import { PlaceReviewProductsCard } from "./place/PlaceReviewProductsCard";
 // Story 4.9 — Section "Ce qu'en dit la bande" sur la fiche lieu.
 // Story 4.12 — AC #4 : lien « Voir tous les avis (N) » → écran dédié quand le
 // total réel dépasse les 5 affichés. Le rendu d'avis est partagé via ReviewCard.
@@ -47,6 +51,21 @@ type FetchState =
   | { kind: "loading" }
   | { kind: "loaded"; reviews: PlaceReview[]; total: number }
   | { kind: "error" };
+
+// Une seule lecture du menu pour toutes les visites de la fiche.
+function VisitList({ placeId, reviews }: { placeId: string; reviews: PlaceReview[] }) {
+  const theme = useTheme();
+  const router = useRouter();
+  const social = useFlag("beta-social");
+  const menu = useMenuItems(placeId);
+  return <>{reviews.map(review => review.review_products?.length ?
+    <PlaceReviewProductsCard key={review.id} review={review} placeId={placeId}
+      menu={menu.loading || menu.failed ? [] : menu.items}
+      onDish={dish => router.push({ pathname: "/place/[id]", params: {id: placeId, tab: "menu", dish} })}
+      onOpen={social ? () => router.push({ pathname: "/bande/avis/[id]", params: { id: review.id } }) : undefined} />
+    : <ReviewCard expandable key={review.id} review={review} theme={theme} />
+  )}</>;
+}
 
 export function PlaceReviews({ placeId, limit = 5, compact = false, hideTitle = false, fetcher, counter, onSeeAll }: Props) {
   const contentRevision = useContentRevision();
@@ -145,7 +164,9 @@ export function PlaceReviews({ placeId, limit = 5, compact = false, hideTitle = 
 
       {!compact && state.kind === "loaded" && state.reviews.length > 0 ? (
         <View style={{ gap: theme.spacing.base }}>
-          {state.reviews.map((review) => (
+          {state.reviews.some(review => review.review_products?.length)
+            ? <VisitList placeId={placeId} reviews={state.reviews} />
+            : state.reviews.map((review) => (
             <ReviewCard expandable key={review.id} review={review} theme={theme} />
           ))}
           {/* AC #4 — bouton visible seulement si le total dépasse les avis

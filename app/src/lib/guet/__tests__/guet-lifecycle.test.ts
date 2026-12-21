@@ -63,6 +63,7 @@ import { useSpawterStore } from "../../../store/spawter-store";
 import { useFeatureFlagsStore } from "../../../store/feature-flags";
 import { useGuetActive } from "../../../store/guet-active";
 import { GUET_CONTEXT_KEY, readGuetContext, serialGuet } from "../guet-nearby";
+import { writeGuetChoice } from "../guet-disclosure";
 import { bootGuet, rearmGuet, setAndroidGuetChoice, setGuetOptOut, shutdownGuet, _resetOrchestratorForTest } from "../guet-orchestrator";
 
 const originalOS = Platform.OS;
@@ -120,6 +121,7 @@ beforeEach(async () => {
   mockDisarm.mockImplementation(async () => { mockArmed = false; });
   mockCancelNotifications.mockResolvedValue(undefined);
   setAccount("a");
+  await writeGuetChoice("a","accepted");
 });
 
 afterEach(async () => {
@@ -220,6 +222,7 @@ it("ignores account A's late catalogue response and arms only account B's contex
   const firstBoot = bootGuet();
   await started.promise;
   setAccount("b");
+  await writeGuetChoice("b","accepted");
   mockReadPlaces.mockResolvedValue({ data: [{ ...place, id: "b-place" }], error: null });
   const secondBoot = bootGuet();
   pending.resolve({ data: [{ ...place, id: "a-place" }], error: null });
@@ -361,9 +364,23 @@ it("never offers permissions or arms Android Guet in the no-background build, ev
   expect(await context()).toBeNull();
 });
 
-it("keeps the existing iOS Guet behavior with the Android-only build flag off", async () => {
+it("arms on iOS after explicit consent, independently of Android build flags", async () => {
   Platform.OS = "ios";
   mockAndroidGuetBuildEnabled = false;
   await bootGuet();
   expect(mockArm).toHaveBeenCalledTimes(1);
+});
+
+it("does not use a general GPS grant or another account’s consent to arm iOS", async () => {
+  Platform.OS = "ios";
+  setAccount("new-ios-user");
+  await useFeatureFlagsStore.getState().hydrate("new-ios-user");
+  await bootGuet();
+  await foreground();
+  expect(mockArm).not.toHaveBeenCalled();
+  expect(mockNotificationPermission).not.toHaveBeenCalled();
+  await setGuetOptOut(false);
+  expect(mockArm).toHaveBeenCalledTimes(1);
+  await setGuetOptOut(true);
+  expect(await readGuetContext()).toBeNull();
 });

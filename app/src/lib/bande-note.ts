@@ -12,12 +12,12 @@
 //   - aucun avis réel → pas de note : « Donne le 1er avis » ;
 //   - aucun avis de démonstration (`sample_size <= total_reviews`) → la note du serveur, exacte ;
 //   - les deux mêlés → la note est recalculée sur les seuls avis réels (vue `public_reviews`,
-//     `is_seed = false`), avec la formule du serveur : note globale pondérée par le stade, une décimale.
+//     `is_seed = false`), avec la formule du serveur : une voix par dégustation, arrondi final au dixième.
 // Drapeau éteint : rien ne change, chaque écran garde sa lecture de la 63.
 
 import { useEffect, useMemo, useState } from "react";
 import { useFlag } from "../store/feature-flags";
-import { STADE_WEIGHTS, type Stade } from "../types/stade";
+import { readReviewRatings } from "./review-ratings";
 import type { PlaceAdn } from "../types/place";
 import { subscribeReviewChanges } from "./review-events";
 
@@ -57,24 +57,27 @@ export function bandeNote(adn: AdnNote, real?: number | null): BandeNote {
 }
 
 export interface RealReviewRow {
+  note_cuisine?: number | null;
+  note_cadre?: number | null;
+  note_service?: number | null;
   note_globale?: number | null;
   note_etoiles?: number | null;
   stade?: string | null;
 }
 
-/** Formule du serveur (`recompute_place_adn_full`) : Σ(note globale × poids du stade) / Σ(poids), une décimale. */
+/** Une voix par dégustation. Seule la moyenne du lieu est arrondie ici. */
 export function realRatingFromReviews(rows: readonly RealReviewRow[]): number | null {
   let sum = 0;
-  let weights = 0;
+  let count = 0;
   for (const row of rows) {
-    const note = Number(row.note_globale ?? row.note_etoiles);
+    const details = readReviewRatings(row);
+    const note = details ? (details.note_cuisine + details.note_cadre + details.note_service) / 3
+      : Number(row.note_globale ?? row.note_etoiles);
     if (!Number.isFinite(note) || note < 1 || note > 5) continue;
-    const weight = STADE_WEIGHTS[(row.stade ?? "touriste") as Stade] ?? STADE_WEIGHTS.touriste;
-    sum += note * weight;
-    weights += weight;
+    sum += note;
+    count++;
   }
-  if (weights === 0) return null;
-  return Math.max(0, Math.min(5, Math.round((sum / weights) * 10) / 10));
+  return count ? Math.round((sum / count + Number.EPSILON) * 10) / 10 : null;
 }
 
 // ── Lecture des notes réelles des lieux à avis mêlés ─────────────────────
@@ -99,7 +102,7 @@ export async function fetchRealRatings(placeIds: readonly string[]): Promise<Map
   const { supabase } = await import("./supabase");
   const { data, error } = await supabase
     .from("public_reviews")
-    .select("place_id, note_globale, note_etoiles, stade")
+    .select("place_id, note_globale, note_etoiles, note_cuisine, note_cadre, note_service")
     .eq("is_seed", false)
     .in("place_id", [...placeIds])
     .limit(5000);

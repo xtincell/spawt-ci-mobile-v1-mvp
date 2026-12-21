@@ -20,7 +20,6 @@ import { DataLoadNotice } from "../src/components/DataLoadNotice";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { useSpawterStore } from "../src/store/spawter-store";
 import {
-  searchPlaces,
   EMPTY_FILTERS,
   isFiltersEmpty,
   type SearchFilters,
@@ -41,8 +40,12 @@ import {
 import { track } from "../src/lib/analytics";
 import { useSpawterPosition } from "../src/lib/use-spawter-position";
 import { useFlag } from "../src/store/feature-flags";
-import { useMenuItems, findMenuItems } from "../src/lib/use-menu-items";
-import { findCatalogDishes, type CatalogDish } from "../src/lib/place-menu-catalog";
+import { useMenuItems } from "../src/lib/use-menu-items";
+import type { CatalogDish } from "../src/lib/place-menu-catalog";
+import { findAddresses } from "../src/lib/spots-map";
+import { useMapRatings } from "../src/lib/use-map-ratings";
+import { getActiveCity } from "../src/lib/city";
+import { CatMark } from "../src/components/brand/CatMark";
 import { formatXofAmount, getPlaceBudgetTier, PLACE_BUDGET_TIERS, type PlaceBudgetTier } from "../src/lib/format-price";
 import { MenuItemCard } from "../src/components/MenuItemCard";
 import { useOutings } from "../src/store/outings-store";
@@ -101,21 +104,15 @@ export default function SearchScreen() {
     [position],
   );
 
-  const results = useMemo(
-    () => searchPlaces(places, query, filters, ctx),
-    [places, query, filters, ctx],
+  const ratings = useMapRatings(places);
+  const { names: results, dishes: dishResults, local: catalogResults, addresses } = useMemo(
+    () => findAddresses(places, menu.items, query, filters, ctx, null, ratings),
+    [places, menu.items, query, filters, ctx, ratings],
   );
-  const dishResults = useMemo(() => {
-    const eligible = new Set((isFiltersEmpty(filters) ? places : searchPlaces(places, "", filters, ctx)).map(p => p.id));
-    return findMenuItems(menu.items, query).filter(d => eligible.has(d.place_id));
-  }, [menu.items, query, filters, places, ctx]);
-  // La fiche n'a plus de recherche propre au menu (02/12/2026, « une seule recherche, dans le bandeau ») :
-  // la recherche générale trouve donc aussi les plats des menus relevés sur place, pas encore publiés en base.
-  const catalogResults = useMemo(() => {
-    const eligible = new Set((isFiltersEmpty(filters) ? places : searchPlaces(places, "", filters, ctx)).map(p => p.id));
-    return findCatalogDishes(menu.items, query, id => eligible.has(id))
-      .map(({ placeId, dish }) => ({ placeId, placeName: places.find(p => p.id === placeId)?.name ?? "", dish }));
-  }, [menu.items, query, filters, places, ctx]);
+  const openMap = () => {
+    if (query.trim()) void addRecentSearch(query.trim()).catch(() => undefined);
+    router.push({ pathname: "/(tabs)/carte", params: { q: query.trim(), filters: JSON.stringify(filters) } });
+  };
 
   // Debounce search_submitted event.
   useEffect(() => {
@@ -186,7 +183,7 @@ export default function SearchScreen() {
     });
   };
 
-  const showEmptyState = query.length === 0 && isFiltersEmpty(filters);
+  const showEmptyState = query.trim().length === 0 && isFiltersEmpty(filters);
   // `search_suggestions` est un ChatMoment canonique (chat-voice.ts) — passe
   // donc par `chatKey()` plutôt que de hand-construire la clé i18n, ce qui
   // évitait l'abstraction et bypassait `isChatSilent` au stade guide.
@@ -236,10 +233,25 @@ export default function SearchScreen() {
       </View>
 
       <DataLoadNotice loading={loading} failed={failed} onRetry={() => void reload()} />
+      {filters.distanceKm !== null && position.source !== "gps" && <Text style={{
+        ...theme.typography.preset.small, color: theme.colors.text.secondary, paddingHorizontal: theme.spacing.base,
+      }}>{t("cartePlus.fromCenter", { city: getActiveCity().name })}</Text>}
+      {!showEmptyState && addresses.length > 0 && <View style={{ paddingHorizontal: theme.spacing.base, paddingVertical: 4 }}>
+        <Pressable testID="search-open-map" accessibilityRole="button" onPress={openMap}
+          style={({ pressed }) => ({ minHeight: 48, flexDirection: "row", gap: 9, justifyContent: "center", alignItems: "center",
+            borderRadius: theme.radius.full, backgroundColor: pressed ? theme.colors.brand.accent : theme.colors.brand.deep })}>
+          <Ico name="map" color={theme.colors.text.inverse} size={20} />
+          <Text style={{ ...theme.typography.preset.small, fontFamily: "Gotham-Medium", color: theme.colors.text.inverse }}>
+            {t("cartePlus.mapResults", { count: addresses.length })}
+          </Text>
+        </Pressable>
+      </View>}
       {(loading || failed) && places.length === 0 ? null : showEmptyState ? (
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.lg }}
         >
+          <WikiButton />
           {recents.length > 0 ? (
             <View>
               <View
@@ -335,7 +347,7 @@ export default function SearchScreen() {
               {POPULAR_CUISINES.map((c) => (
                 <Chip
                   key={c}
-                  label={c}
+                  label={t("cuisine." + c)}
                   variant="outline"
                   onPress={() => handleToggle("cuisine", c)}
                 />
@@ -346,11 +358,12 @@ export default function SearchScreen() {
       ) : results.length === 0 && dishResults.length === 0 && catalogResults.length === 0 ? (
         <View style={{ flex: 1 }}>
           <DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />
-          <EmptyState
+          {!menu.loading && !menu.failed && <EmptyState
             icon="search"
             title={t("search.results_empty_title")}
             body={t("search.results_empty_body")}
-          />
+          />}
+          <WikiButton />
           {suggestionsEnabled ? (
             <Pressable
               onPress={() => router.push("/suggest-place" as never)}
@@ -379,7 +392,16 @@ export default function SearchScreen() {
       ) : (
         <FlatList
           data={results}
-          ListHeaderComponent={<View style={{ padding: theme.spacing.base, gap: theme.spacing.sm }}><DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />{dishResults.length || catalogResults.length ? <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("outings.dishes")}</Text> : null}{dishResults.map(item => <MenuItemCard buttonOnly={buttonOnly} key={item.id} item={item} />)}{catalogResults.map(({ placeId, placeName, dish }) => <CatalogDishResult key={placeId + dish.key} placeId={placeId} placeName={placeName} dish={dish} />)}</View>}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={<View style={{ padding: theme.spacing.base, gap: theme.spacing.sm }}>
+            <DataLoadNotice loading={menu.loading} failed={menu.failed} onRetry={menu.reload} />
+            {dishResults.length || catalogResults.length ? <>
+              <WikiButton />
+              <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{t("outings.dishes")}</Text>
+            </> : null}
+            {dishResults.map(item => <MenuItemCard buttonOnly={buttonOnly} key={item.id} item={item} />)}
+            {catalogResults.map(({ placeId, placeName, dish }) => <CatalogDishResult key={placeId + dish.key} placeId={placeId} placeName={placeName} dish={dish} />)}
+          </View>}
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ paddingBottom: theme.spacing["2xl"] }}
           renderItem={({ item }) => (
@@ -391,7 +413,8 @@ export default function SearchScreen() {
       <FilterSheet
         visible={sheetVisible}
         initialFilters={filters}
-        resultsCount={(f) => searchPlaces(places, query, f, ctx).length}
+        distanceHint={position.source === "gps" ? undefined : t("cartePlus.fromCenter", { city: getActiveCity().name })}
+        resultsCount={(f) => findAddresses(places, menu.items, query, f, ctx, null, ratings).addresses.length}
         budgetTiers={PLACE_BUDGET_TIERS.filter(tier => tier < 4 || places.some(p => getPlaceBudgetTier(p.price) === 4))}
         onApply={(f) => {
           setFilters(f);
@@ -407,13 +430,29 @@ export default function SearchScreen() {
   );
 }
 
+function WikiButton() {
+  const { colors, radius, typography: { preset } } = useTheme();
+  const { t } = useTranslation();
+  const router = useRouter();
+  return <Pressable testID="search-open-wiki" accessibilityRole="button" onPress={() => router.push("/saveurs" as never)}
+    style={({ pressed }) => ({ flexDirection: "row", gap: 10, alignItems: "center", minHeight: 56, paddingHorizontal: 12,
+      borderRadius: radius.lg, backgroundColor: pressed ? colors.surface.subtle : colors.surface.paper })}>
+    <CatMark pose="menu" size={46} />
+    <Text style={{ ...preset.h2, color: colors.brand.deep, flex: 1 }}>{t("cartePlus.wiki")}</Text>
+    <Ico name="chevron-right" color={colors.brand.deep} />
+  </Pressable>;
+}
+
 /** Un plat d'un menu relevé sur place : il ouvre le menu de la fiche sur ce plat. */
+import { DishVisualImage } from "../src/components/DishVisual";
+import { dishVisual } from "../src/lib/dish-visual";
 function CatalogDishResult({ placeId, placeName, dish }: { placeId: string; placeName: string; dish: CatalogDish }) {
   const theme = useTheme(); const { t } = useTranslation(); const router = useRouter();
   const price = formatXofAmount(dish.price);
   return <Pressable testID={`catalog-dish-${dish.key}`} accessibilityRole="button"
     onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId, tab: "menu", dish: dish.key } } as never)}
     style={{ gap: theme.spacing.xs, padding: theme.spacing.base, backgroundColor: theme.colors.surface.subtle, borderRadius: theme.radius.lg }}>
+    <DishVisualImage image={dishVisual(placeId,dish)} style={{height:124,borderRadius:theme.radius.md}} />
     <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{dish.name}</Text>
     <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{placeName}</Text>
     {price ? <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>{t("outings.price", { price })}</Text> : null}

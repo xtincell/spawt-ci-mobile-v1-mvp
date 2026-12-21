@@ -19,6 +19,7 @@ interface Props {
   resultsCount: (filters: SearchFilters) => number;
   onApply: (filters: SearchFilters) => void;
   onClose: () => void;
+  distanceHint?: string | undefined;
   /** Les niveaux proposés : la liasse n'apparaît que si un lieu y est, pour ne pas offrir un filtre vide. */
   budgetTiers?: readonly PlaceBudgetTier[];
 }
@@ -45,6 +46,7 @@ export function FilterSheet({
   resultsCount,
   onApply,
   onClose,
+  distanceHint,
   budgetTiers = PLACE_BUDGET_TIERS.filter(tier => tier < 4),
 }: Props) {
   const theme = useTheme();
@@ -173,7 +175,7 @@ export function FilterSheet({
                 {CUISINE_OPTIONS.map((c) => (
                   <Chip
                     key={c}
-                    label={c}
+                    label={t("cuisine." + c, { defaultValue: c })}
                     variant="dark"
                     selected={draft.cuisines.includes(c)}
                     onPress={() => toggleCuisine(c)}
@@ -215,6 +217,8 @@ export function FilterSheet({
               >
                 {t("search.filters_section_distance")}
               </Text>
+              {distanceHint && <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary,
+                marginBottom: theme.spacing.sm }}>{distanceHint}</Text>}
               <View
                 style={{
                   flexDirection: "row",
@@ -261,7 +265,7 @@ export function FilterSheet({
                     key={`r-${r ?? "any"}`}
                     label={
                       r === null
-                        ? t("search.distance_off")
+                        ? t("search.rating_off")
                         : t("search.rating_min", { value: r })
                     }
                     variant="dark"

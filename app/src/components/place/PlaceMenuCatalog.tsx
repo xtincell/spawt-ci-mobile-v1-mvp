@@ -1,18 +1,23 @@
-import { useMemo, useRef, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { useMemo, useState } from "react";
+import { Image, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
-import { type CatalogDish, inMenuId, leChaMenuId, localMenuPhotography, menuPreviews, placeDishes, previewPhotoCredit } from "../../lib/place-menu-catalog";
+import { type CatalogDish, inMenuId, leChaMenuId, localMenuPhotography, normalizedMenuText, placeDishes, previewPhotoCredit } from "../../lib/place-menu-catalog";
 import { useMenuItems } from "../../lib/use-menu-items";
 import { DataLoadNotice } from "../DataLoadNotice";
-import { CarouselNav } from "../CarouselNav";
+import { MenuTicket, type FactsProps } from "./EditorialPlace";
 import { Ico } from "../primitives/Ico";
 import { DishCard, DishSheet } from "./PlaceMenuDish";
-import { menuCoverPhoto, menuDishPhoto } from "./place-menu-photos";
+import { menuCoverPhoto, menuDishPhoto, menuTicketDishes } from "./place-menu-photos";
+import { dishVisual, type DishVisual } from "../../lib/dish-visual";
+import { DishVisualImage } from "../DishVisual";
 
 export interface PlaceMenuProps {
+  hasPhotos?: boolean;
+  facts?: FactsProps | undefined;
+  featuredDishId?: string | undefined;
   menuData?: ReturnType<typeof useMenuItems>;
   placeName?: string | undefined;
   locationLabel?: string | undefined;
@@ -29,8 +34,8 @@ function InfoButton({ open, inverse = false }: { open: () => void; inverse?: boo
   </Pressable>;
 }
 
-interface CoverProps extends PlaceMenuProps { photo?: ImageSourcePropType | undefined; onInfo: () => void }
-function MenuCover({ placeName, locationLabel, onBackToPlace, photo, onInfo }: CoverProps) {
+interface CoverProps extends PlaceMenuProps { visual?: DishVisual | undefined; photo?: ImageSourcePropType | undefined; onInfo: () => void }
+function MenuCover({ placeName, locationLabel, onBackToPlace, photo, visual, onInfo }: CoverProps) {
   const { t } = useTranslation();
   const { colors, spacing, typography: { preset } } = useTheme();
   const { width } = useWindowDimensions();
@@ -57,8 +62,9 @@ function MenuCover({ placeName, locationLabel, onBackToPlace, photo, onInfo }: C
     {/* La photo remplit un cadre qui prend la hauteur du bandeau : sans cadre, une image
         embarquée s'affiche à sa taille d'origine sous Android (environ cinq écrans de haut). */}
     {illustrated && <View testID="menu-cover-photo" style={{ width: "41%", alignSelf: "stretch", overflow: "hidden", borderTopLeftRadius: 55 }}>
-      <Image source={photo} resizeMode="cover" accessible={false} onError={() => setFailed(photoKey)}
-        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} />
+      {visual?<DishVisualImage image={visual} onFailure={()=>setFailed(photoKey)} style={{position:"absolute",top:0,bottom:0,left:0,right:0}}/>:
+        <Image source={photo} resizeMode="cover" accessible={false} onError={() => setFailed(photoKey)}
+          style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} />}
     </View>}
   </View>;
 }
@@ -71,26 +77,33 @@ function CatalogWithFetch(props: CatalogProps) {
   const menu = useMenuItems(props.placeId);
   return <CatalogBody {...props} menu={menu} />;
 }
-function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPlace, menu }: CatalogProps & { menu: ReturnType<typeof useMenuItems> }) {
+function CatalogBody({ facts, placeId, placeName, locationLabel, onOpenMenu, onBackToPlace, menu, featuredDishId, hasPhotos }: CatalogProps & { menu: ReturnType<typeof useMenuItems> }) {
   const { t } = useTranslation();
   const { colors, spacing, radius, typography: { preset } } = useTheme();
-  const { width } = useWindowDimensions();
   const { dish: linked } = useLocalSearchParams<{ dish?: string }>();
   const dishes = useMemo(() => placeDishes(placeId, menu.items), [placeId, menu.items]);
   const families = [...new Set(dishes.map(d => d.family))];
-  const [family, setFamily] = useState("");
+  const [family, setFamily] = useState<string>();
+  const [query, setQuery] = useState("");
   const [info, setInfo] = useState(false);
   const [chosen, setChosen] = useState<string | null | undefined>();
-  const [slide, setSlide] = useState(0);
-  const rail = useRef<ScrollView>(null);
   const selected = dishes.find(dish => dish.key === (chosen === undefined && !onOpenMenu ? linked : chosen));
-  const current = families.includes(family) ? family : families[0];
-  // Une seule recherche, dans le bandeau de la fiche (02/12/2026) : elle trouve aussi les plats.
-  // Le menu se parcourt par familles.
+  // Le produit du fil est visible en tête. Un lien de recherche ouvre aussi
+  // le détail, puis laisse sa rubrique sélectionnée à la fermeture.
+  const featured = dishes.find(d => d.key === (featuredDishId ?? linked));
+  const current = family !== undefined && families.includes(family) ? family : featured?.family ?? families[0];
+  // La recherche couvre toutes les familles. Effacer restaure la rubrique de départ.
+  const words = normalizedMenuText(query).split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
   const groups = new Map<string, CatalogDish[]>();
-  for (const dish of dishes) {
-    if (dish.family !== current) continue;
-    const heading = dish.section || dish.family;
+  for (const dish of featured ? [featured, ...dishes.filter(d => d !== featured)] : dishes) {
+    if (searching) {
+      const text = normalizedMenuText([dish.name, dish.family, dish.section, dish.description, ...dish.choices,
+        ...dish.variants.map(v => v.label), ...(dish.published?.aliases ?? [])].join(" "));
+      if (!words.every(word => text.includes(word))) continue;
+    } else if (dish.family !== current) continue;
+    const heading = searching && dish.family && dish.section && dish.family !== dish.section
+      ? [dish.family, dish.section].join(" · ") : dish.section || dish.family;
     const section = groups.get(heading);
     if (section) section.push(dish);
     else groups.set(heading, [dish]);
@@ -98,55 +111,37 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
   const sources = [...new Set(dishes.filter(d => d.observed || d.source).map(d => [
     d.source, d.observed ? t("outings.observed", { date: d.observed.split("-").reverse().join("/") }) : "",
   ].filter(Boolean).join(" · ")))];
-  // La sélection de l'Aperçu : les plats qui ont une photo d'abord (03/12/2026), puis la sélection habituelle.
-  const thumbnails = onOpenMenu ? [...new Set([...dishes.filter(dish => menuDishPhoto(placeId, dish)), ...menuPreviews(dishes, placeId)])].slice(0, 3) : [];
-  const reservePhoto = thumbnails.length > 0;
+  const thumbnails = useMemo(()=>onOpenMenu ? menuTicketDishes(placeId,dishes,featured) : [],[placeId,dishes,featured,!!onOpenMenu]);
   const openInfo = () => setInfo(true);
-  const cardWidth = Math.min(Math.round(width * 0.64), 260);
-  const step = cardWidth + spacing.md;
-  const goSlide = (delta: number) => {
-    const next = Math.min(thumbnails.length - 1, Math.max(0, slide + delta));
-    rail.current?.scrollTo({ x: next * step, animated: true });
-    setSlide(next);
-  };
   const notice = <DataLoadNotice loading={menu.loading && !dishes.length} failed={menu.failed} onRetry={menu.reload} />;
-  const empty = !dishes.length && !menu.loading && !menu.failed
+  const empty = !dishes.length && !hasPhotos && !menu.loading && !menu.failed
     ? <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("place.menu_empty_title")}</Text> : null;
   return <View testID="place-native-menu">
-    {/* « Au menu » de l'Aperçu, comme la maquette (03/12/2026) : une carte, « Sélection de la carte 1 / 3 »,
-        les plats en carrousel (le suivant dépasse), puis « Voir tout le menu » en bouton plein. */}
-    {onOpenMenu ? <View testID="place-menu-card" style={{ padding: spacing.base, gap: spacing.md, borderRadius: radius.lg, borderWidth: 1,
-      borderColor: colors.border.subtle, backgroundColor: colors.surface.raised, overflow: "hidden" }}>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Text accessibilityRole="header" style={{ ...preset.display, fontSize: 24, lineHeight: 28, flex: 1, color: colors.text.primary }}>{t("menu_detail.preview")}</Text>
-        <InfoButton open={openInfo} />
-      </View>
+    {onOpenMenu ? <MenuTicket placeId={placeId} place={facts?.place} facts={facts} name={placeName} location={locationLabel}
+      dishes={thumbnails} info={openInfo} full={onOpenMenu} open={setChosen}>
       {notice}{empty}
-      {!!thumbnails.length && <>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm }}>
-          <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, flexShrink: 1, color: colors.brand.deep }}>{t("menu_detail.selection")}</Text>
-          {thumbnails.length > 1 ? <CarouselNav index={slide} count={thumbnails.length} onPrevious={() => goSlide(-1)} onNext={() => goSlide(1)}
-            previousLabel={t("home.carousel_previous")} nextLabel={t("home.carousel_next")} /> : null}
-        </View>
-        <ScrollView ref={rail} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast"
-          scrollEventThrottle={32} onScroll={e => setSlide(Math.max(0, Math.min(thumbnails.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}
-          style={{ marginRight: -spacing.base }} contentContainerStyle={{ gap: spacing.md, alignItems: "stretch", paddingRight: spacing.base }}>
-          {thumbnails.map(dish => <DishCard key={dish.key} dish={dish} photo={menuDishPhoto(placeId, dish)}
-            reservePhoto={reservePhoto} width={cardWidth} open={() => setChosen(dish.key)} />)}
-        </ScrollView>
-        <Pressable testID="open-full-menu" accessibilityRole="button" onPress={onOpenMenu}
-          style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: spacing.base, flexDirection: "row", alignItems: "center", justifyContent: "center",
-            gap: spacing.sm, backgroundColor: colors.brand.deep, borderRadius: radius.full, opacity: pressed ? 0.85 : 1 })}>
-          <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: 15, color: colors.text.inverse }}>{t("menu_detail.full")}</Text>
-          <Ico name="arrow-right" size={17} color={colors.text.inverse} />
-        </Pressable>
-      </>}
-    </View> : <View style={{ borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surface.subtle }}>
-      <MenuCover placeName={placeName} locationLabel={locationLabel} onBackToPlace={onBackToPlace} photo={menuCoverPhoto(placeId, dishes)} onInfo={openInfo} />
+      {hasPhotos && !dishes.length ? <Pressable testID="open-photo-menu" onPress={onOpenMenu} accessibilityRole="button"
+        style={{backgroundColor:colors.chat.djidji, minHeight:48, justifyContent:"center", alignItems:"center", borderRadius:24}}>
+        <Text style={{...preset.body,color:colors.text.inverse}}>{t("planches.photo")}</Text>
+      </Pressable> : null}
+    </MenuTicket> : <View style={{ borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surface.subtle }}>
+      <MenuCover visual={featured && dishVisual(placeId,featured)} placeName={placeName} locationLabel={locationLabel} onBackToPlace={onBackToPlace} photo={featured ? menuDishPhoto(placeId, featured) : menuCoverPhoto(placeId, dishes)} onInfo={openInfo} />
       <View style={{ paddingHorizontal: spacing.base, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.md }}>
         {notice}{empty}
+        {linked && !featured && !menu.loading && !menu.failed ? <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("outings.retired")}</Text> : null}
         {!!dishes.length && <>
-          {families.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, borderColor: colors.border.strong,
+            borderRadius: radius.md, paddingLeft: spacing.md, backgroundColor: colors.surface.raised }}>
+            <Ico name="search" size={18} color={colors.text.secondary} />
+            <TextInput testID="menu-search" accessibilityLabel={t("menu_detail.search")} placeholder={t("menu_detail.search")}
+              value={query} onChangeText={setQuery} maxLength={120} autoCorrect={false} returnKeyType="search"
+              placeholderTextColor={colors.text.tertiary} style={{ ...preset.body, color: colors.text.primary, flex: 1, minHeight: 46 }} />
+            {query.length > 0 && <Pressable testID="menu-search-clear" accessibilityRole="button" accessibilityLabel={t("common.clear")}
+              onPress={() => setQuery("")} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}>
+              <Ico name="close" size={18} color={colors.text.primary} />
+            </Pressable>}
+          </View>
+          {!searching && families.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
             {families.map(name => {
               const active = current === name;
               return <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} key={name}
@@ -162,11 +157,11 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
             </View> : null}
             {entries.map(dish => <DishCard key={dish.key} dish={dish} photo={menuDishPhoto(placeId, dish)} open={() => setChosen(dish.key)} />)}
           </View>)}
-          {!groups.size && <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("menu_detail.no_results")}</Text>}
+          {!groups.size && <Text accessibilityLiveRegion="polite" style={{ ...preset.body, color: colors.text.secondary }}>{t("menu_detail.no_results")}</Text>}
         </>}
       </View>
     </View>}
-    {selected && <DishSheet dish={selected} photo={menuDishPhoto(placeId, selected)} close={() => setChosen(null)} />}
+    {selected && <DishSheet dish={selected} address={placeName} photo={menuDishPhoto(placeId, selected)} close={() => setChosen(null)} />}
     {info && <Modal visible transparent animationType="fade" onRequestClose={() => setInfo(false)}>
       <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay.modal }}>
         <SafeAreaView style={{ maxHeight: "85%", backgroundColor: colors.surface.raised, padding: spacing.lg, gap: spacing.md, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>

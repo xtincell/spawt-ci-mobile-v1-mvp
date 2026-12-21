@@ -21,6 +21,7 @@ jest.mock("../storage-photos", () => ({
   ),
 }));
 import { listCommunityPageFromSupabase } from "../community.supabase";
+import { resolveReviewPhotoUrls } from "../storage-photos";
 import { communityPage, mergeCommunity } from "../community";
 import type { MeuteActivityItem } from "../data-source";
 const place = {
@@ -48,6 +49,45 @@ const review = (n: number) => ({
 beforeEach(() => {
   mockCalls.length = 0;
   for (const key in mockRows) delete mockRows[key];
+});
+it("ouvre le produit de la première photo encore disponible, même si la première URL a expiré", async () => {
+  mockRows.public_reviews = { data: [{
+    ...review(2), photos: ["expired", "valid"],
+    review_products: [
+      { id: id(30), name: "Riz", rating: 5, photo_indexes: [0] },
+      { id: id(31), name: "Bao", rating: 3, photo_indexes: [1] },
+    ],
+  }], error: null };
+  jest.mocked(resolveReviewPhotoUrls).mockResolvedValueOnce(new Map([["valid", "signed"]]));
+  const page = await listCommunityPageFromSupabase();
+  expect(page.items[0]).toMatchObject({ photo_dish_id: id(31), photos: ["signed"] });
+  expect(page.items[0]?.review_products).toEqual([
+    { id: id(30), name: "Riz", rating: 5 },
+    { id: id(31), name: "Bao", rating: 3, photo_indexes: [0] },
+  ]);
+});
+it("conserve les produits publics sans charger de données privées si la signature des photos est refusée", async () => {
+  mockRows.public_reviews = { data: [{
+    ...review(2), photos: ["refused"], consumed_products: [{ name: "Plat privé" }],
+    review_products: [{ id: id(31), name: "Bao", rating: 3, price_paid_xof: 2500, photo_indexes: [0] }],
+  }], error: null };
+  jest.mocked(resolveReviewPhotoUrls).mockRejectedValueOnce(new Error("denied"));
+  const { items } = await listCommunityPageFromSupabase();
+  expect(items[0]).toMatchObject({ photos: [], review_products: [{ id: id(31), name: "Bao", rating: 3, price_paid_xof: 2500 }] });
+  expect(items[0]?.photo_dish_id).toBeUndefined();
+  expect(JSON.stringify(items)).not.toContain("Plat privé");
+});
+it("ne décale pas une attribution sur un chemin invalide et ne choisit pas entre deux produits", async () => {
+  mockRows.public_reviews = { data: [{
+    ...review(3), photos: [null, "shared"],
+    review_products: [
+      { id: id(30), name: "Riz", rating: 5, photo_indexes: [1] },
+      { id: id(31), name: "Bao", rating: 3, photo_indexes: [1] },
+    ],
+  }], error: null };
+  const { items } = await listCommunityPageFromSupabase();
+  expect(items[0]?.photo_dish_id).toBeUndefined();
+  expect(items[0]?.review_products?.map(p => p.photo_indexes)).toEqual([[0], [0]]);
 });
 it("reads other members through the public profile projection and published places only", async () => {
   mockRows.public_reviews = { data: [review(2)], error: null };

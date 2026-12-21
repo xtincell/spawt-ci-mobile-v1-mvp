@@ -31,6 +31,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { Masthead } from "../../src/components/Masthead";
 import { BETA_HOME_MODES, HOME_MODES, ModeStories, type ModeKey } from "../../src/components/ModeStories";
 import { ModeHeader } from "../../src/components/ModeHeader";
+import { MokaGuide } from "../../src/components/MokaGuide";
 import { BestRated, SectionHead } from "../../src/components/HomeFeedSections";
 import { HomeFeedEnd, HomeMapBanner, HomePalaisBanner } from "../../src/components/HomeFeedVisuals";
 import { FocusContent } from "../../src/components/FocusContent";
@@ -259,7 +260,7 @@ export default function HomeD() {
     };
   }, [activityEnabled, places, contentRevision]);
 
-  const onUnePress = (item: PlaceWithScore, tab?: "avis") => {
+  const onUnePress = (item: PlaceWithScore, tab?: "avis", dishId?: string) => {
     navigate(() => {
       track({
         name: "feed_card_clicked",
@@ -272,7 +273,7 @@ export default function HomeD() {
       });
       router.push({
         pathname: "/place/[id]",
-        params: { id: item.place.id, ref: "feed", ...(tab ? { tab } : {}) },
+        params: { id: item.place.id, ref: "feed", ...(tab ? { tab } : {}), ...(dishId ? { dishId } : {}) },
       });
     });
   };
@@ -411,6 +412,7 @@ export default function HomeD() {
                 {mode !== "rapide" && mode !== "spawters" ? (
                   <ModeHeader
                     mode={mode}
+                    city={mode==="suggestions" ? getActiveCity().name : undefined}
                     tight={mode === "suggestions"}
                     title={mode === "suggestions"
                       ? t("home.discover_city", { city: getActiveCity().name })
@@ -470,6 +472,7 @@ export default function HomeD() {
                       mode="suggestions"
                       ranked={shown}
                       onPlacePress={onUnePress}
+                      productsEnabled={betaHome}
                       refreshKey={editorialRefresh}
                       inventoryPending={loading || failed}
                       hasGps={position.source === "gps"}
@@ -489,6 +492,9 @@ export default function HomeD() {
                       }
                     />)}
                     {betaHome ? holidayTile ?? eventsWeek : null}
+                    {betaHome && !zero ? <OutingDiscovery buttonOnly ranked={shown} onOpen={onUnePress}
+                      hasGps={position.source==="gps"} refreshKey={editorialRefresh}/> : null}
+                    <MokaGuide />
                     {!betaHome ? holidayEditorialCard : null}
                     {/* Un emplacement saisonnier, partagé avec Wrapped. */}
                     {wrappedOnHome ? (
@@ -503,10 +509,10 @@ export default function HomeD() {
                       </View>
                     ) : null}
                     {/* Le fil, sous les suggestions : d'abord ce que la Bande note le mieux. */}
-                    <BestRated buttonOnly={betaHome} ranked={ranked} onPlacePress={onUnePress} onDecide={() => selectMode("rapide")} />
+                    {!zero && <BestRated buttonOnly={betaHome} ranked={shown} onPlacePress={onUnePress} onDecide={() => selectMode("rapide")} />}
                     {!betaHome ? <HomeMapBanner city={getActiveCity().name} onPress={openMap} /> : null}
                     {!betaHome ? <EditorialDiscovery /> : null}
-                    <OutingDiscovery buttonOnly={betaHome} ranked={ranked} />
+                    {!betaHome ? <OutingDiscovery ranked={ranked} /> : null}
                     <HomePalaisBanner onPress={() => router.navigate("/(tabs)/profile")} />
                     <Announcements compact />
                     <GrowTheBande />

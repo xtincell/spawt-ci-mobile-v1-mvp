@@ -34,7 +34,8 @@ export default function SettingsScreen() {
   const spawter = useSpawterStore((s) => s.spawter);
   const reset = useSpawterStore((s) => s.reset);
 
-  const [guetOff, setGuetOff] = useState(false);
+  const [guetOff, setGuetOff] = useState(true);
+  const guetEnabled = useFlag("guet-proximity-v2");
   const [deleting, setDeleting] = useState(false);
   const suggestionsEnabled = useFlag("suggestions-lieux");
   // Résa 1-tap — entrée « Mes réservations » (flag OFF par défaut → absente).
@@ -43,12 +44,24 @@ export default function SettingsScreen() {
   const connexionV2 = useFlag("onboarding-v2");
 
   useEffect(() => {
-    void isGuetOptedOut().then(setGuetOff);
-  }, []);
+    let current = true;
+    setGuetOff(true);
+    void isGuetOptedOut().then(value => { if (current) setGuetOff(value); });
+    return () => { current = false; };
+  }, [spawter?.id]);
 
   const onToggleGuet = (value: boolean) => {
-    setGuetOff(value);
-    void setGuetOptOut(value);
+    const apply = async () => {
+      if (!spawter || useSpawterStore.getState().spawter?.id !== spawter.id) return;
+      try { await setGuetOptOut(value); }
+      catch { Alert.alert(t("guet_disclosure.save_failed")); }
+      if (useSpawterStore.getState().spawter?.id === spawter.id) setGuetOff(await isGuetOptedOut());
+    };
+    if (value) { void apply(); return; }
+    Alert.alert(t("guet_disclosure.title"), t("guet_disclosure.android_body"), [
+      { text:t("guet_disclosure.later"), style:"cancel" },
+      { text:t("guet_disclosure.continue"), onPress:()=>void apply() }
+    ]);
   };
 
   const signOut = async () => {
@@ -119,7 +132,8 @@ export default function SettingsScreen() {
         </Text>
 
         {/* Le Guet */}
-        {isGuetAvailableForBuild() ? <SectionTitle theme={theme} label={t("settings.section_guet")} /> : null}
+        {isGuetAvailableForBuild() && ((guetEnabled && spawter?.geoloc_consent_at) || !guetOff) ? <>
+        <SectionTitle theme={theme} label={t("settings.section_guet")} />
         {Platform.OS === "android" ? <AndroidGuetDisclosure placement="settings" /> : <Row theme={theme}>
           <View style={{ flex: 1, paddingRight: theme.spacing.base }}>
             <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>
@@ -136,6 +150,7 @@ export default function SettingsScreen() {
             trackColor={{ true: theme.colors.brand.primary, false: undefined }}
           />
         </Row>}
+        </> : null}
         <LinkRow
           theme={theme}
           label={t("settings.system_settings")}

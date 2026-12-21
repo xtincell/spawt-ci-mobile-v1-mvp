@@ -276,11 +276,6 @@ export function bandeInviteUrl(code: string | null | undefined): string {
   return clean && /^[A-Za-z0-9]{6}$/.test(clean) ? `${SITE_URL}/?ref=${encodeURIComponent(clean)}` : SITE_URL;
 }
 
-/** Le vote du Crew part par un lien https (aperçu dans WhatsApp) : la page de vote est sur le site. */
-export function crewVoteUrl(code: string): string {
-  return `${SITE_URL}/vote/${encodeURIComponent(code.trim().toUpperCase())}`;
-}
-
 // ── Les choix du Chat ──────────────────────────────────────────────────────
 
 /**

@@ -20,7 +20,10 @@ interface Props extends PlaceMenuProps {
 }
 
 export function PlaceMenuTab({ urls, placeId, ...props }: Props) {
-  return placeId ? <PlaceMenuCatalog key={placeId} placeId={placeId} {...props} /> : <MenuPhotos urls={urls} />;
+  return placeId ? <>
+    <PlaceMenuCatalog key={placeId} placeId={placeId} hasPhotos={urls?.some(u=>/^(?:https?|storage):\/\//i.test(u))} {...props} />
+    {!props.onOpenMenu && urls?.length>0 ? <MenuPhotos key={"photos-"+placeId} urls={urls} hideEmpty/> : null}
+  </> : <MenuPhotos urls={urls} />;
 }
 function MenuPhotos({ urls, hideEmpty = false }: { urls: readonly string[]; hideEmpty?: boolean }) {
   const { t } = useTranslation();

@@ -1,3 +1,15 @@
+import type { ReviewDish } from "../lib/review-structured";
+import type { StarRating } from "../lib/review-ratings";
+
+export interface ReviewProduct {
+  id: string | null;
+  name: string;
+  rating: StarRating;
+  comment?: string;
+  price_paid_xof?: number;
+  photo_indexes?: number[];
+}
+
 // PRD §3.1 Feature 5 + §13.7 — table spawt_checkin (mécanisme du Guet)
 //
 // Le Guet : le Chat fait le guet en silence quand tu approches d'un lieu
@@ -41,7 +53,10 @@ export interface SpawtCheckin {
   /** Avis attaché — null si check-in passif sans note (poids 0.5x) */
   note_etoiles: 1 | 2 | 3 | 4 | 5 | null;
   /** Absentes dans les anciens caches ; nulles pour les avis à note unique. */
-  note_cuisine?: 1 | 2 | 3 | 4 | 5 | null;
+  note_cuisine?: number | null;
+  /** Journal du propriétaire. Seule la sélection review_products figure dans les vues publiques. */
+  consumed_products?: ReviewDish[] | null;
+  review_products?: ReviewProduct[] | null;
   note_cadre?: 1 | 2 | 3 | 4 | 5 | null;
   note_service?: 1 | 2 | 3 | 4 | 5 | null;
   texte_avis: string | null;

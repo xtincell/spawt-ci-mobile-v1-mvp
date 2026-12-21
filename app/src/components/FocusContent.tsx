@@ -15,6 +15,7 @@ import { DataLoadNotice } from "./DataLoadNotice";
 import { ModeHeader } from "./ModeHeader";
 import { PlaceCover } from "./PlaceCover";
 import { FicheButton } from "./place/FicheButton";
+import { Ico } from "./primitives/Ico";
 
 const RESULT_LIMIT = 3;
 
@@ -28,7 +29,9 @@ export function FocusContent({ ranked, hasGps, active, onOpen }: {
   const router = useRouter();
   const { colors, radius, spacing, typography: { preset } } = useTheme();
   const exploreEnabled = useFlag("mode-explore");
-  const crewEnabled = useFlag("mode-crew") && useFlag("beta-social");
+  const crew = useFlag("mode-crew");
+  const social = useFlag("beta-social");
+  const crewEnabled = crew && social;
   const city = getActiveCity().code;
   const revision = useContentRevision();
   const ambiances = usePlaceAmbiances(active);
@@ -116,12 +119,12 @@ export function FocusContent({ ranked, hasGps, active, onOpen }: {
         <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("betaHome.focus.method")}</Text>
         <DataLoadNotice loading={loading} failed={failed} onRetry={() => setRetry(value => value + 1)} />
       </> : null}
-      <FicheButton label={t("betaHome.focus.pro")} icon="search" onPress={() => setPro(value => !value)}
+      <FicheButton label={t("betaHome.focus.pro")} icon={<Ico name="search" color={pro ? colors.text.inverse : colors.brand.deep} />} onPress={() => setPro(value => !value)}
         testID="focus-pro" filled={pro} />
       {pro ? <View testID="focus-pro-options" style={{ gap: spacing.xs }}>
-        <FicheButton label={t("betaHome.focus.advanced")} icon="search" onPress={() => router.push("/search")} />
-        <FicheButton label={t("betaHome.focus.saved")} icon="bookmark" onPress={() => router.push("/saved")} />
-        {crewEnabled ? <FicheButton label={t("betaHome.focus.plan")} icon="users" onPress={() => router.push("/bande/decider")} /> : null}
+        <FicheButton label={t("betaHome.focus.advanced")} icon={<Ico name="search" color={colors.brand.deep} />} onPress={() => router.push("/search")} />
+        <FicheButton label={t("betaHome.focus.saved")} icon={<Ico name="bookmark" color={colors.brand.deep} />} onPress={() => router.push("/saved")} />
+        {crewEnabled ? <FicheButton label={t("betaHome.focus.plan")} icon={<Ico name="users" color={colors.brand.deep} />} onPress={() => router.push("/bande/decider")} /> : null}
       </View> : null}
       {fallback.length ? <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("betaHome.focus.fallback")}</Text> : null}
       {displayed.length === 0 && (selectedOrder !== "service" || (!loading && !failed)) ? (
@@ -143,7 +146,7 @@ export function FocusContent({ ranked, hasGps, active, onOpen }: {
               {t("betaHome.focus.measured", { minutes: rating.minutes, count: rating.samples })}
             </Text> : null}
             <FicheButton label={t("home.card_open")} accessibilityLabel={t("home.card_open_aria", { name: item.place.name })}
-              onPress={() => onOpen(item)} icon="arrow-right" filled />
+              onPress={() => onOpen(item)} icon={<Ico name="arrow-right" color={colors.text.inverse} />} filled />
           </View>
         </View>;
       })}

@@ -1,3 +1,5 @@
+import { confirmedProducts, journalEntry } from "./tasting";
+import type { ReviewDish } from "./review-structured";
 import type { SpawtCheckin } from "../types/spawt";
 import type { UserPalais } from "../types/palais";
 import { buildManualSpawt } from "./guet/guet-spawt-actions";
@@ -30,6 +32,9 @@ export function startManualReview(input: {
   spawterId: string; placeId: string;
   lat: number | null; lng: number | null; verified?: boolean;
   placeSignals?: readonly string[];
+  products: readonly ReviewDish[];
+  resumeId?: string;
+  replacePrivate?: (row: SpawtCheckin) => Promise<void>;
   spawts: readonly SpawtCheckin[];
   register: (row: SpawtCheckin) => Promise<void>;
 }): Promise<SpawtCheckin> {
@@ -37,17 +42,22 @@ export function startManualReview(input: {
   const pending = inFlight.get(key);
   if (pending) return pending;
   const action = (async () => {
-    const reusable = input.spawts.find(s => s.spawter_id === input.spawterId && s.place_id === input.placeId
-      && !s.is_seed && !s.is_cancelled && s.note_etoiles === null
-      && Date.now() - Date.parse(s.arrived_at) < 4 * 3600_000);
-    const row = reusable ?? {
+    const products = confirmedProducts(input.products);
+    if (!products.length || products.length !== input.products.length) throw Error("missing_tasting_products");
+    // Le délai sert à proposer la reprise, jamais à fusionner deux repas d'office.
+    const reusable = input.spawts.find(s => s.id === input.resumeId && journalEntry(s, input.spawterId)
+      && s.place_id === input.placeId && s.note_etoiles === null);
+    if (input.resumeId && !reusable) throw Error("tasting_not_editable");
+    const row: SpawtCheckin = reusable ? { ...reusable, consumed_products: products, updated_at: new Date().toISOString() } : {
       ...buildManualSpawt(input.spawterId, input.placeId, input.lat ?? 0, input.lng ?? 0),
       geolocation_lat: input.lat, geolocation_lng: input.lng,
-      is_verified: false,
-      geolocation_source: "manual" as const,
+      is_verified: false, geolocation_source: "manual", consumed_products: products,
     };
     if (input.placeSignals) await saveReviewPlaceSignals(input.spawterId, row.id, input.placeSignals);
-    if (!reusable) await input.register(row);
+    if (reusable) {
+      if (input.replacePrivate) await input.replacePrivate(row);
+      else if (JSON.stringify(reusable.consumed_products) !== JSON.stringify(products)) throw Error("tasting_not_editable");
+    } else await input.register(row);
     const receipt = await persistReviewSpawt(row);
     if (receipt.persisted === "remote") {
       const { verifyVisitPresence, readVerifiedVisit } = await import("./visit-presence");

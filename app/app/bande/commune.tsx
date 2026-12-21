@@ -1,9 +1,8 @@
 // Les voix de ta commune (bêta 2, drapeau `beta-social`), maquette `bande-commune`.
 //
 // Les Spawters dont les avis, sur un passage vérifié, ont été jugés utiles ce mois-ci dans la commune
-// choisie : des visages, ni rang ni nombre (ordre alphabétique). Sans voix, ou tant que la migration
-// 0106 n'est pas appliquée (`commune_voices`), l'écran est l'invitation, avec ce qui compte en trois
-// pictos et « Spawter un lieu ».
+// choisie : des visages, ni rang ni nombre (ordre alphabétique). Seule une réponse vide confirmée
+// déclenche l'invitation. Une lecture indisponible permet de réessayer dans la même commune.
 
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
@@ -14,9 +13,11 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { Ico } from "../../src/components/primitives/Ico";
 import { CatMark } from "../../src/components/brand/CatMark";
 import { SpawterAvatar } from "../../src/components/SpawterAvatar";
+import { DataLoadNotice } from "../../src/components/DataLoadNotice";
 import { BandeGate, BandeLoading, BandePage } from "../../src/components/bande/BandeGate";
 import { AnyIco, BandeTop, type AnyIcon } from "../../src/components/bande/BandeParts";
 import { listCommuneVoices } from "../../src/lib/bande-social-data";
+import { withReadTimeout } from "../../src/lib/data-read-error";
 import { communeNeighborhoods, communeOf, monthWindow, orderVoices, type Voice } from "../../src/lib/bande-social";
 import { getActiveCity } from "../../src/lib/city";
 import { useSpawterStore } from "../../src/store/spawter-store";
@@ -33,7 +34,9 @@ function Commune() {
   const communes = useMemo(() => getActiveCity().communes.filter((c) => c.code !== "autre"), []);
   const [code, setCode] = useState(() => communeOf(neighborhood, communes) ?? "cocody");
   const [choosing, setChoosing] = useState(false);
-  const [voices, setVoices] = useState<Voice[] | null | undefined>(undefined);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ code: string; voices: Voice[] | null }>();
+  const voices = result?.code === code ? result.voices : undefined;
   const commune = communes.find((c) => c.code === code) ?? communes[0];
   const name = commune ? t(`onboarding.commune.${commune.code}`, { defaultValue: commune.name }) : "";
   const win = useMemo(() => monthWindow(new Date()), []);
@@ -42,11 +45,13 @@ function Commune() {
   useEffect(() => {
     if (!commune) return undefined;
     let alive = true;
-    setVoices(undefined);
-    void listCommuneVoices(communeNeighborhoods(commune.code, commune.name), win.from, win.to)
-      .then((read) => { if (alive) setVoices(read ? orderVoices(read) : null); });
+    setResult(undefined);
+    void withReadTimeout("commune_voices", () =>
+      listCommuneVoices(communeNeighborhoods(commune.code, commune.name), win.from, win.to))
+      .then((read) => { if (alive) setResult({ code, voices: read ? orderVoices(read) : null }); })
+      .catch(() => { if (alive) setResult({ code, voices: null }); });
     return () => { alive = false; };
-  }, [commune, win]);
+  }, [commune, code, win, attempt]);
 
   const rule = (icon: AnyIcon, label: string) => (
     <View key={label} style={{ flex: 1, alignItems: "center", gap: spacing.xs, paddingVertical: spacing.md, paddingHorizontal: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border.hairline, backgroundColor: colors.surface.raised }}>
@@ -70,7 +75,9 @@ function Commune() {
       </View>
       <Text style={{ ...preset.body, color: colors.text.secondary, marginHorizontal: spacing.base, marginTop: spacing.md }}>{t("betaSocial.commune.chapo")}</Text>
 
-      {voices === undefined ? <BandeLoading /> : voices && voices.length ? (
+      {voices === undefined ? <BandeLoading /> : voices === null ? (
+        <DataLoadNotice loading={false} failed onRetry={() => setAttempt((n) => n + 1)} />
+      ) : voices.length ? (
         <View testID="bande-voices" style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.base, marginHorizontal: spacing.base, marginTop: spacing.base }}>
           {voices.map((v) => (
             <Pressable key={v.spawter_id} testID={`bande-voice-${v.spawter_id}`} accessibilityRole="button" accessibilityLabel={t("betaSocial.commune.voice_aria", { name: v.display_name })}

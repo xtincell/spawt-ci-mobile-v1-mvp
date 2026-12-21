@@ -26,9 +26,12 @@ describe("bandeNote", () => {
 });
 
 describe("realRatingFromReviews", () => {
-  it("suit la formule du serveur : note globale pondérée par le stade, une décimale", () => {
-    // Touriste ×1, Guide ×3 : (3 × 1 + 5 × 3) / 4 = 4,5.
-    expect(realRatingFromReviews([{ note_globale: 3, stade: "touriste" }, { note_globale: 5, stade: "guide" }])).toBe(4.5);
+  it("compte une voix par dégustation et ne fait aucun arrondi intermédiaire", () => {
+    expect(realRatingFromReviews([
+      { note_cuisine: 4, note_cadre: 4, note_service: 3, note_globale: 3.7 },
+      { note_cuisine: 4, note_cadre: 4, note_service: 4, note_globale: 4 },
+    ])).toBe(3.8);
+    expect(realRatingFromReviews([{ note_globale: 3, stade: "touriste" }, { note_globale: 5, stade: "guide" }])).toBe(4);
     expect(realRatingFromReviews([{ note_globale: 3.66, stade: "touriste" }])).toBe(3.7);
   });
   it("retombe sur la note en étoiles, et ignore ce qui n'est pas une note", () => {
