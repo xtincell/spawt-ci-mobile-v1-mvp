@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { portalSelection } from "../data/portal-selection";
 import type { Place } from "../types/place";
 import { useTheme } from "../theme/ThemeProvider";
@@ -18,15 +18,15 @@ interface Props {
 export function HomePlaceCover({ place, index, width, height, insetTop }: Props) {
   const { colors } = useTheme();
   const [failed, setFailed] = useState<string[]>([]);
+  const [loadedUri, setLoadedUri] = useState<string>();
   const uri = [place.cover_photo_url, ...(place.gallery_urls ?? [])]
     .map(url => url?.trim())
     .find(url => url && /^https?:\/\//i.test(url) && !failed.includes(url));
   const local = portalSelection.find(row => row.id === place.id);
   const portal = !failed.includes("portal") && local;
   const source = uri ? { uri } : portal ? portal.photo : !failed.includes("menu") && menuCoverPhoto(place.id, []);
-  if (!source) {
-    return <EditorialArtwork scene={{ index, width, height, insetTop, location: place.location }} />;
-  }
+  const scene = { index, width, height, insetTop, location: place.location };
+  if (!source) return <EditorialArtwork scene={scene} />;
 
   const key = uri || (portal ? "portal" : "menu");
   // L'enseigne DipnDip est un lettrage sur fond transparent.
@@ -35,7 +35,14 @@ export function HomePlaceCover({ place, index, width, height, insetTop }: Props)
     <View style={sign ? {
       flex: 1, paddingTop: insetTop, paddingBottom: 26, paddingHorizontal: 24, backgroundColor: colors.surface.paper,
     } : { flex: 1 }}>
-      <Image key={key} source={source} accessible={false} resizeMode={sign ? "contain" : "cover"}
+      {/* Une requête lente peut rester longtemps sans déclencher onError. */}
+      {uri && loadedUri !== uri ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <EditorialArtwork scene={scene} />
+        </View>
+      ) : null}
+      <Image key={key} testID="home-place-photo" source={source} accessible={false} resizeMode={sign ? "contain" : "cover"}
+        fadeDuration={0} onLoad={() => setLoadedUri(uri)}
         onError={() => setFailed(previous => [...previous, key])} style={{ width: "100%", height: "100%" }} />
     </View>
   );

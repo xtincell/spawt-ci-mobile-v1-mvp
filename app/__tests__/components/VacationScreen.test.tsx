@@ -1,6 +1,6 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
-import { Alert } from "react-native";
+import { Alert, Text } from "react-native";
 import { cost, newActivity, newVacation, type Vacation, type EventIdea } from "../../src/lib/vacation";
 import { Action, Field } from "../../src/components/fetes/Controls";
 import { Button } from "../../src/components/primitives/Button";
@@ -13,6 +13,10 @@ const mockArticles = jest.fn();
 const mockSave = jest.fn((plan: Vacation) => { mockPlan = plan; });
 const mockSpeech = jest.fn();
 const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
+const mockReplace = jest.fn();
+const mockVacation = jest.fn(() => ({ plan: mockPlan, status: "local", save: mockSave }));
 const now = new Date("2026-12-19T09:00:00Z");
 const event: EventIdea = { id: "one", place_id: "place", places: { name: "Le lieu" },
   title: "Brunch", starts_at: "2026-12-25T11:30:00Z", source: "holiday", status: "confirmed", adult_xof: 13000 };
@@ -22,11 +26,14 @@ jest.mock("expo-crypto", () => ({ randomUUID: () => "test-trip" }));
 jest.mock("react-native-safe-area-context", () => ({ SafeAreaView: jest.requireActual("react-native").View }));
 jest.mock("@react-native-community/datetimepicker", () => () => null);
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (s: string) => s }) }));
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => mockParams }));
-jest.mock("../../src/store/spawter-store", () => ({
-  useSpawterStore: (select: (s: unknown) => unknown) => select({ spawter: { id: mockOwner }, spawts: [], savedPlaceIds: new Set() }),
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: mockCanGoBack, replace: mockReplace }),
+  useLocalSearchParams: () => mockParams,
 }));
-jest.mock("../../src/store/vacation-store", () => ({ useVacation: () => ({ plan: mockPlan, status: "local", save: mockSave }) }));
+jest.mock("../../src/store/spawter-store", () => ({
+  useSpawterStore: (select: (s: unknown) => unknown) => select({ spawter: mockOwner ? { id: mockOwner } : null, spawts: [], savedPlaceIds: new Set() }),
+}));
+jest.mock("../../src/store/vacation-store", () => ({ useVacation: () => mockVacation() }));
 jest.mock("../../src/lib/vacation-events", () => ({ useVacationEvents: () => ({ events: mockEvents, seasonal: true }) }));
 jest.mock("../../src/lib/announcements", () => ({ listAnnouncements: (id?: string) => mockArticles(id) }));
 jest.mock("../../src/lib/content-sync", () => ({ useContentRevision: () => 0 }));
@@ -64,6 +71,38 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => { screen?.unmount(); });
   jest.useRealTimers();
+});
+
+it.each<[Record<string, string>, string, string]>([
+  [{}, "title", "login"],
+  [{ tab: "badges" }, "festive", "loginChallenges"],
+  [{ articleId: "p1", idea: "Cara — Cocody" }, "planTitle", "loginPlan"],
+  [{ eventId: "one", day: "2026-12-25" }, "planTitle", "loginPlan"],
+])("donne le motif de connexion adapté à %j sans charger ni modifier de planning", async (params, title, reason) => {
+  mockOwner = "";
+  mockParams = params;
+  await mount();
+  const labels = screen.root.findAllByType(Text).map(n => n.props.children);
+  expect(labels).toEqual(expect.arrayContaining(["vacancesPlus." + title, "vacancesPlus." + reason]));
+  await tap("signIn");
+  expect(mockPush).toHaveBeenCalledWith("/(onboarding)/bienvenue");
+  const back = screen.root.findAllByType(Action).find(a => a.props.label === "holidays.back")!;
+  await act(async () => back.props.onPress());
+  expect(mockBack).toHaveBeenCalledTimes(1);
+  expect(mockReplace).not.toHaveBeenCalled();
+  expect(mockVacation).not.toHaveBeenCalled();
+  expect(mockArticles).not.toHaveBeenCalled();
+  expect(mockSave).not.toHaveBeenCalled();
+});
+
+it("revient à la connexion depuis un lien direct sans historique", async () => {
+  mockOwner = "";
+  mockCanGoBack.mockReturnValueOnce(false);
+  await mount();
+  const back = screen.root.findAllByType(Action).find(a => a.props.label === "holidays.back")!;
+  await act(async () => back.props.onPress());
+  expect(mockReplace).toHaveBeenCalledWith("/(onboarding)/bienvenue");
+  expect(mockBack).not.toHaveBeenCalled();
 });
 
 it("gère une sortie privée, un budget et un passage en plan B sans dépense en double", async () => {

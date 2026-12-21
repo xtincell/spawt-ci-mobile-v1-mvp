@@ -1420,7 +1420,11 @@
   "vacancesPlus": {
     "title": "Mes vacances",
     "tab": { "calendar": "Planning", "ideas": "Idées", "badges": "Défis" },
-    "login": "Connecte-toi pour préparer tes vacances.",
+    "login": "Connecte-toi pour choisir tes dates, organiser tes sorties et suivre ton budget.",
+    "planTitle": "Planifier cette sortie",
+    "loginPlan": "Connecte-toi pour ajouter cette sortie à tes vacances. Tu pourras choisir le jour et le budget.",
+    "loginChallenges": "Connecte-toi pour découvrir les défis de Moka, suivre tes progrès et gagner des badges.",
+    "signIn": "Se connecter",
     "period": "Dates et budget",
     "clearFilters": "Effacer les filtres",
     "showAvailable": "Voir les sorties des autres jours",

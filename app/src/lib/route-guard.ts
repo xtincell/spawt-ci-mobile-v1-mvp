@@ -6,7 +6,7 @@ const ACCOUNT_ROUTES = new Set([
 
 type Decision =
   | { ready: true }
-  | { ready: false; redirect?: "/" | "/(tabs)" };
+  | { ready: false; redirect?: "/" | "/(tabs)" | "/(onboarding)/bienvenue" };
 
 /** Ne décider de l'accès qu'une fois la restauration du compte terminée. */
 export function getRouteGuardDecision({
@@ -17,7 +17,9 @@ export function getRouteGuardDecision({
     return { ready: false, redirect: "/(tabs)" };
   }
   if (!hasSpawter && firstSegment && ACCOUNT_ROUTES.has(firstSegment)) {
-    return { ready: false, redirect: "/" };
+    // Depuis (tabs), Expo résout "/" vers (tabs)/index et garde le visiteur
+    // dans les onglets. Choisir explicitement l'écran de connexion.
+    return { ready: false, redirect: firstSegment === "(tabs)" ? "/(onboarding)/bienvenue" : "/" };
   }
   return { ready: true };
 }

@@ -1,5 +1,5 @@
 import TestRenderer, { act, type ReactTestRenderer } from "react-test-renderer";
-import { Image, Text } from "react-native";
+import { Text } from "react-native";
 import { HomePlaceCover } from "../../src/components/HomePlaceCover";
 import { CatMark } from "../../src/components/brand/CatMark";
 import { portalSelection } from "../../src/data/portal-selection";
@@ -14,10 +14,21 @@ let tree: ReactTestRenderer;
 const render = (overrides: Partial<typeof place>, frame = layout) => {
   act(() => { tree = TestRenderer.create(<HomePlaceCover place={{ ...place, ...overrides }} {...frame} />); });
 };
-const image = () => tree.root.findByType(Image);
+const image = () => tree.root.findByProps({ testID: "home-place-photo" });
 const fail = () => act(() => image().props.onError());
 const labels = () => tree.root.findAllByType(Text).map(node => node.props.children);
 afterEach(() => act(() => tree.unmount()));
+
+it("affiche Moka pendant le chargement de la couverture et de la galerie puis révèle la photo", () => {
+  render({ cover_photo_url: photo, gallery_urls: [gallery] });
+  expect(tree.root.findByType(CatMark).props.pose).toBe("carte");
+  fail();
+  expect(image().props.source).toEqual({ uri: gallery });
+  expect(tree.root.findByType(CatMark).props.pose).toBe("carte");
+  act(() => image().props.onLoad());
+  expect(tree.root.findAllByType(CatMark)).toHaveLength(0);
+  expect(image().props.source).toEqual({ uri: gallery });
+});
 
 it("essaie la couverture, puis la galerie sans doublons, puis le visuel du même lieu", () => {
   const kaiten = portalSelection[1]!;

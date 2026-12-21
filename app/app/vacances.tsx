@@ -17,6 +17,7 @@ import { ActivitySheet, PeriodSheet } from "../src/components/fetes/Edit";
 import { Agenda } from "../src/components/fetes/Agenda";
 import { Ideas } from "../src/components/fetes/Ideas";
 import { Badges, BadgeMoment } from "../src/components/fetes/Badges";
+import { CatMarkBadge } from "../src/components/brand/CatMark";
 
 type Params = { tab?: string; day?: string; eventId?: string; articleId?: string; idea?: string };
 type Tab = "calendar" | "ideas" | "badges";
@@ -24,7 +25,39 @@ type Tab = "calendar" | "ideas" | "badges";
 export default function VacationScreen() {
   const owner = useSpawterStore(s => s.spawter?.id ?? "");
   const params = useLocalSearchParams<Params>();
+  if (!owner) return <GuestTrip params={params} />;
   return <Trip key={JSON.stringify([owner, params.eventId, params.day, params.tab, params.articleId, params.idea])} owner={owner} params={params} />;
+}
+
+function GuestTrip({ params }: { params: Params }) {
+  const { t } = useTranslation();
+  const { colors, typography: { preset }, spacing, radius, elevation } = useTheme();
+  const router = useRouter();
+  const welcome = "/(onboarding)/bienvenue" as Href;
+  const challenges = params.tab === "badges";
+  const planning = !!params.eventId || !!(params.articleId && params.idea);
+  const title = challenges ? t("vacancesPlus.festive") : planning ? t("vacancesPlus.planTitle") : t("vacancesPlus.title");
+  const reason = challenges ? t("vacancesPlus.loginChallenges") : planning ? t("vacancesPlus.loginPlan") : t("vacancesPlus.login");
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.editorial }}>
+    <View style={{ alignItems: "flex-start", paddingHorizontal: spacing.base }}>
+      <Action icon="back" plain label={t("holidays.back")} onPress={() => router.canGoBack() ? router.back() : router.replace(welcome)} />
+    </View>
+    <ScrollView contentContainerStyle={{ padding: spacing.base }}>
+      <Rise>
+        <View style={{ ...elevation.md, backgroundColor: colors.surface.raised, borderRadius: radius.lg }}>
+          <Image source={require("../assets/editorial/vacances-abidjan.jpg")} resizeMode="cover" accessible={false}
+            style={{ width: "100%", aspectRatio: 2, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }} />
+          <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md }}>
+            <CatMarkBadge pose={challenges ? "celebration" : "carte"} size={88}
+              style={{ marginTop: -44, borderColor: colors.surface.raised, borderWidth: 4 }} />
+            <Text accessibilityRole="header" style={{ ...preset.h1, color: colors.brand.deep }}>{title}</Text>
+            <Text style={{ ...preset.body, color: colors.text.secondary }}>{reason}</Text>
+            <Action primary label={t("vacancesPlus.signIn")} onPress={() => router.push(welcome)} />
+          </View>
+        </View>
+      </Rise>
+    </ScrollView>
+  </SafeAreaView>;
 }
 
 function Trip({ owner, params }: { owner: string; params: Params }) {
@@ -102,8 +135,7 @@ function Trip({ owner, params }: { owner: string; params: Params }) {
       <Action icon="back" plain label={t("holidays.back")} onPress={back} />
       <Text accessibilityRole="header" style={{ ...preset.h1, flex: 1, color: colors.text.primary }}>{t("vacancesPlus.title")}</Text>
     </View>
-    {!owner || !plan ? <Text style={{ ...note, padding: spacing.base }}>
-      {t(owner ? "holidays.loading" : "vacancesPlus.login")}</Text> : <>
+    {!plan ? <Text style={{ ...note, padding: spacing.base }}>{t("holidays.loading")}</Text> : <>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: spacing.base, paddingTop: spacing.sm, gap: spacing.md, paddingBottom: spacing.xl }}>
         {tab === "calendar" ? <Image source={require("../assets/editorial/vacances-abidjan.jpg")}

@@ -11,6 +11,7 @@ import { Tabs } from "expo-router";
 import { TabBar } from "../../src/components/primitives/TabBar";
 import { GuetIndicator } from "../../src/components/GuetIndicator";
 import { useGuetActiveZone } from "../../src/store/guet-active";
+import { useSpawterStore } from "../../src/store/spawter-store";
 
 type TabId = "home" | "map" | "fab" | "tribu" | "profile";
 type ActiveId = Exclude<TabId, "fab">;
@@ -48,6 +49,10 @@ function mapTabIdToRoute(id: ActiveId): "index" | "carte" | "meute" | "profile" 
 
 export default function TabsLayout() {
   const guetZone = useGuetActiveZone();
+  const canEnter = useSpawterStore((s) => !s.hydrating && s.spawter !== null);
+  // Le garde racine redirige après le rendu. Ne pas monter la carte, le fil
+  // ou leurs effets pendant la restauration du compte ou la redirection.
+  if (!canEnter) return null;
   const indicatorPlace = guetZone
     ? { id: guetZone.place_id, name: guetZone.place_name }
     : null;
