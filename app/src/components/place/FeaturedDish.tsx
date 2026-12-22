@@ -2,6 +2,7 @@ import { editorialColors } from "../../theme/tokens";
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { PlaceReview } from "../../lib/data-source";
+import { reviewAuthor } from "../../lib/review-author";
 import type { CatalogDish } from "../../lib/place-menu-catalog";
 import { OutingActions } from "../OutingActions";
 import { Ico } from "../primitives/Ico";
@@ -13,7 +14,8 @@ export function productExcerpt(dish: CatalogDish, reviews: readonly PlaceReview[
   for (const review of reviews) {
     if (review.is_seed || !review.spawter_display_name?.trim()) continue;
     const text = review.review_products?.find(product => product.id === dish.published?.id)?.comment?.trim();
-    if (text) return { text, name: review.spawter_display_name };
+    if (text) return { text, name: review.spawter_display_name,
+      spawter_is_team: review.spawter_is_team, spawter_stage: review.spawter_stage, spawter_title_key: review.spawter_title_key };
   }
 }
 
@@ -22,6 +24,11 @@ export function FeaturedDish({dish, reviews, open, onReviews}:{
 }) {
   const {t} = useTranslation();
   const quote = productExcerpt(dish,reviews);
+  const author = quote ? reviewAuthor({
+    ...(quote.spawter_is_team && {spawter_is_team:true}),
+    ...(quote.spawter_stage && {spawter_stage:quote.spawter_stage}),
+    ...(quote.spawter_title_key && {spawter_title_key:quote.spawter_title_key}),
+  }, t) : null;
   const item = dish.published;
   return <View style={{backgroundColor:editorialColors.white}}>
     <View style={{paddingHorizontal:16,paddingVertical:12,flexDirection:"row",alignItems:"center",gap:12}}>
@@ -36,7 +43,7 @@ export function FeaturedDish({dish, reviews, open, onReviews}:{
       style={({pressed})=>({backgroundColor:print.forest,paddingHorizontal:16,paddingVertical:13,flexDirection:"row",gap:10,alignItems:"center",minHeight:52,opacity:pressed?.85:1})}>
       <Ico name="paw" size={22} color={print.gold}/>
       <Text numberOfLines={3} style={{fontFamily:"Gotham-Medium",fontSize:13,lineHeight:18,flex:1,color:editorialColors.white}}>
-        <Text style={{fontFamily:"Gotham-Bold",color:print.gold}}>{quote?.name??t("planches.fresh")} </Text>
+        <Text style={{fontFamily:"Gotham-Bold",color:print.gold}}>{quote ? [quote.name,author?.label].filter(Boolean).join(" · ") : t("planches.fresh")} </Text>
         {quote?t("betaSocial.quote",{text:quote.text}):t("planches.review")}
       </Text>
       <Ico name="chevron-right" size={18} color={editorialColors.white}/>

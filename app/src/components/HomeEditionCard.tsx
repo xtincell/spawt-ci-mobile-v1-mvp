@@ -11,6 +11,7 @@ import { BETA_SOCIAL_FLAG } from "../lib/bande-social";
 import { useBandeNote } from "../lib/bande-note";
 import { placeDisplayName } from "../lib/place-name";
 import { reviewLead, usePlaceFaces } from "../lib/place-faces";
+import { reviewAuthor } from "../lib/review-author";
 import { HomePlaceCover } from "./HomePlaceCover";
 import { DishVisualImage } from "./DishVisual";
 import { OutingActions } from "./OutingActions";
@@ -42,6 +43,7 @@ export function HomeEditionCard({item,index,width,hasGps,activity,onPress,onOpen
   // Un avis de lieu ne devient jamais un avis de plat, même lorsqu'il n'y a aucun extrait.
   const quote=product?product.quote:placeReview?{id:placeReview.id,author:placeReview.spawter_display_name,
     avatar:placeReview.spawter_avatar_url,text:placeReview.texte_avis}:null;
+  const author = reviewAuthor((product ? product.quote : placeReview) ?? {}, t);
   const open=product&&onOpenProduct?()=>onOpenProduct(product.dish.id):onPress;
   const opts=product?{dish:product.dish,name:product.dish.name+" · "+name}:{name};
   const flags=activity?.[place.id];
@@ -87,7 +89,11 @@ export function HomeEditionCard({item,index,width,hasGps,activity,onPress,onOpen
       <Pressable testID={quote?"home-quote-"+quote.id:"home-card-first-review-"+place.id} accessibilityRole="button"
         onPress={openQuote} style={({pressed})=>[s.comment,{opacity:pressed?.88:1}]}>
         {quote?<><ReviewFace url={quote.avatar} pose={mokaPose(quote.author,0)} size={34}/>
-          <Text style={s.voice} numberOfLines={3}><Text style={s.speaker}>{quote.author} </Text>« {reviewLead(quote.text)} »</Text></>:
+          <View style={{flex:1}}>
+            <Text style={s.speaker}>{quote.author}{author.badge ? " · "+author.badge : ""}</Text>
+            {author.line ? <Text style={s.byline}>{author.line}</Text> : null}
+            <Text style={s.excerpt} numberOfLines={2}>« {reviewLead(quote.text)} »</Text>
+          </View></>:
         <><Ico name="paw" size={22} color={print.gold}/>
           <Text style={s.voice}><Text style={s.speaker}>{t(product?"planches.fresh":"planches.first")} </Text>{t("planches.review")}</Text></>}
         <Ico name="chevron-right" size={18} color={editorialColors.white}/>
@@ -112,6 +118,8 @@ const s=StyleSheet.create({
   counter:{fontFamily:"Gotham-Bold",fontSize:13,color:editorialColors.white},
   comment:{backgroundColor:print.forest,paddingHorizontal:15,paddingVertical:11,gap:9,flexDirection:"row",alignItems:"center",minHeight:58},
   voice:{fontFamily:"Gotham-Medium",fontSize:13,lineHeight:18,flex:1,color:editorialColors.white},
-  speaker:{fontFamily:"Gotham-Bold",color:print.gold},
+  speaker:{fontFamily:"Gotham-Bold",fontSize:13,lineHeight:18,color:print.gold},
+  byline:{fontFamily:"Gotham-Book",fontSize:12,lineHeight:16,color:editorialColors.white},
+  excerpt:{fontFamily:"Gotham-Medium",fontSize:13,lineHeight:18,color:editorialColors.white},
   body:{paddingHorizontal:16,paddingTop:15,gap:11}
 });

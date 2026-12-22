@@ -1,9 +1,30 @@
 import { act,create,type ReactTestRenderer } from "react-test-renderer";
 import { PlaceReviewRail } from "../PlaceReviewRail";
+import { PlaceReviewProductsCard } from "../PlaceReviewProductsCard";
 import type { PlaceReview } from "../../../lib/data-source";
 import editorial from "../../../data/le-cha-review.json";
 
 const mockPush = jest.fn();
+
+it("conserve la marque équipe et le titre public entre le carrousel et la carte de dégustation", async () => {
+  const review:PlaceReview = {
+    id:"r1", spawter_id:"s1", spawter_display_name:"Awa", spawter_avatar_url:null,
+    spawter_stage:"djidji", spawter_title_key:"title.archetype.braise", spawter_is_team:true,
+    note_etoiles:4, photos:[], texte_avis:null, created_at:"2026-12-22", is_seed:false,
+    review_products:[{id:"dish", name:"Alloco", rating:4}],
+  };
+  for (const card of [
+    <PlaceReviewRail placeId="p" reviews={[review]}/>,
+    <PlaceReviewProductsCard review={review} menu={[]} placeId="p" onDish={jest.fn()}/>,
+  ]) {
+    let tree!:ReactTestRenderer;
+    await act(async () => { tree=create(card); });
+    const body=JSON.stringify(tree.toJSON());
+    expect(body).toContain("review.team_badge");
+    expect(body).toContain("title.archetype.braise · Djidji");
+    act(() => tree.unmount());
+  }
+});
 jest.mock("expo-router",()=>({useRouter:()=>({push:mockPush})}));
 jest.mock("react-i18next",()=>({useTranslation:()=>({t:(k:string)=>k})}));
 jest.mock("../../../store/spawter-store",()=>({useSpawterStore:(fn:(s:unknown)=>unknown)=>fn({spawter:null})}));

@@ -2110,6 +2110,7 @@
     "openSpawt": "Voir le spawt",
     "openSpawts": "Voir les {{count}} spawts",
     "chooseSpawt": "Quel spawt ouvrir ?",
+    "linksUnavailable": "Les fiches n’ont pas chargé. Tu peux toujours ajouter une sortie avec le bouton +.",
     "reset": "Effacer les filtres",
     "sourcePart": "Voir la partie {{part}}",
     "selections": "Les sélections",

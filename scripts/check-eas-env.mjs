@@ -131,7 +131,15 @@ for (const nom of aVerifier) {
     continue;
   }
 
-  const verdict = await interrogerPasserelle(url, key);
+  let verdict = await interrogerPasserelle(url, key);
+  // Une panne réseau temporaire peut interrompre la compilation avant Gradle.
+  // Une clé explicitement refusée reste un échec immédiat.
+  for (const attente of [2000, 5000]) {
+    if (verdict.etat !== "injoignable") break;
+    console.warn(`[eas-env] ${nom} — passerelle injoignable, nouvel essai dans ${attente / 1000} s`);
+    await new Promise(resolve => setTimeout(resolve, attente));
+    verdict = await interrogerPasserelle(url, key);
+  }
   if (verdict.etat === "refusee") {
     console.error(
       `[eas-env] ${nom.padEnd(20)} ÉCHEC — la passerelle REFUSE cette clé (${verdict.detail}).\n` +

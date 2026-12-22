@@ -5,7 +5,7 @@
 //
 // Avatar partagé : Moka si la photo est absente ou défaillante.
 
-import { STADE_DESCRIPTORS } from "../types/stade";
+import { reviewAuthor } from "../lib/review-author";
 import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -43,11 +43,7 @@ export function ReviewCard({
     !review.is_seed &&
     spawterId !== null &&
     spawterId !== review.spawter_id;
-  // Titre choisi par l'auteur (ex. « Feu de Braise »), puis son stade.
-  const authorLine = [
-    review.spawter_title_key ? t(review.spawter_title_key) : null,
-    review.spawter_stage ? STADE_DESCRIPTORS[review.spawter_stage].label : null,
-  ].filter((part, i, parts): part is string => !!part && parts.indexOf(part) === i).join(" · ");
+  const { badge, line: authorLine } = reviewAuthor(review, t);
   const published = new Date(review.created_at);
   const truncated =
     review.texte_avis !== null &&
@@ -101,15 +97,15 @@ export function ReviewCard({
               {t("place.founder_review_badge")}
             </Text>
           ) : null}
-          {review.spawter_is_team ? (
+          {badge ? (
             <Text
               style={{
                 ...theme.typography.preset.overline,
                 color: theme.colors.brand.accent,
               }}
-              accessibilityLabel={t("review.team_badge")}
+              accessibilityLabel={badge}
             >
-              {t("review.team_badge")}
+              {badge}
             </Text>
           ) : null}
         </View>

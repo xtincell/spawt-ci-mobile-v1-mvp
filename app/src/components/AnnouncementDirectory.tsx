@@ -1,6 +1,6 @@
 import { editorialColors } from "../theme/tokens";
 import { useEffect, useMemo, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { Announcement } from "../lib/announcements";
@@ -42,7 +42,7 @@ export function DirectoryCard({ id, count }: { id: string; count: number }) {
   </Pressable>;
 }
 
-function DirectoryLine({ item, onChoose }: { item: DirectoryEntry; onChoose: (item: DirectoryEntry) => void }) {
+function DirectoryLine({ item, loading, onChoose }: { item: DirectoryEntry; loading: boolean; onChoose: (item: DirectoryEntry) => void }) {
   const { t } = useTranslation();
   const router = useRouter();
   const spawts = item.spawts ?? [];
@@ -62,14 +62,14 @@ function DirectoryLine({ item, onChoose }: { item: DirectoryEntry; onChoose: (it
     </View> : null}
   </View>;
   // Sans spawt relié, la ligne garde son seul geste : l'ajouter au plan de sortie.
-  if (!spawts.length) return <Pressable testID={"directory-plan-"+item.name} accessibilityRole="button"
+  if (!loading && !spawts.length) return <Pressable testID={"directory-plan-"+item.name} accessibilityRole="button"
     accessibilityLabel={t("announcements.plan")+" · "+item.title+" · "+t("announcements.caution")}
     onPress={plan} style={({pressed})=>[s.row,s.entry,pressed&&s.pressed]}>
     {details}
     <View style={s.add}><Ico name="plus" size={19} color={forest}/></View>
   </Pressable>;
   return <View style={[s.row,s.entry]}>
-    <Pressable testID={"directory-spawt-"+item.name} accessibilityRole="link"
+    {loading ? details : <Pressable testID={"directory-spawt-"+item.name} accessibilityRole="link"
       accessibilityLabel={(spawts.length===1 ? t("announcements.openSpawt") : t("announcements.openSpawts",{count:spawts.length}))+" · "+item.title}
       onPress={()=>{
         Keyboard.dismiss();
@@ -79,7 +79,7 @@ function DirectoryLine({ item, onChoose }: { item: DirectoryEntry; onChoose: (it
       }}
       style={({pressed})=>[{flex:1,minHeight:44,justifyContent:"center"},pressed&&s.pressed]}>
       {details}
-    </Pressable>
+    </Pressable>}
     <Pressable testID={"directory-plan-"+item.name} accessibilityRole="button"
       accessibilityLabel={t("announcements.plan")+" · "+item.title+" · "+t("announcements.caution")}
       onPress={plan} hitSlop={6} style={({pressed})=>[s.add,pressed&&s.pressed]}>
@@ -92,14 +92,18 @@ export function DirectoryReader({ article, entries: rows }: { article: Announcem
   const { t } = useTranslation();
   const router = useRouter();
   const revision = useContentRevision();
-  const [links,setLinks] = useState<DirectoryLink[]>([]);
+  const [retry, setRetry] = useState(0);
+  const [snapshot,setSnapshot] = useState<{ revision:number; links:DirectoryLink[] | null } | null>(null);
+  const current = snapshot?.revision === revision ? snapshot : null;
+  const links = current?.links ?? null;
   const [chosen,setChosen] = useState<DirectoryEntry|null>(null);
   useEffect(()=>{
     let cancelled = false;
-    void listDirectoryLinks().then(data=>{ if (!cancelled) setLinks(data); });
+    void listDirectoryLinks().then(data=>{ if (!cancelled) setSnapshot({ revision, links:data }); })
+      .catch(()=>{ if (!cancelled) setSnapshot({ revision, links:null }); });
     return ()=>{ cancelled = true; };
-  },[revision]);
-  const entries = useMemo(()=>withSpawts(rows,links),[rows,links]);
+  },[revision,retry]);
+  const entries = useMemo(()=>withSpawts(rows,links ?? []),[rows,links]);
   const open = (spawt:DirectorySpawt) => {
     setChosen(null);
     router.push({pathname:"/place/[id]",params:{id:spawt.id}} as Href);
@@ -157,10 +161,18 @@ export function DirectoryReader({ article, entries: rows }: { article: Announcem
         <Text style={[s.strong,{flexShrink:1}]}>{areaName(zone)}</Text>
         <Ico name="chevron-down" size={15} color={forest}/>
       </Pressable>
+      {!current && <ActivityIndicator testID="directory-loading" accessibilityLabel={t("common.loading")} color={forest}/>}
       <Text style={[s.strong,{flexShrink:1,textAlign:"right"}]} testID="directory-count" accessibilityLiveRegion="polite">
         {t("holidays.ideas",{count:found.length})}
       </Text>
     </View>
+    {current && !links ? <View style={[s.notice,s.row]}>
+      <Text style={[s.caution,{flex:1}]}>{t("announcements.linksUnavailable")}</Text>
+      <Pressable testID="directory-retry" accessibilityRole="button" style={{minHeight:44,justifyContent:"center"}}
+        onPress={()=>{setSnapshot(null);setRetry(n=>n+1);}}>
+        <Text style={s.strong}>{t("common.retry")}</Text>
+      </Pressable>
+    </View> : null}
     {picker ? <GoutSheet testID="directory-zones" visible onClose={()=>setPicker(false)}>
       <Text style={[s.title,{paddingRight:40}]} accessibilityRole="header">{t("announcements.allZones")}</Text>
       <View>
@@ -187,7 +199,7 @@ export function DirectoryReader({ article, entries: rows }: { article: Announcem
     {found.length ? <View style={[s.list,miniShadow]}>
       {found.slice(0,limit).map((item,index)=><View key={item.title}>
         {index>0?<View style={s.divider}/> : null}
-        <DirectoryLine item={item} onChoose={setChosen}/>
+        <DirectoryLine item={item} loading={links === null} onChoose={setChosen}/>
       </View>)}
     </View> : <View style={s.row}>
       <CatMark pose="cherche" size={60}/>

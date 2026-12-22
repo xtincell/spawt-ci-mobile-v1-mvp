@@ -39,9 +39,13 @@ bootstrap 9999
 checks
 sql -f /repo/supabase/tests/review_author_marks.sql
 sql -f /repo/supabase/tests/directory_place_links.sql
+sql -f /repo/supabase/tests/directory_reimport.sql
+sql -f /repo/supabase/migrations/0118_directory_reimport.down.sql
 sql -f /repo/supabase/migrations/0117_directory_place_links.down.sql
 sql -f /repo/supabase/migrations/0117_directory_place_links.sql
 sql -f /repo/supabase/tests/directory_place_links.sql
+sql -f /repo/supabase/migrations/0118_directory_reimport.sql
+sql -f /repo/supabase/tests/directory_reimport.sql
 sql -f /repo/supabase/tests/fetes_abidjan.sql
 sql -f /repo/supabase/migrations/0110_fetes_abidjan.down.sql
 sql -f /repo/supabase/migrations/0110_fetes_abidjan.sql

@@ -3,9 +3,15 @@ import { ThemeProvider } from "../../src/theme/ThemeProvider";
 import { Announcements } from "../../src/components/Announcements";
 import { directoryGroups, directoryRows, matchingEntries } from "../../src/components/announcement-directory";
 import type { Announcement } from "../../src/lib/announcements";
+import type { DirectoryLink } from "../../src/lib/directory-links";
 
 const mockPush = jest.fn();
 const mockRead = jest.fn();
+const mockLinks = jest.fn();
+jest.mock("../../src/lib/directory-links", () => ({
+  ...jest.requireActual("../../src/lib/directory-links"),
+  listDirectoryLinks: () => mockLinks(),
+}));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (s: string, opts?: {count?:number}) =>
   opts?.count == null ? s : String(opts.count) }) }));
@@ -28,6 +34,7 @@ function press(id:string){ act(()=>findButton(id).props.onPress()); }
 const content = () => JSON.stringify(tree.toJSON());
 beforeEach(()=>{
   mockPush.mockReset();
+  mockLinks.mockReset().mockResolvedValue([]);
   mockRead.mockImplementation((id?:string)=>Promise.resolve([article,first,last].filter(row=>!id||row.id===id)));
 });
 afterEach(()=>{ if(tree)act(()=>tree.unmount()); });
@@ -86,4 +93,48 @@ it("conserve le lot disponible quand la lecture de la suite échoue",async()=>{
   expect(content()).not.toContain("Le phare");
   press("article-link-p1");
   expect(mockPush).toHaveBeenCalledWith("/actualites/p2");
+});
+
+it("réessaie les fiches sans effacer la recherche ni détourner le nom vers le planning",async()=>{
+  mockLinks.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([
+    {name:"Casa Baobab",area:"Marcory et la Zone 4",place_id:"a",place_name:"Casa Baobab"}
+  ]);
+  await render("p1");
+  act(()=>tree.root.findByProps({testID:"directory-search"}).props.onChangeText("Baobab"));
+  expect(content()).toContain("announcements.linksUnavailable");
+  expect(findButton("directory-plan-Casa Baobab").findAll(n=>n.props.children==="Casa Baobab")).toHaveLength(0);
+  await act(async()=>findButton("directory-retry").props.onPress());
+  expect(content()).not.toContain("announcements.linksUnavailable");
+  expect(content()).not.toContain("Le phare");
+  press("directory-spawt-Casa Baobab");
+  expect(mockPush).toHaveBeenLastCalledWith({pathname:"/place/[id]",params:{id:"a"}});
+});
+
+it("pendant le chargement seul le + ouvre le planning, puis le nom mène à la fiche",async()=>{
+  let resolve!: (links: DirectoryLink[]) => void;
+  const pending = new Promise<DirectoryLink[]>(done=>{resolve=done;});
+  mockLinks.mockReturnValue(pending);
+  await render("p1");
+  expect(content()).toContain("directory-loading");
+  expect(findButton("directory-spawt-Casa Baobab")).toBeUndefined();
+  expect(findButton("directory-plan-Casa Baobab").findAll(n=>n.props.children==="Casa Baobab")).toHaveLength(0);
+  press("directory-plan-Casa Baobab");
+  expect(mockPush).toHaveBeenCalledWith({pathname:"/vacances",params:{articleId:"p1",idea:"Casa Baobab — Marcory et la Zone 4"}});
+  await act(async()=>resolve([{name:"Casa Baobab",area:"Marcory et la Zone 4",place_id:"a",place_name:"Casa Baobab"}]));
+  expect(content()).not.toContain("directory-loading");
+  press("directory-spawt-Casa Baobab");
+  expect(mockPush).toHaveBeenLastCalledWith({pathname:"/place/[id]",params:{id:"a"}});
+  press("directory-plan-Casa Baobab");
+  expect(mockPush).toHaveBeenLastCalledWith({pathname:"/vacances",params:{articleId:"p1",idea:"Casa Baobab — Marcory et la Zone 4"}});
+});
+
+it("présente tous les lieux du groupe avant d'ouvrir la fiche choisie",async()=>{
+  mockLinks.mockResolvedValue(["A","B"].map(place_name=>({
+    name:"Le phare",area:"Port-Bouët et Vridi",place_id:place_name,place_name,
+  })));
+  await render("p1");
+  press("directory-spawt-Le phare");
+  expect(mockPush).not.toHaveBeenCalled();
+  press("directory-spawt-open-B");
+  expect(mockPush).toHaveBeenCalledWith({pathname:"/place/[id]",params:{id:"B"}});
 });

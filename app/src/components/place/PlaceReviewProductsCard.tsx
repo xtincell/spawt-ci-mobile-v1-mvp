@@ -6,7 +6,7 @@ import { useSpawterStore } from "../../store/spawter-store";
 import { isSupabaseConfigured, type PlaceReview } from "../../lib/data-source";
 import type { MenuItem } from "../../lib/outings";
 import { VisitProducts, VisitScores } from "../review/VisitProducts";
-import { STADE_DESCRIPTORS } from "../../types/stade";
+import { reviewAuthor } from "../../lib/review-author";
 import { SpawterAvatar } from "../SpawterAvatar";
 import { ReportReviewSheet } from "../ReportReviewSheet";
 
@@ -27,9 +27,10 @@ export function PlaceReviewProductsCard({ review, placeId, menu, onDish, onOpen 
   const [expanded, setExpanded] = useState(false);
   const products = review.review_products ?? [];
   const date = new Date(review.created_at);
+  const { badge, line } = reviewAuthor(review, t);
   const byline = [
     review.is_seed && t("place.founder_review_badge"),
-    review.spawter_stage && STADE_DESCRIPTORS[review.spawter_stage].label,
+    line,
     Number.isFinite(date.getTime()) && date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
   ].filter(Boolean).join(" · ");
   const total = review.note_globale ?? review.note_etoiles;
@@ -42,7 +43,10 @@ export function PlaceReviewProductsCard({ review, placeId, menu, onDish, onOpen 
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <SpawterAvatar url={review.spawter_avatar_url} size={38} />
         <View style={{ flex: 1 }}>
-          <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{review.spawter_display_name}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm }}>
+            <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{review.spawter_display_name}</Text>
+            {badge ? <Text style={{ ...preset.overline, color: colors.brand.accent }}>{badge}</Text> : null}
+          </View>
           {byline ? <Text style={small}>{byline}</Text> : null}
         </View>
       </View>

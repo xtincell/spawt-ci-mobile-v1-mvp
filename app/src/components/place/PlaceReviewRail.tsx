@@ -9,7 +9,7 @@ import { useMenuItems } from "../../lib/use-menu-items";
 import { PlaceReviewProductsCard } from "./PlaceReviewProductsCard";
 import { ReviewCard } from "../ReviewCard";
 import { PlaceRatingBadge } from "./PlaceRatingBadge";
-import { STADE_DESCRIPTORS } from "../../types/stade";
+import { reviewAuthor } from "../../lib/review-author";
 import type { PlaceReview } from "../../lib/data-source";
 import editorial from "../../data/le-cha-review.json";
 
@@ -30,26 +30,28 @@ export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll,bare=false
   if (!reviews.length && !editorialCard) return null;
   const cards=reviews.map(review=>({
     id:review.id, name:review.spawter_display_name, avatar:review.spawter_avatar_url,
-    title:review.spawter_stage ? STADE_DESCRIPTORS[review.spawter_stage].label : undefined,
+    ...reviewAuthor(review,t),
     score:review.note_globale ?? review.note_etoiles,
     text:review.review_products?.length ? review.review_products.map(p => p.name + " · " + p.rating + "/5").join("   ") : review.texte_avis,
     photo:review.photos[0] ? {uri:review.photos[0]} : undefined,
     detail:()=>setOpened(review)
   }));
   if (editorialCard) cards.splice(Math.min(cards.length,2),0,{
-    id:"alexandre",name:editorial.author,avatar:null,title:editorial.stage,score:editorial.overallScore,text:editorial.quote,
+    id:"alexandre",name:editorial.author,avatar:null,line:editorial.stage,badge:"",label:"",score:editorial.overallScore,text:editorial.quote,
     photo:require("../../../assets/editorial/le-cha.jpg"),detail:()=>router.push({pathname:"/lieu/[id]/avis/alexandre",params:{id:placeId}})
   });
   const cardWidth=Math.max(184,Math.min(344,width-84));
   return <View style={{gap:spacing.sm}}>
     {bare ? null : <Text accessibilityRole="header" style={{...preset.h3,color:colors.text.primary}}>{t("place.paroles")}</Text>}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardWidth+spacing.sm} decelerationRate="fast" contentContainerStyle={{gap:spacing.sm}}>
-      {cards.slice(0,3).map(card=><Pressable key={card.id} accessibilityRole="button" accessibilityLabel={t("place.open_review")+" · "+card.name} onPress={card.detail}
+      {cards.slice(0,3).map(card=><Pressable key={card.id} accessibilityRole="button" accessibilityLabel={t("place.open_review")+" · "+card.name}
+        accessibilityHint={card.label || card.line} onPress={card.detail}
         style={{width:cardWidth,padding:spacing.base,gap:spacing.sm,minHeight:164,justifyContent:"space-between",backgroundColor:colors.surface.subtle,borderRadius:radius.lg}}>
         <View style={{flexDirection:"row",alignItems:"center",gap:spacing.sm}}>
           <SpawterAvatar url={card.avatar}/><View style={{flex:1}}>
             <Text numberOfLines={1} style={{...preset.h3,color:colors.text.primary}}>{card.name}</Text>
-            {card.title ? <Text style={{...preset.caption,color:colors.text.secondary}}>{card.title}</Text> : null}
+            {card.badge ? <Text style={{...preset.overline,color:colors.brand.accent}}>{card.badge}</Text> : null}
+            {card.line ? <Text style={{...preset.caption,color:colors.text.secondary}}>{card.line}</Text> : null}
           </View><PlaceRatingBadge score={card.score} compact/>
         </View>
         <View style={{flexDirection:"row",alignItems:"center",gap:spacing.sm}}>

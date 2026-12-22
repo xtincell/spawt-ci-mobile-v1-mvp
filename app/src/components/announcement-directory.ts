@@ -50,7 +50,18 @@ export function directoryRows(articles: readonly Announcement[]): DirectoryEntry
 export function withSpawts(entries: readonly DirectoryEntry[], links: readonly DirectoryLink[]): DirectoryEntry[] {
   if (!links.length) return [...entries];
   const find = linkIndex(links, normalize);
-  return entries.map(row => ({ ...row, spawts: find(row.title, row.name) }));
+  // Une fiche sans zone ne doit pas être attribuée à plusieurs quartiers homonymes.
+  const areas = new Map<string, Set<string>>();
+  for (const row of entries) {
+    if (!row.area) continue;
+    const key = normalize(row.name);
+    const zones = areas.get(key) ?? new Set<string>();
+    zones.add(normalize(row.area));
+    areas.set(key, zones);
+  }
+  return entries.map(row => ({
+    ...row, spawts: find(row.title, row.name, (areas.get(normalize(row.name))?.size ?? 0) <= 1),
+  }));
 }
 
 export function matchingEntries(entries: readonly DirectoryEntry[], search: string, zone: string | null) {

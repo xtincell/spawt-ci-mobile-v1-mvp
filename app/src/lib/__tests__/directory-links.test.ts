@@ -38,6 +38,22 @@ describe("liens du répertoire vers les spawts", () => {
     expect(withSpawts([entry("Cour Royale", "Yopougon")], links)[0]?.spawts?.[0]?.id).toBe(C);
     expect(withSpawts([entry("Maquis Seul", "Zone 4")], [link("Maquis Seul", "", B)])[0]?.spawts?.[0]?.id).toBe(B);
   });
+  it("respecte la commune même quand une seule des deux lignes est liée", () => {
+    const entries = [entry("Cour Royale", "Cocody"), entry("Cour Royale", "Yopougon")];
+    const rows = withSpawts(entries, [link("Cour Royale", "Cocody", A)]);
+    expect(rows.map(row => row.spawts?.map(s => s.id))).toEqual([[A], []]);
+    expect(withSpawts(entries, [link("Cour Royale", "", B)]).map(row => row.spawts)).toEqual([[], []]);
+    expect(withSpawts([entry("Cour Royale", "")], [link("Cour Royale", "Cocody", A)])[0]?.spawts?.[0]?.id).toBe(A);
+  });
+  it("écarte seulement le lien dont l'identifiant est invalide", async () => {
+    const valid = [link("A", "Cocody", A), link("B", "Yopougon", B)];
+    mockFrom.mockReturnValue(chain({ data: [valid[0], link("C", "Marcory", "invalide"), valid[1]], error: null }));
+    await expect(listDirectoryLinks()).resolves.toEqual(valid);
+  });
+  it("distingue une coupure du réseau d'une absence de fiche", async () => {
+    mockFrom.mockReturnValue(chain({ data: null, error: { code: "503" } }));
+    await expect(listDirectoryLinks()).rejects.toThrow("DATA_READ_UNAVAILABLE:directory_links");
+  });
   it("laisse le répertoire sans lien si la vue est absente", async () => {
     mockFrom.mockReturnValue(chain({ data: null, error: { code: "PGRST205", message: "missing" } }));
     await expect(listDirectoryLinks()).resolves.toEqual([]);

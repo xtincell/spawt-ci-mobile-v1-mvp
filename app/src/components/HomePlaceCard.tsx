@@ -12,6 +12,7 @@ import type { PlaceWithScore } from "../lib/matching";
 import type { PlaceActivityMap } from "../lib/place-activity";
 import type { PlaceReview } from "../lib/data-source";
 import { reviewLead, usePlaceFaces } from "../lib/place-faces";
+import { reviewAuthor } from "../lib/review-author";
 import { placeDisplayName } from "../lib/place-name";
 import { PlaceActivityPill } from "./PlaceActivityPill";
 import { OutingActions } from "./OutingActions";
@@ -212,7 +213,7 @@ function ClassicPlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, 
                 {shown.slice(0, fit).map((review, k) => {
                   const value = reviewScore(review);
                   const lead = reviewLead(review.texte_avis);
-                  const stage = review.spawter_stage ? t(`stade.${review.spawter_stage}`) : null;
+                  const { badge, line, label: marks } = reviewAuthor(review, t);
                   const lift = rise[k]!;
                   return (
                     <Animated.View
@@ -229,7 +230,7 @@ function ClassicPlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, 
                       <Pressable
                         testID={`home-card-review-${review.id}`}
                         accessibilityRole="button"
-                        accessibilityLabel={t("home.card_review_aria", { name: review.spawter_display_name, score: value === null ? "" : formatScore(value), lead })}
+                        accessibilityLabel={t("home.card_review_aria", { name: [review.spawter_display_name, marks].filter(Boolean).join(" · "), score: value === null ? "" : formatScore(value), lead })}
                         onPress={() => { setOpen(false); onOpenReviews(); }}
                         style={({ pressed }) => ({
                           flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingVertical: spacing.sm, paddingHorizontal: 10,
@@ -242,7 +243,7 @@ function ClassicPlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, 
                           {/* Prénom, stade et note passent à la ligne entre les mots, jamais au milieu d'un mot. */}
                           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 6, rowGap: 2 }}>
                             <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, fontSize: 14, lineHeight: 16, color: colors.text.score }}>{review.spawter_display_name}</Text>
-                            {stage ? <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 14, color: colors.brand.deep }}>{stage}</Text> : null}
+                            {badge ? <Text style={{ ...preset.overline, color: colors.brand.accent }}>{badge}</Text> : null}
                             {value !== null ? (
                               <View style={{ marginLeft: "auto", paddingVertical: 3, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: colors.surface.recommendation }}>
                                 <Text style={{ ...preset.h3, textTransform: "none", letterSpacing: 0, fontSize: 14, lineHeight: 15, color: colors.text.primary }}>
@@ -251,6 +252,7 @@ function ClassicPlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, 
                               </View>
                             ) : null}
                           </View>
+                          {line ? <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 14, color: colors.brand.deep }}>{line}</Text> : null}
                           {lead ? <Text numberOfLines={2} style={{ ...preset.small, fontSize: 13, lineHeight: 17, color: colors.text.primary }}>{lead}</Text> : null}
                         </View>
                       </Pressable>
@@ -289,7 +291,7 @@ function ClassicPlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, 
               style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 }}>
               <ReviewFace url={quote.avatar} pose={mokaPose(quote.author, 0)} size={30} />
               <Text numberOfLines={3} style={{ ...preset.small, flex: 1, color: colors.text.primary }}>
-                <Text style={{ fontFamily: "Gotham-Bold", color: colors.text.score }}>{quote.author} </Text>
+                <Text style={{ fontFamily: "Gotham-Bold", color: colors.text.score }}>{[quote.author, reviewAuthor(quote,t).label].filter(Boolean).join(" · ")} </Text>
                 « {reviewLead(quote.text)} »
               </Text>
               <Ico name="chevron-right" size={15} color={colors.brand.deep} />

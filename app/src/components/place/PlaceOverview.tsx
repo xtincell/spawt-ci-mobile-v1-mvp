@@ -12,7 +12,7 @@ import { useContentRevision } from "../../lib/content-sync";
 import { subscribeReviewChanges } from "../../lib/review-events";
 import { countReviewsForPlace, listFeaturedReviewsForPlace, type PlaceReview } from "../../lib/data-source";
 import { getPlaceReviewStats, type PlaceReviewStats } from "../../lib/place-practical";
-import { STADE_DESCRIPTORS } from "../../types/stade";
+import { reviewAuthor } from "../../lib/review-author";
 import type { Place } from "../../types/place";
 
 /*
@@ -93,7 +93,7 @@ export function OverviewCard({ title, dark = false, right, children, testID }: {
   </View>;
 }
 
-const stageLabel = (review: PlaceReview) => review.spawter_stage ? STADE_DESCRIPTORS[review.spawter_stage].label : undefined;
+
 
 /** Sous le bloc pratique : la note, les visages, un avis mis en avant, puis « Voir tous les avis ». */
 export function PlaceNoteBlock({ score, data, onSeeAll }: { score: number; data: ReviewData; onSeeAll: () => void }) {
@@ -106,6 +106,7 @@ export function PlaceNoteBlock({ score, data, onSeeAll }: { score: number; data:
     <Text style={{ ...preset.h2, color: colors.brand.deep }}>{t("place.note_invite_title")}</Text>
     <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("place.note_invite_body")}</Text>
   </View>;
+  const { badge, line } = reviewAuthor(first, t);
   const rated = score >= 1;
   return <View testID="place-note-block" style={box}>
     <Pressable accessibilityRole="button" onPress={onSeeAll}
@@ -131,7 +132,8 @@ export function PlaceNoteBlock({ score, data, onSeeAll }: { score: number; data:
       <View style={{ flex: 1, gap: spacing.xs }}>
         {first.texte_avis ? <Text numberOfLines={4} style={{ ...preset.body, color: colors.text.primary }}>« {first.texte_avis.trim()} »</Text> : null}
         <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{first.spawter_display_name}
-          {stageLabel(first) ? <Text style={{ fontFamily: "Gotham-Book", color: colors.text.secondary }}> · {stageLabel(first)}</Text> : null}</Text>
+          {badge ? <Text style={{ color: colors.brand.accent }}> · {badge}</Text> : null}
+          {line ? <Text style={{ fontFamily: "Gotham-Book", color: colors.text.secondary }}> · {line}</Text> : null}</Text>
       </View>
     </View>
     <View style={{ paddingHorizontal: spacing.base, paddingBottom: spacing.base }}>

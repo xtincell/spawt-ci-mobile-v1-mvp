@@ -9,12 +9,15 @@ import { readMenuInventory } from "./menu-inventory";
 import type { MenuItem } from "./outings";
 import { placeDishes } from "./place-menu-catalog";
 import { subscribeReviewChanges } from "./review-events";
+import type { PublicAuthor } from "./review-author";
+import { STADES, type Stade } from "../types/stade";
+import { isKnownTitleKey } from "./titres-catalogue";
 
 export interface HomeProduct {
   dish: MenuItem;
   photo: ImageSourcePropType;
   visual?: DishVisual | undefined;
-  quote?: { id: string; author: string; avatar: string | null; text: string };
+  quote?: PublicAuthor & { id: string; author: string; avatar: string | null; text: string };
 }
 
 interface ProductReview {
@@ -75,7 +78,27 @@ export function useHomeProducts(ids: string, refreshKey: number): ProductsByPlac
         .select("id,place_id,dish_id,display_name,avatar_url,texte_avis,is_seed")
         .in("dish_id", targets).eq("is_seed", false).not("texte_avis", "is", null)
         .order("created_at", { ascending: false }).limit(60).abortSignal(signal));
-      if (live && !error && data) setProducts(byPlace(data));
+      if (!live || error || !data) return;
+      const published = byPlace(data);
+      setProducts(published);
+      // La vue produit utilise l'ID de public_reviews, mais ne contient pas ses marques d'auteur.
+      const ids = [...new Set([...published.values()].flatMap(items => items.flatMap(p => p.quote ? [p.quote.id] : [])))];
+      if (!ids.length) return;
+      const { data: authors } = await withReadTimeout("home_review_authors", signal => supabase.from("public_reviews")
+        .select("id,place_id,is_team,displayed_title,stade").in("id",ids).abortSignal(signal));
+      if (!live || !authors?.length) return;
+      const enriched = new Map([...published].map(([id,items]) => [id,items.map(product => {
+        const quote = product.quote;
+        if (!quote) return product;
+        const author = authors.find(row => row.id === quote.id && row.place_id === id);
+        if (!author) return product;
+        return {...product, quote: {...quote,
+          ...(author.is_team === true ? {spawter_is_team:true} : {}),
+          ...(typeof author.displayed_title === "string" && isKnownTitleKey(author.displayed_title) ? {spawter_title_key:author.displayed_title} : {}),
+          ...(STADES.includes(author.stade) ? {spawter_stage:author.stade as Stade} : {}),
+        }};
+      })]));
+      setProducts(enriched);
     };
     void load().catch(() => { /* Menu ou avis indisponible : la fiche reste accessible. */ });
     return () => { live = false; };
