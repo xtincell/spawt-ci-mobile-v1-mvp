@@ -35,7 +35,7 @@ function Card({ review }: { review: PlaceReview }) {
 }
 
 function texts(review: PlaceReview): string[] {
-  let renderer: { root: { findAllByType: (t: unknown) => { props: { children: unknown } }[] } } | undefined;
+  let renderer: ReturnType<typeof TestRenderer.create> | undefined;
   TestRenderer.act(() => {
     renderer = TestRenderer.create(
       <ThemeProvider>
@@ -45,8 +45,8 @@ function texts(review: PlaceReview): string[] {
   });
   return renderer!.root
     .findAllByType(Text)
-    .map((node) => node.props.children)
-    .filter((c): c is string => typeof c === "string");
+    .map((node: { props: { children?: unknown } }) => node.props.children)
+    .filter((c: unknown): c is string => typeof c === "string");
 }
 
 describe("ReviewCard — auteur", () => {
