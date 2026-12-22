@@ -147,7 +147,9 @@ AS
   LEFT JOIN public.spawters author ON author.id = attribution.spawter_id
   LEFT JOIN public.menu_items dish ON dish.id = sc.dish_id AND dish.is_published
   JOIN public.places p ON p.id = sc.place_id AND p.is_published
- WHERE sc.note_etoiles IS NOT NULL AND (sc.review_products IS NOT NULL OR NULLIF(btrim(sc.dish_name), '') IS NOT NULL)
+ WHERE sc.note_etoiles IS NOT NULL AND (sc.review_products IS NOT NULL OR NULLIF(btrim(sc.dish_name), '') IS NOT NULL
+       -- Avis publiés avant les dégustations : ils restent visibles sans plat.
+       OR (sc.review_products IS NULL AND sc.consumed_products IS NULL AND sc.created_at < timestamptz '2026-12-22 12:00:00+00'))
    AND sc.deleted_at IS NULL
    AND sc.is_cancelled = false;
 GRANT SELECT ON public.public_reviews TO anon, authenticated;
@@ -243,7 +245,9 @@ BEGIN
            COALESCE((sc.note_cuisine + sc.note_cadre + sc.note_service) / 3, sc.note_etoiles::numeric) AS note_globale
       FROM public.spawt_checkin sc
      WHERE sc.place_id = p_place_id
-       AND sc.note_etoiles IS NOT NULL AND (sc.review_products IS NOT NULL OR NULLIF(btrim(sc.dish_name), '') IS NOT NULL)
+       AND sc.note_etoiles IS NOT NULL AND (sc.review_products IS NOT NULL OR NULLIF(btrim(sc.dish_name), '') IS NOT NULL
+       -- Avis publiés avant les dégustations : ils restent visibles sans plat.
+       OR (sc.review_products IS NULL AND sc.consumed_products IS NULL AND sc.created_at < timestamptz '2026-12-22 12:00:00+00'))
        AND NOT sc.is_seed AND sc.is_cancelled = false
        AND sc.deleted_at IS NULL
      ORDER BY sc.arrived_at, sc.id
