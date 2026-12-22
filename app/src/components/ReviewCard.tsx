@@ -43,6 +43,11 @@ export function ReviewCard({
     !review.is_seed &&
     spawterId !== null &&
     spawterId !== review.spawter_id;
+  // Titre choisi par l'auteur (ex. « Feu de Braise »), puis son stade.
+  const authorLine = [
+    review.spawter_title_key ? t(review.spawter_title_key) : null,
+    review.spawter_stage ? STADE_DESCRIPTORS[review.spawter_stage].label : null,
+  ].filter((part, i, parts): part is string => !!part && parts.indexOf(part) === i).join(" · ");
   const published = new Date(review.created_at);
   const truncated =
     review.texte_avis !== null &&
@@ -96,8 +101,19 @@ export function ReviewCard({
               {t("place.founder_review_badge")}
             </Text>
           ) : null}
+          {review.spawter_is_team ? (
+            <Text
+              style={{
+                ...theme.typography.preset.overline,
+                color: theme.colors.brand.accent,
+              }}
+              accessibilityLabel={t("review.team_badge")}
+            >
+              {t("review.team_badge")}
+            </Text>
+          ) : null}
         </View>
-        {review.spawter_stage ? <Text style={{...theme.typography.preset.caption,color:theme.colors.text.secondary}}>{STADE_DESCRIPTORS[review.spawter_stage].label}</Text> : null}
+        {authorLine ? <Text style={{...theme.typography.preset.caption,color:theme.colors.text.secondary}}>{authorLine}</Text> : null}
         {Number.isFinite(published.getTime()) && <Text style={{ ...theme.typography.preset.caption, color: theme.colors.text.secondary }}>
           {published.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
         </Text>}
