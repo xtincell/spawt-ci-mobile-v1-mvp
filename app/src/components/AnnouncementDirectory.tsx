@@ -1,5 +1,5 @@
 import { editorialColors } from "../theme/tokens";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,9 @@ import { miniShadow } from "../theme/cardShadow";
 import { Ico } from "./primitives/Ico";
 import { CatMark } from "./brand/CatMark";
 import { GoutSheet } from "./GoutSheet";
-import { matchingEntries, partNumber, type DirectoryEntry } from "./announcement-directory";
+import { matchingEntries, partNumber, withSpawts, type DirectoryEntry } from "./announcement-directory";
+import { listDirectoryLinks, type DirectoryLink, type DirectorySpawt } from "../lib/directory-links";
+import { useContentRevision } from "../lib/content-sync";
 
 const forest = editorialColors.forest;
 const ink = editorialColors.directoryTitle;
@@ -40,30 +42,67 @@ export function DirectoryCard({ id, count }: { id: string; count: number }) {
   </Pressable>;
 }
 
-function DirectoryLine({ item }: { item: DirectoryEntry }) {
+function DirectoryLine({ item, onChoose }: { item: DirectoryEntry; onChoose: (item: DirectoryEntry) => void }) {
   const { t } = useTranslation();
   const router = useRouter();
-  return <Pressable testID={"directory-plan-"+item.name} accessibilityRole="button"
-    accessibilityLabel={t("announcements.plan")+" · "+item.title+" · "+t("announcements.caution")}
-    onPress={()=>{
-      Keyboard.dismiss();
-      router.push({pathname:"/vacances",params:{articleId:item.articleId,idea:item.title}} as Href);
-    }}
-    style={({pressed})=>[s.row,s.entry,pressed&&s.pressed]}>
-    <View style={{flex:1,gap:4}}>
-      <Text style={s.name}>{item.name}</Text>
-      <View style={{flexDirection:"row",alignItems:"flex-start",gap:5}}>
-        {item.area ? <Ico name="pin" size={15} color={forest}/> : null}
-        <Text style={[s.sub,{flex:1}]}>{item.area || t("announcements.noZone")}</Text>
-      </View>
+  const spawts = item.spawts ?? [];
+  const plan = () => {
+    Keyboard.dismiss();
+    router.push({pathname:"/vacances",params:{articleId:item.articleId,idea:item.title}} as Href);
+  };
+  const details = <View style={{flex:1,gap:4}}>
+    <Text style={s.name}>{item.name}</Text>
+    <View style={{flexDirection:"row",alignItems:"flex-start",gap:5}}>
+      {item.area ? <Ico name="pin" size={15} color={forest}/> : null}
+      <Text style={[s.sub,{flex:1}]}>{item.area || t("announcements.noZone")}</Text>
     </View>
+    {spawts.length ? <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
+      <Text style={s.link}>{spawts.length===1 ? t("announcements.openSpawt") : t("announcements.openSpawts",{count:spawts.length})}</Text>
+      <Ico name="arrow-right" size={13} color={forest}/>
+    </View> : null}
+  </View>;
+  // Sans spawt relié, la ligne garde son seul geste : l'ajouter au plan de sortie.
+  if (!spawts.length) return <Pressable testID={"directory-plan-"+item.name} accessibilityRole="button"
+    accessibilityLabel={t("announcements.plan")+" · "+item.title+" · "+t("announcements.caution")}
+    onPress={plan} style={({pressed})=>[s.row,s.entry,pressed&&s.pressed]}>
+    {details}
     <View style={s.add}><Ico name="plus" size={19} color={forest}/></View>
   </Pressable>;
+  return <View style={[s.row,s.entry]}>
+    <Pressable testID={"directory-spawt-"+item.name} accessibilityRole="link"
+      accessibilityLabel={(spawts.length===1 ? t("announcements.openSpawt") : t("announcements.openSpawts",{count:spawts.length}))+" · "+item.title}
+      onPress={()=>{
+        Keyboard.dismiss();
+        if (spawts.length===1) router.push({pathname:"/place/[id]",params:{id:spawts[0].id}} as Href);
+        else onChoose(item);
+      }}
+      style={({pressed})=>[{flex:1,minHeight:44,justifyContent:"center"},pressed&&s.pressed]}>
+      {details}
+    </Pressable>
+    <Pressable testID={"directory-plan-"+item.name} accessibilityRole="button"
+      accessibilityLabel={t("announcements.plan")+" · "+item.title+" · "+t("announcements.caution")}
+      onPress={plan} hitSlop={6} style={({pressed})=>[s.add,pressed&&s.pressed]}>
+      <Ico name="plus" size={19} color={forest}/>
+    </Pressable>
+  </View>;
 }
 
-export function DirectoryReader({ article, entries }: { article: Announcement; entries: DirectoryEntry[] }) {
+export function DirectoryReader({ article, entries: rows }: { article: Announcement; entries: DirectoryEntry[] }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const revision = useContentRevision();
+  const [links,setLinks] = useState<DirectoryLink[]>([]);
+  const [chosen,setChosen] = useState<DirectoryEntry|null>(null);
+  useEffect(()=>{
+    let cancelled = false;
+    void listDirectoryLinks().then(data=>{ if (!cancelled) setLinks(data); });
+    return ()=>{ cancelled = true; };
+  },[revision]);
+  const entries = useMemo(()=>withSpawts(rows,links),[rows,links]);
+  const open = (spawt:DirectorySpawt) => {
+    setChosen(null);
+    router.push({pathname:"/place/[id]",params:{id:spawt.id}} as Href);
+  };
   const [search,setSearch] = useState("");
   const [zone,setZone] = useState<string|null>(null);
   const [limit,setLimit] = useState(PAGE_SIZE);
@@ -133,10 +172,21 @@ export function DirectoryReader({ article, entries }: { article: Announcement; e
         </Pressable>)}
       </View>
     </GoutSheet> : null}
+    {chosen ? <GoutSheet testID="directory-spawts" visible onClose={()=>setChosen(null)}>
+      <Text style={[s.title,{paddingRight:40}]} accessibilityRole="header">{t("announcements.chooseSpawt")}</Text>
+      <Text style={s.summary}>{chosen.title}</Text>
+      <View>
+        {(chosen.spawts ?? []).map(spawt=><Pressable key={spawt.id} testID={"directory-spawt-open-"+spawt.id}
+          accessibilityRole="link" onPress={()=>open(spawt)} style={({pressed})=>[s.row,s.option,pressed&&s.pressed]}>
+          <Text style={[s.strong,{flex:1}]}>{spawt.name}</Text>
+          <Ico name="arrow-right" size={17} color={forest}/>
+        </Pressable>)}
+      </View>
+    </GoutSheet> : null}
     {found.length ? <View style={[s.list,miniShadow]}>
       {found.slice(0,limit).map((item,index)=><View key={item.title}>
         {index>0?<View style={s.divider}/> : null}
-        <DirectoryLine item={item}/>
+        <DirectoryLine item={item} onChoose={setChosen}/>
       </View>)}
     </View> : <View style={s.row}>
       <CatMark pose="cherche" size={60}/>
@@ -185,6 +235,7 @@ const s = StyleSheet.create({
   entry:{minHeight:65,paddingVertical:12},
   add:{width:35,height:35,borderRadius:18,alignItems:"center",justifyContent:"center",backgroundColor:editorialColors.addIdea},
   divider:{height:1,backgroundColor:editorialColors.listRule},
+  link:{fontFamily:"Gotham-Bold",fontSize:12,lineHeight:16,color:forest},
   name:{fontFamily:"Gotham-Bold",fontSize:15,lineHeight:20,letterSpacing:-.25,color:ink},
   sub:{fontFamily:"Gotham-Book",fontSize:12,lineHeight:17,color:editorialColors.directoryBody},
 });

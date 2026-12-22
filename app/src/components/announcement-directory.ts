@@ -1,5 +1,6 @@
 import type { Announcement } from "../lib/announcements";
 import { directoryIdeas, searchable } from "../lib/vacation";
+import { linkIndex, type DirectoryLink, type DirectorySpawt } from "../lib/directory-links";
 
 export function partNumber(article: Announcement) {
   const match = /^Non confirmé\s*·\s*Répertoire des sorties\s*\((\d+)\/(\d+)\)\s*$/i.exec(article.title);
@@ -30,8 +31,10 @@ export interface DirectoryEntry {
   name: string;
   area: string;
   key: string;
+  /** Spawts publiés liés à la ligne (0117). Vide tant que rien n'est relié. */
+  spawts?: DirectorySpawt[];
 }
-const normalize = (text: string) => searchable(text).replace(/[-–—’'.,:]/g, " ").replace(/\s+/g, " ").trim();
+export const normalize = (text: string) => searchable(text).replace(/[-–—’'.,:]/g, " ").replace(/\s+/g, " ").trim();
 
 export function directoryRows(articles: readonly Announcement[]): DirectoryEntry[] {
   return directoryIdeas(articles).map(idea => {
@@ -42,6 +45,12 @@ export function directoryRows(articles: readonly Announcement[]): DirectoryEntry
     const area = separator < 0 ? "" : idea.title.slice(separator + 3).trim();
     return { ...idea, name, area, key: normalize(idea.title) };
   });
+}
+
+export function withSpawts(entries: readonly DirectoryEntry[], links: readonly DirectoryLink[]): DirectoryEntry[] {
+  if (!links.length) return [...entries];
+  const find = linkIndex(links, normalize);
+  return entries.map(row => ({ ...row, spawts: find(row.title, row.name) }));
 }
 
 export function matchingEntries(entries: readonly DirectoryEntry[], search: string, zone: string | null) {
