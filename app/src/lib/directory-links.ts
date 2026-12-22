@@ -46,6 +46,6 @@ export function linkIndex(links: readonly DirectoryLink[], normalize: Normalize)
     const exact = byLine.get(normalize(title));
     if (exact) return exact;
     const lines = byName.get(normalize(name));
-    return lines && lines.size === 1 ? [...lines.values()][0] : [];
+    return lines && lines.size === 1 ? [...lines.values()][0] ?? [] : [];
   };
 }

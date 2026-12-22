@@ -73,7 +73,8 @@ function DirectoryLine({ item, onChoose }: { item: DirectoryEntry; onChoose: (it
       accessibilityLabel={(spawts.length===1 ? t("announcements.openSpawt") : t("announcements.openSpawts",{count:spawts.length}))+" · "+item.title}
       onPress={()=>{
         Keyboard.dismiss();
-        if (spawts.length===1) router.push({pathname:"/place/[id]",params:{id:spawts[0].id}} as Href);
+        const [only] = spawts;
+        if (spawts.length===1 && only) router.push({pathname:"/place/[id]",params:{id:only.id}} as Href);
         else onChoose(item);
       }}
       style={({pressed})=>[{flex:1,minHeight:44,justifyContent:"center"},pressed&&s.pressed]}>

@@ -30,13 +30,13 @@ describe("liens du répertoire vers les spawts", () => {
       link("Allocodrome, Under the Tree", "Cocody", B, "Under the Tree"),
       link("Allocodrome, Under the Tree", "Cocody", A, "Allocodrome"),
     ]);
-    expect(rows[0].spawts?.map(s => s.id)).toEqual([A, B]);
+    expect(rows[0]?.spawts?.map(s => s.id)).toEqual([A, B]);
   });
   it("n'ouvre pas un lieu au hasard quand le nom seul est ambigu", () => {
     const links = [link("Cour Royale", "Cocody", A), link("Cour Royale", "Yopougon", C)];
-    expect(withSpawts([entry("Cour Royale", "Marcory")], links)[0].spawts).toEqual([]);
-    expect(withSpawts([entry("Cour Royale", "Yopougon")], links)[0].spawts?.[0].id).toBe(C);
-    expect(withSpawts([entry("Maquis Seul", "Zone 4")], [link("Maquis Seul", "", B)])[0].spawts?.[0].id).toBe(B);
+    expect(withSpawts([entry("Cour Royale", "Marcory")], links)[0]?.spawts).toEqual([]);
+    expect(withSpawts([entry("Cour Royale", "Yopougon")], links)[0]?.spawts?.[0]?.id).toBe(C);
+    expect(withSpawts([entry("Maquis Seul", "Zone 4")], [link("Maquis Seul", "", B)])[0]?.spawts?.[0]?.id).toBe(B);
   });
   it("laisse le répertoire sans lien si la vue est absente", async () => {
     mockFrom.mockReturnValue(chain({ data: null, error: { code: "PGRST205", message: "missing" } }));
