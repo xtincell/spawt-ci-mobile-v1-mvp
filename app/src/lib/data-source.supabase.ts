@@ -604,8 +604,12 @@ export async function listReviewsForPlaceFromSupabase(
   // Un schéma antérieur à 0116 (marques d'auteur) ou à 0112 (produits) garde
   // la même recherche, le même tri et la même page.
   let response = await read(true, true);
-  if (isMissingColumnError(response.error)) response = await read(true);
-  const { data, error } = isMissingColumnError(response.error) ? await read(false) : response;
+  if (isMissingColumnError(response.error)) {
+    const onlyMarksMissing = /is_team|displayed_title/.test(response.error?.message ?? "");
+    response = await read(onlyMarksMissing);
+    if (onlyMarksMissing && isMissingColumnError(response.error)) response = await read(false);
+  }
+  const { data, error } = response;
 
   if (error || !data) {
     if (__DEV__ && error) console.warn("[data-source] listReviewsForPlace failed", error);
