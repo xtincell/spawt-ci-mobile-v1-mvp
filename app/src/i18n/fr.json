@@ -428,6 +428,7 @@
     "note_cadre": "Cadre",
     "note_service": "Service",
     "global_rating": "Note globale : {{rating}} / 5",
+    "team_badge": "Équipe SPAWT",
     "ratings_detail": "Cuisine {{cuisine}} · Cadre {{cadre}} · Service {{service}}",
     "rate_label": "{{criterion}} : {{count}} sur 5",
     "rate_label_one": "{{criterion}} : {{count}} sur 5",

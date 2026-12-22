@@ -309,6 +309,10 @@ export interface PlaceReview {
   spawter_id: string;
   spawter_display_name: string;
   spawter_stage?: Stade;
+  /** Compte de l'équipe SPAWT (`spawters.is_internal`, 0116). */
+  spawter_is_team?: boolean;
+  /** Clé i18n du titre que l'auteur a choisi d'afficher (0116). */
+  spawter_title_key?: string;
   spawter_avatar_url: string | null;
   /** 1-5, demi-points possibles côté DB mais arrondi par Stars. */
   note_etoiles: number;

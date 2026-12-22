@@ -257,3 +257,27 @@ it("relit la même page sans les produits si la colonne manque sur un ancien ser
   expect(mockCalls.filter(c => c.kind === "range").map(c => c.args)).toEqual([[24,48],[24,48]]);
   expect(mockCalls.filter(c => c.kind === "ilike")).toHaveLength(2);
 });
+
+it("garde les produits quand seule la marque d'auteur manque (base sans 0116)", async () => {
+  mockCalls.length = 0;
+  mockOnce.push({ data: null, error: { message: "column public_reviews.is_team does not exist" } });
+  mockResponse = { data: [{ id: "r", display_name: "Rose", note_etoiles: 4 }], error: null };
+  await listReviewsForPlaceFromSupabase("place", 25);
+  const columns = mockCalls.filter(c => c.kind === "select");
+  expect(columns).toHaveLength(2);
+  expect(columns[0]!.args[0]).toContain("is_team, displayed_title");
+  expect(columns[1]!.args[0]).toContain("review_products");
+  expect(columns[1]!.args[0]).not.toContain("is_team");
+});
+
+it("lit la marque équipe et le titre affiché de l'auteur", async () => {
+  mockCalls.length = 0;
+  mockResponse = { data: [
+    { id: "a", display_name: "Alexandre", note_etoiles: 4, is_team: true, displayed_title: "title.archetype.braise" },
+    { id: "b", display_name: "Rose", note_etoiles: 4, is_team: false, displayed_title: "titre.inconnu" },
+  ], error: null };
+  const rows = await listReviewsForPlaceFromSupabase("place", 25);
+  expect(rows[0]).toMatchObject({ spawter_is_team: true, spawter_title_key: "title.archetype.braise" });
+  expect(rows[1]!.spawter_is_team).toBeUndefined();
+  expect(rows[1]!.spawter_title_key).toBeUndefined();
+});

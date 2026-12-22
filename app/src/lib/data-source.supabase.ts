@@ -24,6 +24,7 @@ import { publicProducts } from "./public-review-products";
 import { readReviewRatings, globalReviewRating } from "./review-ratings";
 import { hasStructuredKeys, isMissingColumnError, pickStructured, withoutStructured, type StructuredReviewFields } from "./review-structured";
 import { forgetPendingStructured, keepPendingStructured, loadPendingStructured } from "./review-drafts";
+import { isKnownTitleKey } from "./titres-catalogue";
 
 /**
  * Liste les lieux publiés via le SDK Supabase + Zod parse fail-safe.
@@ -583,10 +584,11 @@ export async function listReviewsForPlaceFromSupabase(
   featured = false,
 ): Promise<PlaceReview[]> {
   const columns = "id, spawter_id, note_etoiles, note_globale, note_cuisine, note_cadre, note_service, texte_avis, photos, created_at, is_seed, display_name, avatar_url, stade";
-  const read = (withProducts: boolean) => {
+  const read = (withProducts: boolean, withAuthorMarks = false) => {
+    const selected = [columns, withProducts && "review_products", withAuthorMarks && "is_team, displayed_title"].filter(Boolean).join(", ");
     let query = supabase
       .from("public_reviews")
-      .select<string, Record<string, unknown>>(withProducts ? `${columns}, review_products` : columns)
+      .select<string, Record<string, unknown>>(selected)
       .eq("place_id", placeId);
     if (featured) query = query.eq("is_seed", false).in("stade", ["djidji", "guide"]);
     if (page?.search) {
@@ -599,9 +601,15 @@ export async function listReviewsForPlaceFromSupabase(
       ? query.order("id", {ascending: true}).range(page.offset, page.offset + limit - 1)
       : query.limit(limit);
   };
-  const response = await read(true);
-  // Un schéma antérieur à 0112 conserve la même recherche, le même tri et la même page.
-  const { data, error } = isMissingColumnError(response.error) ? await read(false) : response;
+  // Un schéma antérieur à 0116 (marques d'auteur) ou à 0112 (produits) garde
+  // la même recherche, le même tri et la même page.
+  let response = await read(true, true);
+  if (isMissingColumnError(response.error)) {
+    const onlyMarksMissing = /is_team|displayed_title/.test(response.error?.message ?? "");
+    response = await read(onlyMarksMissing);
+    if (onlyMarksMissing && isMissingColumnError(response.error)) response = await read(false);
+  }
+  const { data, error } = response;
 
   if (error || !data) {
     if (__DEV__ && error) console.warn("[data-source] listReviewsForPlace failed", error);
@@ -633,6 +641,8 @@ export async function listReviewsForPlaceFromSupabase(
       spawter_display_name: r.display_name,
       ...(products.length ? { review_products: products } : {}),
       ...(typeof r.stade === "string" && (STADES as readonly string[]).includes(r.stade) ? { spawter_stage: r.stade as Stade } : {}),
+      ...(r.is_team === true ? { spawter_is_team: true } : {}),
+      ...(typeof r.displayed_title === "string" && isKnownTitleKey(r.displayed_title) ? { spawter_title_key: r.displayed_title } : {}),
       spawter_avatar_url:
         typeof r.avatar_url === "string" && r.avatar_url.length > 0 ? r.avatar_url : null,
       note_etoiles: Number(r.note_etoiles ?? 0),
