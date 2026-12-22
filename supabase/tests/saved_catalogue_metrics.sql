@@ -22,6 +22,10 @@ INSERT INTO public.menu_items(id,place_id,name,source_url,observed_on,is_publish
 (pg_temp.i(20),pg_temp.i(10),'Burger maison','https://example.test/menu',current_date,true,'burger'),
 (pg_temp.i(21),pg_temp.i(10),'Spécialité du jour','https://example.test/menu',current_date,true,NULL),
 (pg_temp.i(22),pg_temp.i(11),'Burger maison','https://example.test/menu',current_date,true,'burger');
+-- Since 0112 a dish can only be rated after a tasting that names it.
+INSERT INTO public.spawt_checkin(id,spawter_id,place_id,arrived_at,checked_in_at,check_in_type,geolocation_source,consumed_products)
+SELECT pg_temp.i(49+n),pg_temp.i(n),pg_temp.i(10),now(),now(),'active','gps',jsonb_build_array(jsonb_build_object('id',pg_temp.i(20),'name','Burger maison'))
+FROM generate_series(1,3) n;
 
 SELECT pg_temp.check_that(NOT has_function_privilege('anon','public.admin_saved_catalogue(text,text)','EXECUTE')
  AND NOT has_function_privilege('anon','public.set_menu_item_rating(uuid,integer)','EXECUTE')
