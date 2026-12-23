@@ -40,6 +40,30 @@ it("ne cite jamais un autre lieu, un autre produit, une démo ou une contributio
   expect(rows[0]?.quote).toBeUndefined();
 });
 
+it("sur téléphone court, la photo laisse place au prix, à l’enseigne et aux quatre accès avant le commentaire", async () => {
+  const { Dimensions } = jest.requireActual("react-native") as typeof import("react-native");
+  const size = jest.spyOn(Dimensions, "get").mockReturnValue({width:360,height:640,scale:2,fontScale:1});
+  let tree!: ReactTestRenderer;
+  try {
+    await act(async () => {
+      tree = TestRenderer.create(<ThemeProvider><HomePlaceCard edition item={item} index={0} width={316} hasGps={false}
+        onPress={jest.fn()} onOpenReviews={jest.fn()} placement="photo" photoHeight={104}
+        products={homeProducts(place.id,[dish,drink],[review])}/></ThemeProvider>);
+    });
+    const summary = tree.root.findByProps({testID:"home-card-summary-"+place.id});
+    expect(tree.root.findByProps({testID:"home-cover-frame-"+place.id}).props.style.height).toBe(104);
+    for (const id of ["home-product-a","home-card-name","repere-reviews","repere-budget","repere-hours","repere-trip"]) {
+      expect(summary.findAllByProps({testID:id}).length).toBeGreaterThan(0);
+    }
+    const out = JSON.stringify(tree.toJSON());
+    expect(out).toContain("2 500");
+    expect(out.indexOf("home-quote-x")).toBeGreaterThan(out.indexOf("repere-trip"));
+  } finally {
+    act(() => tree?.unmount());
+    size.mockRestore();
+  }
+});
+
 it("suit la photo choisie jusqu’à l’avis, au favori et à la fiche, puis écarte une photo cassée", async () => {
   const open = jest.fn();
   let tree!: ReactTestRenderer;

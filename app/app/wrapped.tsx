@@ -6,10 +6,10 @@
 // profondeur, pattern rapide). Données : Edge `wrapped-stats` best-effort en
 // mode supabase (null → état d'attente sobre), fixture vivante en démo.
 
+import { MotionPressable } from "../src/motion";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -205,7 +205,7 @@ export default function WrappedScreen() {
           >
             {t("wrapped.title", { year })}
           </Text>
-          <Pressable
+          <MotionPressable
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel={t("common.back")}
@@ -213,7 +213,7 @@ export default function WrappedScreen() {
             style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
           >
             <Ico name="close" size={22} color={theme.colors.text.inverse} />
-          </Pressable>
+          </MotionPressable>
         </View>
 
         {loading ? (
@@ -323,7 +323,7 @@ export default function WrappedScreen() {
                     : undefined
                 }
               />
-              <Pressable
+              <MotionPressable
                 onPress={() => {
                   void onShare();
                 }}
@@ -347,7 +347,7 @@ export default function WrappedScreen() {
                 >
                   {t("wrapped.share_cta")}
                 </Text>
-              </Pressable>
+              </MotionPressable>
             </Slide>
           </ScrollView>
         )}

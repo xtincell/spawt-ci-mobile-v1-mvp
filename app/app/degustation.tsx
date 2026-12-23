@@ -1,5 +1,6 @@
+import { MotionPressable, MotionView } from "../src/motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -147,63 +148,66 @@ function Tasting({ owner, params }: { owner: string | undefined; params: Params 
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.base }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.base, paddingVertical: spacing.sm }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} disabled={busy}
+        <MotionPressable accessibilityRole="button" accessibilityLabel={t("common.back")} disabled={busy}
           onPress={() => { setError(""); if (step === "report") setStep("pick"); else back(); }}
-          style={{ width: 44, height: 44, justifyContent: "center" }}><Ico name="arrow-left" size={22} /></Pressable>
+          style={{ width: 44, height: 44, justifyContent: "center" }}><Ico name="arrow-left" size={22} /></MotionPressable>
         <Text numberOfLines={2} style={{ ...preset.h3, flex: 1, color: colors.text.primary }}>{name}</Text>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.base, gap: spacing.base }}>
-        {!valid ? loading ? <ActivityIndicator /> : <Text style={body}>{t(owner ? "tasting.invalid" : "place.spawter_required_body")}</Text> :
-        step === "resume" && recent ? <>
-          <Text style={title}>{t("tasting.editTitle")}</Text>
-          <Text style={body}>{t("tasting.editBody")}</Text>
-          <Text style={secondary}>{recent.consumed_products?.map(p => p.name).join(" · ")}</Text>
-          <Button label={t("tasting.continue")} onPress={() => { setVisit(recent); setProducts(confirmedProducts(recent.consumed_products)); setStep("pick"); }} />
-          <Button label={t("tasting.another")} variant="secondary" onPress={() => setStep("pick")} />
-        </> : step === "pick" ? <>
-          <Text style={title}>{t("tasting.title")}</Text>
-          <Text style={body}>{t("tasting.intro")}</Text>
-          {products.length > 0 && choices(products)}
-          <TextInput testID="tasting-search" value={query} onChangeText={setQuery} maxLength={80} editable={!busy}
-            accessibilityLabel={t("tasting.search")} placeholder={t("tasting.search")} placeholderTextColor={colors.text.tertiary} style={field} />
-          {custom && !selected(custom) && <Button label={t("tasting.offMenu", { name: custom.name })} onPress={() => toggle(custom)} variant="secondary" />}
-          {menu.loading ? <ActivityIndicator /> : !dishes.length && <Text style={secondary}>{t("tasting.empty")}</Text>}
-          <View>{matches.slice(0, all ? matches.length : 12).map(d => {
-            const dish = dishFromMenu(d);
-            return <Pressable key={d.key} accessibilityRole="checkbox" accessibilityState={{ checked: selected(dish) }}
-              disabled={busy} onPress={() => toggle(dish)} style={{ flexDirection: "row", alignItems: "center",
-                minHeight: 48, gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border.subtle }}>
-              <DishVisualImage image={dishVisual(placeId,d)} small style={{width:66,height:58,borderRadius:10,marginVertical:5}}/>
-              <Text style={{ ...body, flex: 1 }}>{dish.name}</Text>
-              <Text style={{ ...preset.h2, color: colors.brand.accent }}>{selected(dish) ? "✓" : "+"}</Text>
-            </Pressable>;
-          })}</View>
-          {!all && matches.length > 12 && <Button variant="ghost" label={t("tasting.all")} onPress={() => setAll(true)} />}
-        </> : step === "report" ? <>
-          <Text style={title}>{t("tasting.nothing")}</Text>
-          <Text style={body}>{t("tasting.nothingBody")}</Text>
-          {[0,1,2].map(i => <Button key={i} disabled={busy} label={t("tasting.reasons." + i)}
-            variant={i === reason ? "primary" : "secondary"} onPress={() => setReason(i)} />)}
-          <TextInput multiline maxLength={1000} placeholder={t("tasting.detail")} accessibilityLabel={t("tasting.detail")}
-            placeholderTextColor={colors.text.tertiary} style={field} editable={!busy} value={detail} onChangeText={setDetail} />
-          <Button label={t("tasting.send")} disabled={busy || reason === null} onPress={() => void report()} />
-          <Button label={t("common.cancel")} variant="ghost" disabled={busy} onPress={back} />
-        </> : step === "saved" && visit ? <>
-          <Text style={title}>{t("tasting.recorded")}</Text>
-          <Text style={body}>{products.map(d => d.name).join(" · ")}</Text>
-          <Text style={secondary}>{t("tasting.private")}</Text>
-          {(pending || !isSupabaseConfigured) && <Text style={secondary}>{t(pending ? "tasting.pending" : "tasting.local")}</Text>}
-          <Button label={t("tasting.review")} variant="gold" onPress={() => router.replace({ pathname: "/review/[spawt_id]",
-            params: { spawt_id: visit.id, place_name: name, entry: params.entry ?? "post_spawt" } })} />
-          <Button label={t("tasting.finish")} onPress={back} />
-          <Button label={t("tasting.journal")} variant="secondary" onPress={() => router.replace("/spawts")} />
-          <Button label={t("tasting.edit")} variant="ghost" onPress={() => setStep("pick")} />
-        </> : <>
-          <Text style={title}>{t("tasting.sent")}</Text>
-          <Text accessibilityRole="alert" style={body}>{t("support.receipt", { id: attempt.current?.id.slice(0, 8) })}</Text>
-          <Button label={t("support.history")} variant="secondary" onPress={() => router.replace("/support")} />
-          <Button label={t("tasting.finish")} onPress={back} />
-        </>}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.base }}>
+        <MotionView preset={step === "saved" || step === "sent" ? "rise" : "fade"} replayKey={step} style={{ gap: spacing.base }}>
+          {!valid ? loading ? <ActivityIndicator /> : <Text style={body}>{t(owner ? "tasting.invalid" : "place.spawter_required_body")}</Text> :
+          step === "resume" && recent ? <>
+            <Text style={title}>{t("tasting.editTitle")}</Text>
+            <Text style={body}>{t("tasting.editBody")}</Text>
+            <Text style={secondary}>{recent.consumed_products?.map(p => p.name).join(" · ")}</Text>
+            <Button label={t("tasting.continue")} onPress={() => { setVisit(recent); setProducts(confirmedProducts(recent.consumed_products)); setStep("pick"); }} />
+            <Button label={t("tasting.another")} variant="secondary" onPress={() => setStep("pick")} />
+          </> : step === "pick" ? <>
+            <Text style={title}>{t("tasting.title")}</Text>
+            <Text style={body}>{t("tasting.intro")}</Text>
+            {products.length > 0 && choices(products)}
+            <TextInput testID="tasting-search" value={query} onChangeText={setQuery} maxLength={80} editable={!busy}
+              accessibilityLabel={t("tasting.search")} placeholder={t("tasting.search")} placeholderTextColor={colors.text.tertiary} style={field} />
+            {custom && !selected(custom) && <Button label={t("tasting.offMenu", { name: custom.name })} onPress={() => toggle(custom)} variant="secondary" />}
+            {menu.loading ? <ActivityIndicator /> : !dishes.length && <Text style={secondary}>{t("tasting.empty")}</Text>}
+            <View>{matches.slice(0, all ? matches.length : 12).map(d => {
+              const dish = dishFromMenu(d);
+              return <MotionPressable scaleTo={0.987} key={d.key} accessibilityRole="checkbox" accessibilityState={{ checked: selected(dish) }}
+                disabled={busy} onPress={() => toggle(dish)} style={{ flexDirection: "row", alignItems: "center",
+                  minHeight: 48, gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border.subtle }}>
+                <DishVisualImage image={dishVisual(placeId,d)} small style={{width:66,height:58,borderRadius:10,marginVertical:5}}/>
+                <Text style={{ ...body, flex: 1 }}>{dish.name}</Text>
+                {selected(dish) ? <MotionView preset="pop"><Text style={{ ...preset.h2, color: colors.brand.accent }}>✓</Text></MotionView>
+                  : <Text style={{ ...preset.h2, color: colors.brand.accent }}>+</Text>}
+              </MotionPressable>;
+            })}</View>
+            {!all && matches.length > 12 && <Button variant="ghost" label={t("tasting.all")} onPress={() => setAll(true)} />}
+          </> : step === "report" ? <>
+            <Text style={title}>{t("tasting.nothing")}</Text>
+            <Text style={body}>{t("tasting.nothingBody")}</Text>
+            {[0,1,2].map(i => <Button key={i} disabled={busy} label={t("tasting.reasons." + i)}
+              variant={i === reason ? "primary" : "secondary"} onPress={() => setReason(i)} />)}
+            <TextInput multiline maxLength={1000} placeholder={t("tasting.detail")} accessibilityLabel={t("tasting.detail")}
+              placeholderTextColor={colors.text.tertiary} style={field} editable={!busy} value={detail} onChangeText={setDetail} />
+            <Button label={t("tasting.send")} disabled={busy || reason === null} onPress={() => void report()} />
+            <Button label={t("common.cancel")} variant="ghost" disabled={busy} onPress={back} />
+          </> : step === "saved" && visit ? <>
+            <Text style={title}>{t("tasting.recorded")}</Text>
+            <Text style={body}>{products.map(d => d.name).join(" · ")}</Text>
+            <Text style={secondary}>{t("tasting.private")}</Text>
+            {(pending || !isSupabaseConfigured) && <Text style={secondary}>{t(pending ? "tasting.pending" : "tasting.local")}</Text>}
+            <Button label={t("tasting.review")} variant="gold" onPress={() => router.replace({ pathname: "/review/[spawt_id]",
+              params: { spawt_id: visit.id, place_name: name, entry: params.entry ?? "post_spawt" } })} />
+            <Button label={t("tasting.finish")} onPress={back} />
+            <Button label={t("tasting.journal")} variant="secondary" onPress={() => router.replace("/spawts")} />
+            <Button label={t("tasting.edit")} variant="ghost" onPress={() => setStep("pick")} />
+          </> : <>
+            <Text style={title}>{t("tasting.sent")}</Text>
+            <Text accessibilityRole="alert" style={body}>{t("support.receipt", { id: attempt.current?.id.slice(0, 8) })}</Text>
+            <Button label={t("support.history")} variant="secondary" onPress={() => router.replace("/support")} />
+            <Button label={t("tasting.finish")} onPress={back} />
+          </>}
+        </MotionView>
       </ScrollView>
       {error ? <Text accessibilityRole="alert" style={{ ...secondary, padding: spacing.base, color: colors.state.danger }}>{error}</Text> : null}
       {valid && step === "pick" && <View style={{ padding: spacing.base, gap: spacing.xs }}>

@@ -2,7 +2,8 @@
 // Story 2.5 (UX kit `OnbCard`, midfi-screens-1.jsx §18-42).
 // Sélection = bordure 2.5px brand.primary + halo gold subtle.
 
-import { Pressable, Text, View } from "react-native";
+import { MotionPressable } from "../../motion";
+import { Text, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 
 interface Props {
@@ -16,7 +17,8 @@ interface Props {
 export function OnbCard({ label, sub, selected, onToggle, testID }: Props) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      scaleTo={0.98}
       onPress={onToggle}
       testID={testID}
       accessibilityRole="checkbox"
@@ -31,7 +33,7 @@ export function OnbCard({ label, sub, selected, onToggle, testID }: Props) {
         borderRadius: theme.radius.lg,
         borderWidth: selected ? 2.5 : 1,
         borderColor: selected ? theme.colors.brand.primary : theme.colors.border.subtle,
-        padding: theme.spacing.base,
+        padding: theme.spacing.base - (selected ? 1.5 : 0),
         justifyContent: "flex-end",
         ...(selected
           ? {
@@ -69,6 +71,6 @@ export function OnbCard({ label, sub, selected, onToggle, testID }: Props) {
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }

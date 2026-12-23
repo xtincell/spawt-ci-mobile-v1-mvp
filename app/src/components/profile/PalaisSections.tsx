@@ -1,5 +1,6 @@
+import { useReducedMotion, MotionPressable } from "../../motion";
 import { useRef, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Image, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Ico } from "../primitives/Ico";
@@ -36,14 +37,14 @@ export function PalaisHero({ name, stade, neighborhood, avatarUrl, onAvatarPress
   return <View testID="palais-hero" style={{ padding: spacing.base, gap: spacing.base, borderRadius: radius.lg, backgroundColor: colors.brand.deep, overflow: "hidden" }}>
     <Text style={{ ...preset.overline, color: colors.brand.primary }}>{t("palais.eyebrow")}{neighborhood ? " · " + neighborhood : ""}</Text>
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.base }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("profile.avatar_change_title")} onPress={onAvatarPress}
+      <MotionPressable accessibilityRole="button" accessibilityLabel={t("profile.avatar_change_title")} onPress={onAvatarPress}
         style={{ width: 88, height: 88, borderRadius: radius.full, padding: 4, backgroundColor: colors.brand.primary }}>
         <SpawterAvatar url={avatarUrl} size={80} />
         <View style={{ position: "absolute", right: -2, bottom: -2, width: 30, height: 30, borderRadius: radius.full, alignItems: "center",
           justifyContent: "center", backgroundColor: colors.surface.raised }}>
           <Ico name="camera" size={16} color={colors.brand.deep} />
         </View>
-      </Pressable>
+      </MotionPressable>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text accessibilityRole="header" numberOfLines={2} style={{ ...preset.display, fontSize: 32, lineHeight: 34, color: colors.text.inverse }}>{name}</Text>
         <Text style={{ ...preset.overline, alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.full,
@@ -51,13 +52,13 @@ export function PalaisHero({ name, stade, neighborhood, avatarUrl, onAvatarPress
       </View>
     </View>
     <View style={{ flexDirection: "row", borderRadius: radius.md, backgroundColor: colors.chat.djidji, overflow: "hidden" }}>
-      {counts.map((c, i) => <Pressable key={c.key} testID={`palais-count-${c.key}`} accessibilityRole="button" onPress={c.onPress}
+      {counts.map((c, i) => <MotionPressable key={c.key} testID={`palais-count-${c.key}`} accessibilityRole="button" onPress={c.onPress}
         accessibilityLabel={`${c.value ?? ""} ${t("palais.kpi_" + c.key)}`}
         style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm,
           borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.brand.deep, opacity: pressed ? 0.8 : 1 })}>
         <Text style={{ ...preset.display, fontSize: 26, lineHeight: 28, color: colors.brand.primary }}>{c.value ?? "–"}</Text>
         <Text style={{ ...preset.small, color: colors.text.inverseSecondary }}>{t("palais.kpi_" + c.key)}</Text>
-      </Pressable>)}
+      </MotionPressable>)}
     </View>
   </View>;
 }
@@ -120,6 +121,7 @@ export function PalaisArchetype({ archetypeKey }: { archetypeKey: ArchetypeKey }
 
 /** « Tes envies » : les lieux enregistrés, en carrousel de cartes à photo, comme l'accueil. */
 export function PalaisEnvies({ places, onOpen, onAll }: { places: PlaceWithAdn[]; onOpen: (id: string) => void; onAll: () => void }) {
+  const reduced = useReducedMotion();
   const { t } = useTranslation();
   const { colors, radius, spacing, typography: { preset } } = useTheme();
   const { width } = useWindowDimensions();
@@ -129,7 +131,7 @@ export function PalaisEnvies({ places, onOpen, onAll }: { places: PlaceWithAdn[]
   const [slide, setSlide] = useState(0);
   const go = (delta: number) => {
     const next = Math.min(places.length - 1, Math.max(0, slide + delta));
-    rail.current?.scrollTo({ x: next * step, animated: true });
+    rail.current?.scrollTo({ x: next * step, animated: !reduced });
     setSlide(next);
   };
   return <OverviewCard testID="palais-envies" title={t("palais.envies_title")}
@@ -140,7 +142,7 @@ export function PalaisEnvies({ places, onOpen, onAll }: { places: PlaceWithAdn[]
       style={{ marginRight: -spacing.base }} contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.base }}>
       {places.map(place => {
         const tier = getPlaceBudgetTier(place.price);
-        return <Pressable key={place.id} accessibilityRole="button" accessibilityLabel={placeDisplayName(place)} onPress={() => onOpen(place.id)}
+        return <MotionPressable key={place.id} accessibilityRole="button" accessibilityLabel={placeDisplayName(place)} onPress={() => onOpen(place.id)}
           style={({ pressed }) => ({ width: cardWidth, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border.subtle,
             backgroundColor: colors.surface.editorial, opacity: pressed ? 0.9 : 1 })}>
           {place.cover_photo_url ? <Image source={{ uri: place.cover_photo_url }} accessible={false} resizeMode="cover" style={{ width: "100%", height: 120 }} />
@@ -155,7 +157,7 @@ export function PalaisEnvies({ places, onOpen, onAll }: { places: PlaceWithAdn[]
               </Text>
             </View>
           </View>
-        </Pressable>;
+        </MotionPressable>;
       })}
     </ScrollView> : <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("palais.envies_empty")}</Text>}
     <PlaceButton testID="palais-envies-all" label={t("palais.envies_all")} onPress={onAll} />
@@ -169,7 +171,7 @@ export function PalaisCoeur({ current, onOpen, onAll }: {
   const { t } = useTranslation();
   const { colors, radius, spacing, typography: { preset } } = useTheme();
   return <OverviewCard testID="palais-coeur" title={t("palais.coeur_title")}>
-    {current ? <Pressable accessibilityRole="button" accessibilityLabel={current.place_name} onPress={() => onOpen(current.place_id)}
+    {current ? <MotionPressable accessibilityRole="button" accessibilityLabel={current.place_name} onPress={() => onOpen(current.place_id)}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ width: 56, height: 56, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface.recommendation }}>
         <Ico name="heart" size={26} filled color={colors.state.danger} />
@@ -179,7 +181,7 @@ export function PalaisCoeur({ current, onOpen, onAll }: {
         <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("palais.coeur_rule")}</Text>
       </View>
       <Ico name="chevron-right" size={18} color={colors.brand.deep} />
-    </Pressable> : <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("palais.coeur_empty")}</Text>}
+    </MotionPressable> : <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("palais.coeur_empty")}</Text>}
     <PlaceButton testID="palais-coeur-all" label={t("palais.coeur_all")} onPress={onAll} />
   </OverviewCard>;
 }
@@ -196,7 +198,7 @@ export function PalaisTitres({ stade, displayedTitleKey, onSetDisplayed }: { sta
         const key = "title." + s;
         const won = i <= reached;
         const worn = won && displayedTitleKey === key;
-        return <Pressable key={s} accessibilityRole="button" disabled={!won || worn} accessibilityState={{ selected: worn, disabled: !won }}
+        return <MotionPressable key={s} accessibilityRole="button" disabled={!won || worn} accessibilityState={{ selected: worn, disabled: !won }}
           accessibilityLabel={t(key, { defaultValue: STADE_DESCRIPTORS[s].label })} onPress={() => onSetDisplayed(key)}
           style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1.5,
             borderStyle: won ? "solid" : "dashed", borderColor: won ? colors.brand.deep : colors.border.strong,
@@ -205,7 +207,7 @@ export function PalaisTitres({ stade, displayedTitleKey, onSetDisplayed }: { sta
           <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: worn ? colors.brand.primary : won ? colors.brand.deep : colors.text.tertiary }}>
             {t(key, { defaultValue: STADE_DESCRIPTORS[s].label })}
           </Text>
-        </Pressable>;
+        </MotionPressable>;
       })}
     </View>
   </OverviewCard>;

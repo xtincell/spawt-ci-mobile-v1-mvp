@@ -7,6 +7,7 @@
 // sur un re-tap de l'onglet actif).
 
 import { Pressable, Text, View, ScrollView } from "react-native";
+import { MotionView } from "../../motion";
 
 import { useTheme } from "../../theme/ThemeProvider";
 
@@ -48,21 +49,25 @@ export function PlaceTabs<K extends string>({ tabs, active, onChange }: Props<K>
             accessibilityRole="tab"
             accessibilityLabel={tab.label}
             accessibilityState={{ selected: isActive }}
-            style={{
-              flex: 1,
+            style={({ pressed }) => ({
+              flexGrow: 1,
+              minWidth: 44,
+              opacity: pressed ? 0.8 : 1,
               minHeight: 44,
-              paddingHorizontal: theme.spacing.sm,
+              paddingHorizontal: theme.spacing.xs,
               alignItems: "center",
               justifyContent: "center",
               borderRadius: theme.radius.full,
-              backgroundColor: isActive
-                ? theme.colors.surface.base
-                : "transparent",
-              ...(isActive ? theme.elevation.sm : null),
-            }}
+              backgroundColor: "transparent",
+            })}
           >
+            {isActive && <MotionView preset="pop" pointerEvents="none" style={{
+              position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+              borderRadius: theme.radius.full, backgroundColor: theme.colors.surface.base, ...theme.elevation.sm,
+            }} />}
             <Text
               style={{
+                zIndex: 1,
                 ...theme.typography.preset.small,
                 color: isActive
                   ? theme.colors.text.primary

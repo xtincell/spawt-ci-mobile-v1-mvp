@@ -1,5 +1,6 @@
+import { MotionPressable } from "../../src/motion";
 import { useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -27,14 +28,14 @@ export default function ResumeByCode() {
     <TextInput value={code} onChangeText={setCode} accessibilityLabel={t("pilot.code_label")} placeholder="A1B2C3D4E5F6"
       autoCapitalize="characters" autoCorrect={false} maxLength={12} testID="pilot-code-input"
       style={{padding:12,borderWidth:1,borderColor:theme.colors.text.primary,color:theme.colors.text.primary,borderRadius:8}}/>
-    <Pressable accessibilityRole="button" disabled={busy} onPress={()=>void submit()} testID="pilot-code-submit" style={{padding:16,backgroundColor:theme.colors.brand.primary,borderRadius:12}}>
+    <MotionPressable accessibilityRole="button" disabled={busy} onPress={()=>void submit()} testID="pilot-code-submit" style={{padding:16,backgroundColor:theme.colors.brand.primary,borderRadius:12}}>
       <Text style={{color:theme.colors.text.onBrand}}>{t("pilot.resume")}</Text>
-    </Pressable>
-    <Pressable accessibilityRole="button" onPress={()=>router.replace(spawter?"/(tabs)":"/")} style={{padding:12}}>
+    </MotionPressable>
+    <MotionPressable accessibilityRole="button" onPress={()=>router.replace(spawter?"/(tabs)":"/")} style={{padding:12}}>
       <Text style={{color:theme.colors.text.primary}}>{t("pilot.continue")}</Text>
-    </Pressable>
-    <Pressable accessibilityRole="link" testID="pilot-help" onPress={()=>router.push("/support")} style={{minHeight:46,padding:12}}>
+    </MotionPressable>
+    <MotionPressable accessibilityRole="link" testID="pilot-help" onPress={()=>router.push("/support")} style={{minHeight:46,padding:12}}>
       <Text style={{...theme.typography.preset.body,color:theme.colors.brand.deep,textDecorationLine:"underline"}}>{t("support.title")}</Text>
-    </Pressable>
+    </MotionPressable>
   </View>;
 }

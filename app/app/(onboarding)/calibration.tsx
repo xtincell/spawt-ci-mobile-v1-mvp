@@ -9,10 +9,11 @@
 // mêmes indexes → `resolveDirection` et les events analytics sont inchangés.
 // Les 4 autres questions gardent leurs cartes. (Visuels de cuisine à venir.)
 
+import { MotionPressable, MotionView } from "../../src/motion";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { useOnboardingDraft } from "../../src/store/onboarding-draft";
 import {
@@ -103,64 +104,66 @@ export default function CalibrationScreen() {
         <ChatBubble stade="touriste" moment="welcome_first_open" />
       </View>
 
-      <Text
-        style={{
-          ...theme.typography.preset.h2,
-          color: theme.colors.text.primary,
-          marginTop: theme.spacing.base,
-        }}
-      >
-        {t(`calibration.q_${question.axis}.question` as const)}
-      </Text>
-
-      {question.axis === SELECT_AXIS ? (
-        // R16 — Select multi : `values` = altKeys des cartes sélectionnées,
-        // toggle re-mappé vers l'index de carte pour que `selected` (indexes)
-        // et donc `resolveDirection` restent inchangés.
-        <View style={{ marginTop: theme.spacing.lg }}>
-          <Select
-            multi
-            placeholder={t("calibration.q_racines_horizons.select_placeholder")}
-            values={selected
-              .map((idx) => question.cards[idx]?.altKey)
-              .filter((k): k is string => k !== undefined)}
-            options={question.cards.map((card) => ({
-              key: card.altKey,
-              label: t(card.labelKey),
-            }))}
-            onToggle={(key) => {
-              const idx = question.cards.findIndex((card) => card.altKey === key);
-              if (idx >= 0) toggleCard(idx);
-            }}
-            doneLabel={t("calibration.q_racines_horizons.select_done")}
-            testID={`calibration-select-${question.axis}`}
-            accessibilityLabel={t("calibration.q_racines_horizons.question")}
-          />
-        </View>
-      ) : (
-        <View
-          testID="calibration-grid"
+      <MotionView replayKey={question.axis} preset="slide">
+        <Text
           style={{
-            marginTop: theme.spacing.lg,
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: theme.spacing.sm,
+            ...theme.typography.preset.h2,
+            color: theme.colors.text.primary,
+            marginTop: theme.spacing.base,
           }}
         >
-          {question.cards.map((card, idx) => (
-            <View key={card.altKey} style={{ width: "47%" }}>
-              <OnbCard
-                label={t(card.labelKey)}
-                selected={selected.includes(idx)}
-                onToggle={() => toggleCard(idx)}
-                testID={`calibration-card-${question.axis}-${card.altKey}`}
-              />
-            </View>
-          ))}
-        </View>
-      )}
+          {t(`calibration.q_${question.axis}.question` as const)}
+        </Text>
 
-      <Pressable
+        {question.axis === SELECT_AXIS ? (
+          // R16 — Select multi : `values` = altKeys des cartes sélectionnées,
+          // toggle re-mappé vers l'index de carte pour que `selected` (indexes)
+          // et donc `resolveDirection` restent inchangés.
+          <View style={{ marginTop: theme.spacing.lg }}>
+            <Select
+              multi
+              placeholder={t("calibration.q_racines_horizons.select_placeholder")}
+              values={selected
+                .map((idx) => question.cards[idx]?.altKey)
+                .filter((k): k is string => k !== undefined)}
+              options={question.cards.map((card) => ({
+                key: card.altKey,
+                label: t(card.labelKey),
+              }))}
+              onToggle={(key) => {
+                const idx = question.cards.findIndex((card) => card.altKey === key);
+                if (idx >= 0) toggleCard(idx);
+              }}
+              doneLabel={t("calibration.q_racines_horizons.select_done")}
+              testID={`calibration-select-${question.axis}`}
+              accessibilityLabel={t("calibration.q_racines_horizons.question")}
+            />
+          </View>
+        ) : (
+          <View
+            testID="calibration-grid"
+            style={{
+              marginTop: theme.spacing.lg,
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: theme.spacing.sm,
+            }}
+          >
+            {question.cards.map((card, idx) => (
+              <View key={card.altKey} style={{ width: "47%" }}>
+                <OnbCard
+                  label={t(card.labelKey)}
+                  selected={selected.includes(idx)}
+                  onToggle={() => toggleCard(idx)}
+                  testID={`calibration-card-${question.axis}-${card.altKey}`}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+      </MotionView>
+
+      <MotionPressable
         onPress={onNext}
         disabled={!canContinue}
         testID="calibration-next"
@@ -186,9 +189,9 @@ export default function CalibrationScreen() {
         >
           {step + 1 < TOTAL ? t("common.continue") : t("calibration.cta_finish")}
         </Text>
-      </Pressable>
+      </MotionPressable>
 
-      <Pressable
+      <MotionPressable
         onPress={onSkip}
         testID="calibration-skip"
         accessibilityRole="button"
@@ -208,7 +211,7 @@ export default function CalibrationScreen() {
         >
           {t("calibration.cta_skip")}
         </Text>
-      </Pressable>
+      </MotionPressable>
     </ScrollView>
   );
 }

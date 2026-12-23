@@ -4,8 +4,9 @@
 // choisie : des visages, ni rang ni nombre (ordre alphabétique). Seule une réponse vide confirmée
 // déclenche l'invitation. Une lecture indisponible permet de réessayer dans la même commune.
 
+import { MotionModal, MotionPressable, MotionView } from "../../src/motion";
 import { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -64,13 +65,13 @@ function Commune() {
     <BandePage testID="bande-commune">
       <BandeTop title={t("betaSocial.commune.title")} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: spacing.base, marginTop: spacing.md }}>
-        <Pressable testID="bande-commune-choose" accessibilityRole="button" accessibilityLabel={t("betaSocial.commune.choose_aria", { name })}
+        <MotionPressable testID="bande-commune-choose" accessibilityRole="button" accessibilityLabel={t("betaSocial.commune.choose_aria", { name })}
           onPress={() => setChoosing(true)}
-          style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.base, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border.strong, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.base, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border.strong, opacity: pressed ? 0.88 : 1 })}>
           <Ico name="pin" size={16} color={colors.text.primary} />
           <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{name}</Text>
           <Ico name="chevron-down" size={16} color={colors.text.primary} />
-        </Pressable>
+        </MotionPressable>
         <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("betaSocial.commune.month", { month: monthName.charAt(0).toUpperCase() + monthName.slice(1), year: win.year })}</Text>
       </View>
       <Text style={{ ...preset.body, color: colors.text.secondary, marginHorizontal: spacing.base, marginTop: spacing.md }}>{t("betaSocial.commune.chapo")}</Text>
@@ -78,16 +79,16 @@ function Commune() {
       {voices === undefined ? <BandeLoading /> : voices === null ? (
         <DataLoadNotice loading={false} failed onRetry={() => setAttempt((n) => n + 1)} />
       ) : voices.length ? (
-        <View testID="bande-voices" style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.base, marginHorizontal: spacing.base, marginTop: spacing.base }}>
+        <MotionView preset="fade" replayKey={code} testID="bande-voices" style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.base, marginHorizontal: spacing.base, marginTop: spacing.base }}>
           {voices.map((v) => (
             <Pressable key={v.spawter_id} testID={`bande-voice-${v.spawter_id}`} accessibilityRole="button" accessibilityLabel={t("betaSocial.commune.voice_aria", { name: v.display_name })}
               onPress={() => router.push({ pathname: "/bande/spawter/[id]", params: { id: v.spawter_id } })}
-              style={({ pressed }) => ({ width: 72, alignItems: "center", gap: spacing.xs, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              style={({ pressed }) => ({ width: 72, alignItems: "center", gap: spacing.xs, opacity: pressed ? 0.88 : 1 })}>
               <SpawterAvatar url={v.avatar_url} size={56} />
               <Text numberOfLines={1} style={{ ...preset.small, fontFamily: "Gotham-Medium", color: colors.text.primary }}>{v.display_name}</Text>
             </Pressable>
           ))}
-        </View>
+        </MotionView>
       ) : (
         <View testID="bande-commune-invite" style={{ alignItems: "center", gap: spacing.base, marginHorizontal: spacing.base, marginTop: spacing.base, paddingTop: spacing.lg, paddingHorizontal: spacing.base, paddingBottom: spacing.base, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.hairline, backgroundColor: colors.surface.paper }}>
           <CatMark pose="cherche" size={96} />
@@ -97,32 +98,32 @@ function Commune() {
             {rule({ bande: "ampoule" }, t("betaSocial.commune.rule_useful"))}
             {rule({ bande: "agenda" }, t("betaSocial.commune.rule_month", { month: monthName }))}
           </View>
-          <Pressable testID="bande-commune-spawter" accessibilityRole="button" onPress={() => router.push("/(tabs)/spawter")}
-            style={({ pressed }) => ({ alignSelf: "stretch", minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.brand.honey, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <MotionPressable testID="bande-commune-spawter" accessibilityRole="button" onPress={() => router.push("/(tabs)/spawter")}
+            style={({ pressed }) => ({ alignSelf: "stretch", minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.brand.honey, opacity: pressed ? 0.88 : 1 })}>
             <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: 16, color: colors.text.onBrand }}>{t("betaSocial.commune.spawter")}</Text>
-          </Pressable>
+          </MotionPressable>
         </View>
       )}
 
-      <Modal visible={choosing} transparent animationType="slide" onRequestClose={() => setChoosing(false)}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => setChoosing(false)} style={{ flex: 1, backgroundColor: colors.overlay.modal }} />
+      <MotionModal visible={choosing} transparent animationType="slide" onRequestClose={() => setChoosing(false)}>
+        <MotionPressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => setChoosing(false)} style={{ flex: 1, backgroundColor: colors.overlay.modal }} />
         <View style={{ maxHeight: "70%", borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.surface.raised, paddingTop: spacing.base, ...elevation.lg }}>
           <Text accessibilityRole="header" style={{ ...preset.h2, color: colors.text.primary, marginHorizontal: spacing.base, marginBottom: spacing.sm }}>{t("betaSocial.commune.choose_title")}</Text>
           <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
             {communes.map((c) => {
               const on = c.code === code;
               return (
-                <Pressable key={c.code} testID={`bande-commune-${c.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                <MotionPressable key={c.code} testID={`bande-commune-${c.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }}
                   onPress={() => { setCode(c.code); setChoosing(false); }}
                   style={{ minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.base, borderTopWidth: 1, borderTopColor: colors.border.hairline }}>
                   <Text style={{ ...preset.body, fontFamily: on ? "Gotham-Bold" : "Gotham-Book", color: colors.text.primary }}>{t(`onboarding.commune.${c.code}`, { defaultValue: c.name })}</Text>
                   {on ? <Ico name="check" size={20} color={colors.brand.deep} /> : null}
-                </Pressable>
+                </MotionPressable>
               );
             })}
           </ScrollView>
         </View>
-      </Modal>
+      </MotionModal>
     </BandePage>
   );
 }

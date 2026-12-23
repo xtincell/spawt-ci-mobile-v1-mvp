@@ -2,8 +2,9 @@
 // Modal bas de page : 4 motifs (Faux-Pas du glossaire PRD), un tap = envoi.
 // La file arrive dans spawt-admin (page Signalements, table review_reports).
 
+import { MotionModal } from "../motion";
 import { useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -63,7 +64,7 @@ export function ReportReviewSheet({ visible, review_id, onClose }: Props) {
   };
 
   return (
-    <Modal
+    <MotionModal
       visible={visible}
       transparent
       animationType="slide"
@@ -186,6 +187,6 @@ export function ReportReviewSheet({ visible, review_id, onClose }: Props) {
           )}
         </Pressable>
       </Pressable>
-    </Modal>
+    </MotionModal>
   );
 }

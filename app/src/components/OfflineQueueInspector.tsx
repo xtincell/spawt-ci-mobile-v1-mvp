@@ -1,11 +1,11 @@
 // Story 4.3 — Modal d'inspection de la queue offline.
 // Accessible depuis (tabs)/profile.tsx → "Synchronisation des spawts".
 
+import { MotionPressable } from "../motion";
 import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   FlatList,
-  Pressable,
   Text,
   View,
 } from "react-native";
@@ -101,7 +101,7 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
           >
             {t("offline_queue.title")}
           </Text>
-          <Pressable onPress={onClose} accessibilityRole="button">
+          <MotionPressable onPress={onClose} accessibilityRole="button">
             <Text
               style={{
                 ...theme.typography.preset.body,
@@ -110,7 +110,7 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
             >
               {t("common.cancel")}
             </Text>
-          </Pressable>
+          </MotionPressable>
         </View>
 
         {failed ? (
@@ -188,7 +188,7 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
             borderTopColor: theme.colors.border.subtle,
           }}
         >
-          <Pressable
+          <MotionPressable
             onPress={() => {
               void handleSyncNow();
             }}
@@ -211,9 +211,9 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
             >
               {t("offline_queue.sync_now")}
             </Text>
-          </Pressable>
+          </MotionPressable>
           {entries.length > 0 ? (
-            <Pressable
+            <MotionPressable
               onPress={handlePurge}
               style={({ pressed }) => ({
                 paddingVertical: theme.spacing.sm,
@@ -229,7 +229,7 @@ export function OfflineQueueInspector({ visible, onClose }: Props) {
               >
                 {t("offline_queue.purge")}
               </Text>
-            </Pressable>
+            </MotionPressable>
           ) : null}
         </View>
       </View>

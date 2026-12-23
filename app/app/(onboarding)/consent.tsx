@@ -10,10 +10,11 @@
 // Aucun appel à expo-location.requestForegroundPermissionsAsync ici —
 // le consentement applicatif précède la demande système iOS (Story 4.1).
 
+import { MotionPressable, MotionView } from "../../src/motion";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, ScrollView, Text, View } from "react-native";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { ChatBubble } from "../../src/components/ChatBubble";
 import { Ico } from "../../src/components/primitives/Ico";
@@ -132,7 +133,7 @@ export default function ConsentScreen() {
           flexWrap: "wrap",
         }}
       >
-        <Pressable
+        <MotionPressable
           onPress={() => Linking.openURL("https://spawt.online/legal/confidentialite")}
           accessibilityRole="link"
         >
@@ -145,8 +146,8 @@ export default function ConsentScreen() {
           >
             {t("consent.policy_link")}
           </Text>
-        </Pressable>
-        <Pressable
+        </MotionPressable>
+        <MotionPressable
           onPress={() => Linking.openURL("https://spawt.online/legal/cgu")}
           accessibilityRole="link"
         >
@@ -159,7 +160,7 @@ export default function ConsentScreen() {
           >
             {t("consent.terms_link")}
           </Text>
-        </Pressable>
+        </MotionPressable>
       </View>
 
       {error ? (
@@ -176,7 +177,7 @@ export default function ConsentScreen() {
         </Text>
       ) : null}
 
-      <Pressable
+      <MotionPressable
         accessibilityRole="button"
         accessibilityState={{ disabled: !canContinue }}
         disabled={!canContinue}
@@ -202,7 +203,7 @@ export default function ConsentScreen() {
         >
           {t("common.continue")}
         </Text>
-      </Pressable>
+      </MotionPressable>
     </ScrollView>
   );
 }
@@ -222,7 +223,7 @@ function ConsentCheckbox({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={label}
@@ -250,7 +251,7 @@ function ConsentCheckbox({
           marginTop: 2,
         }}
       >
-        {checked ? <Ico name="check" size={18} color={theme.colors.brand.accent} /> : null}
+        {checked ? <MotionView preset="pop"><Ico name="check" size={18} color={theme.colors.brand.accent} /></MotionView> : null}
       </View>
       <View style={{ flex: 1 }}>
         <Text
@@ -273,6 +274,6 @@ function ConsentCheckbox({
           {body}
         </Text>
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }

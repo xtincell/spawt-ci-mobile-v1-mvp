@@ -7,8 +7,9 @@
 //   - les gestes, libellés, sous la zone : « Utile » (un avis, pas le sien) et « Enregistrer ».
 // Les produits partagés gardent chacun leur photo et leur prix. La visite n'a qu'un cadre et un service.
 
+import { MotionPressable } from "../../motion";
 import type { ReactNode } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -52,7 +53,7 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
     : router.push(`/place/${item.place_id}`));
 
   const geste = (key: string, label: string, aria: string, icon: ReactNode, onPress: () => void, pressedState: boolean, first: boolean) => (
-    <Pressable
+    <MotionPressable
       key={key}
       testID={`bande-${key}-${item.id}`}
       accessibilityRole="button"
@@ -63,12 +64,12 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
         flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs,
         borderLeftWidth: first ? 0 : 1, borderLeftColor: colors.border.hairline,
         backgroundColor: pressedState && key === "useful" ? colors.surface.subtle : "transparent",
-        transform: [{ scale: pressed ? 0.98 : 1 }],
+        opacity: pressed ? 0.88 : 1,
       })}
     >
       {icon}
       <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{label}</Text>
-    </Pressable>
+    </MotionPressable>
   );
 
   return (
@@ -77,7 +78,7 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
       style={{ marginBottom: spacing.base, borderWidth: 1, borderColor: colors.border.hairline, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surface.raised }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingLeft: spacing.sm, paddingRight: spacing.md }}>
-        <Pressable
+        <MotionPressable scaleTo={0.988}
           testID={`bande-who-${item.id}`}
           accessibilityRole="button"
           accessibilityLabel={t("betaSocial.fil.who_aria", { name, stade: stade || t("betaSocial.fil.spawter") })}
@@ -97,7 +98,7 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
             </View>
             <PressVeil pressed={pressed} radius={radius.md} />
           </>}
-        </Pressable>
+        </MotionPressable>
         {review && note ? <BandeNote value={note} label={t("betaSocial.fil.note_aria", { note })} /> : null}
         {!review ? <View accessible accessibilityLabel={t("betaSocial.fil.coup_aria")}><Ico name="heart" size={20} color={colors.state.danger} filled /></View> : null}
       </View>
@@ -106,7 +107,7 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
         <PublicVisitProducts placeId={item.place_id} scope="feed" products={products} photos={item.photos ?? []}
           onDish={dishId => router.push({ pathname: "/place/[id]", params: { id: item.place_id, dishId } })} />
         <VisitScores visit={item} />
-      </View> : photo ? <Pressable
+      </View> : photo ? <MotionPressable
         testID={`bande-photo-${item.id}`}
         accessibilityRole="button"
         accessibilityLabel={t("betaSocial.fil.fiche_aria", { place: item.place_name })}
@@ -116,8 +117,8 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
         style={({ pressed }) => ({ marginHorizontal: spacing.md, marginBottom: spacing.sm, opacity: pressed ? 0.8 : 1 })}
       >
         <Image accessible={false} source={{ uri: photo }} resizeMode="cover" style={{ width: "100%", height: 200, borderRadius: radius.md, backgroundColor: colors.surface.subtle }} />
-      </Pressable> : null}
-      <Pressable
+      </MotionPressable> : null}
+      <MotionPressable scaleTo={0.988}
         testID={`bande-zone-${item.id}`}
         accessibilityRole="button"
         accessibilityLabel={review ? t("betaSocial.fil.read_aria", { name, place: item.place_name }) : t("betaSocial.fil.fiche_aria", { place: item.place_name })}
@@ -144,7 +145,7 @@ export function BandeFilCard({ item, words, own, saved, onSave, useful }: {
           </View>
           <PressVeil pressed={pressed} />
         </>}
-      </Pressable>
+      </MotionPressable>
 
       <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.border.hairline }}>
         {showUseful ? geste("useful", t("betaSocial.useful"), t("betaSocial.useful_aria", { name }),

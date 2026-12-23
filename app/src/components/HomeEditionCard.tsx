@@ -1,7 +1,8 @@
 import { editorialColors } from "../theme/tokens";
-import { useEffect, useRef, useState } from "react";
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { useReducedMotion } from "./GoutSheet";
+import { useState } from "react";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { MotionView, MotionPressable } from "../motion";
+
 import { cardShadow } from "../theme/cardShadow";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
@@ -47,46 +48,47 @@ export function HomeEditionCard({item,index,width,hasGps,activity,onPress,onOpen
   const open=product&&onOpenProduct?()=>onOpenProduct(product.dish.id):onPress;
   const opts=product?{dish:product.dish,name:product.dish.name+" · "+name}:{name};
   const flags=activity?.[place.id];
-  const height=Math.max(190,Math.min(width*.94,photoHeight??width*.88));
-  const entrance=useRef(new Animated.Value(1)).current;
+  const short=useWindowDimensions().height<760;
+  const height=Math.max(104,Math.min(width*.94,photoHeight??width*.88));
+  const illustrated=Boolean(product?.visual?.illustration||product?.visual?.fallback);
   const choice=product?.dish.id;
-  const reduced=useReducedMotion();
-  useEffect(()=>{
-    if(!choice||reduced){entrance.setValue(1);return;}
-    entrance.setValue(.72);
-    const run=Animated.timing(entrance,{toValue:1,duration:200,useNativeDriver:Platform.OS!=="web"});
-    run.start();return ()=>run.stop();
-  },[choice,entrance,reduced]);
   const openQuote=()=>{
     if(social&&quote?.id)router.push({pathname:"/bande/avis/[id]",params:{id:quote.id}});
     else onOpenReviews();
   };
-  return <View testID={"home-place-card-"+place.id} style={[cardShadow,{width,borderRadius:22,alignSelf:"flex-start",backgroundColor:editorialColors.white}]}
-    onLayout={onRestLayout?e=>onRestLayout(e.nativeEvent.layout.height-height):undefined}>
+  return <View testID={"home-place-card-"+place.id} style={[cardShadow,{width,borderRadius:22,alignSelf:"flex-start",backgroundColor:editorialColors.white}]}>
     <View style={s.paper}>
-    <View style={{height,backgroundColor:print.forest}}>
-      <Pressable testID={"home-card-photo-"+place.id} accessibilityRole="button" onPress={open}
+    <View testID={"home-cover-frame-"+place.id} style={{height,backgroundColor:print.forest}}>
+      <MotionPressable scaleTo={0.992} testID={"home-card-photo-"+place.id} accessibilityRole="button" onPress={open}
         accessibilityLabel={product?product.dish.name+" · "+name:name} style={{flex:1}}>
-        <Animated.View style={{flex:1,opacity:entrance}}>
+        <MotionView preset="fade" replayKey={choice ?? place.id} style={{ flex: 1 }}>
           {product?<DishVisualImage key={choice} image={product.visual??{source:product.photo,illustration:false}}
             onFailure={()=>exclude(list=>list.concat(keyFor(product.dish.id,product.photo)))} style={StyleSheet.absoluteFillObject}/>:
             <HomePlaceCover key={place.id} place={place} index={index} width={width} height={height} insetTop={12}/>}
-        </Animated.View>
-      </Pressable>
-      <View style={s.save}><OutingActions key={choice??place.id} placeId={place.id} onHomeCard homeCardSize={44} {...opts}/></View>
-      {next?<Pressable testID={"home-product-next-"+place.id} onPress={()=>select(next.dish.id)}
+        </MotionView>
+      </MotionPressable>
+      <View style={[s.save,height<135&&{top:6}]}><OutingActions key={choice??place.id} placeId={place.id} onHomeCard homeCardSize={44} {...opts}/></View>
+      {next?<MotionPressable testID={"home-product-next-"+place.id} onPress={()=>select(next.dish.id)}
         accessibilityRole="button" accessibilityLabel={t("home.carousel_next")+" · "+next.dish.name}
-        style={({pressed})=>[s.switcher,{bottom:product?.visual?.illustration||product?.visual?.fallback?29:12,opacity:pressed?.8:1}]}>
+        style={({pressed})=>[s.switcher,{bottom:height<135?6:illustrated?29:12,opacity:pressed?.8:1},
+          height<135&&illustrated ? {left:13} : {right:13}]}>
         <Text style={s.counter}>{t("home.carousel_position",{index:current+1,total:available.length})}</Text>
         <Ico name="chevron-right" color={editorialColors.white} size={16}/>
-      </Pressable>:null}
+      </MotionPressable>:null}
     </View>
     <View testID={"home-card-legend-"+place.id} onLayout={onLegendLayout?e=>onLegendLayout(e.nativeEvent.layout.height):undefined}>
-      {product?<Pressable testID={"home-product-"+choice} onPress={open} accessibilityRole="button" style={s.heading}>
-        <Text style={s.title} accessibilityLiveRegion="polite">{product.dish.name}</Text>
-        <InkPrice amount={product.dish.price_xof}/>
-      </Pressable>:null}
-      <Pressable testID={quote?"home-quote-"+quote.id:"home-card-first-review-"+place.id} accessibilityRole="button"
+      <View testID={"home-card-summary-"+place.id} onLayout={onRestLayout?e=>onRestLayout(e.nativeEvent.layout.height):undefined}>
+      {product?<MotionView preset="slide" replayKey={choice ?? place.id}><MotionPressable testID={"home-product-"+choice} onPress={open} accessibilityRole="button" style={[s.heading,short&&{paddingVertical:4,paddingHorizontal:12}]}>
+        <Text style={[s.title,short&&{fontSize:20,lineHeight:22}]} accessibilityLiveRegion="polite">{product.dish.name}</Text>
+        <InkPrice amount={product.dish.price_xof} small={short}/>
+      </MotionPressable></MotionView>:null}
+      <View style={[s.body,short&&{paddingHorizontal:12,gap:3},!product&&{paddingTop:8}]}>
+        <PlaceSignature dense={short} place={place} onOpen={open} testID={"home-card-open-"+place.id}/>
+        <PlaceFacts dense={short} place={place} count={count} score={score} distanceKm={hasGps?item.distance_km:null}
+          onReviews={onOpenReviews} onDetails={onPress}/>
+      </View>
+      </View>
+      <MotionPressable testID={quote?"home-quote-"+quote.id:"home-card-first-review-"+place.id} accessibilityRole="button"
         onPress={openQuote} style={({pressed})=>[s.comment,{opacity:pressed?.88:1}]}>
         {quote?<><ReviewFace url={quote.avatar} pose={mokaPose(quote.author,0)} size={34}/>
           <View style={{flex:1}}>
@@ -97,29 +99,26 @@ export function HomeEditionCard({item,index,width,hasGps,activity,onPress,onOpen
         <><Ico name="paw" size={22} color={print.gold}/>
           <Text style={s.voice}><Text style={s.speaker}>{t(product?"planches.fresh":"planches.first")} </Text>{t("planches.review")}</Text></>}
         <Ico name="chevron-right" size={18} color={editorialColors.white}/>
-      </Pressable>
-      <View style={s.body}>
-        <PlaceSignature place={place} onOpen={open} testID={"home-card-open-"+place.id}/>
+      </MotionPressable>
+      {flags?.has_event||flags?.has_promo||bande?<View style={{paddingHorizontal:16}}>
         {flags?.has_event||flags?.has_promo?<PlaceActivityPill activity={flags}/>:null}
         {bande?<HomeCardReason item={item} hasGps={hasGps}/>:null}
-        <PlaceFacts place={place} count={count} score={score} distanceKm={hasGps?item.distance_km:null}
-          onReviews={onOpenReviews} onDetails={onPress}/>
-      </View>
+      </View>:null}
     </View>
     </View>
   </View>
 }
 const s=StyleSheet.create({
   paper:{borderRadius:22,overflow:"hidden",backgroundColor:editorialColors.white},
-  heading:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,paddingVertical:16,paddingHorizontal:17},
+  heading:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:8,minHeight:44,paddingVertical:10,paddingHorizontal:16},
   title:{fontFamily:"KlinsmanTypefaceBold",fontSize:24,lineHeight:26,letterSpacing:-.5,flexGrow:1,flexBasis:138,color:print.ink},
   save:{position:"absolute",right:13,top:13},
-  switcher:{position:"absolute",right:13,borderRadius:26,minHeight:44,paddingHorizontal:14,flexDirection:"row",alignItems:"center",gap:7,backgroundColor:editorialColors.labelShadow},
+  switcher:{position:"absolute",borderRadius:26,minHeight:44,paddingHorizontal:14,flexDirection:"row",alignItems:"center",gap:7,backgroundColor:editorialColors.labelShadow},
   counter:{fontFamily:"Gotham-Bold",fontSize:13,color:editorialColors.white},
   comment:{backgroundColor:print.forest,paddingHorizontal:15,paddingVertical:11,gap:9,flexDirection:"row",alignItems:"center",minHeight:58},
   voice:{fontFamily:"Gotham-Medium",fontSize:13,lineHeight:18,flex:1,color:editorialColors.white},
   speaker:{fontFamily:"Gotham-Bold",fontSize:13,lineHeight:18,color:print.gold},
   byline:{fontFamily:"Gotham-Book",fontSize:12,lineHeight:16,color:editorialColors.white},
   excerpt:{fontFamily:"Gotham-Medium",fontSize:13,lineHeight:18,color:editorialColors.white},
-  body:{paddingHorizontal:16,paddingTop:15,gap:11}
+  body:{paddingHorizontal:16,gap:6}
 });

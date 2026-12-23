@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Animated, Image, Linking, Platform, Pressable, Text, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Alert, Image, Linking, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import type { PlaceWithAdn } from "../lib/data-source";
@@ -17,22 +17,12 @@ import { useTheme } from "../theme/ThemeProvider";
 import { OutingActions } from "./OutingActions";
 import { BudgetBills } from "./BudgetBills";
 import { Ico, type IconName } from "./primitives/Ico";
-import { useReducedMotion } from "./GoutSheet";
+import { MotionView, MotionPressable } from "../motion";
 import { DishVisualImage } from "./DishVisual";
 import { dishVisual } from "../lib/dish-visual";
 
 export function MapReveal({ children }: { children: ReactNode }) {
-  const reduced = useReducedMotion();
-  const progress = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduced) { progress.setValue(1); return; }
-    const animation = Animated.timing(progress, { toValue: 1, duration: 180, useNativeDriver: Platform.OS !== "web" });
-    animation.start();
-    return () => animation.stop();
-  }, [progress, reduced]);
-  return <Animated.View style={{ opacity: progress, transform: [{ translateY: progress.interpolate({
-    inputRange: [0, 1], outputRange: [12, 0],
-  }) }] }}>{children}</Animated.View>;
+  return <MotionView preset="rise">{children}</MotionView>;
 }
 
 interface CardProps {
@@ -88,6 +78,7 @@ export function SpotsMapCard({ place, now, position, explored, rating, selected,
   const openDish = () => onOpen(product);
   const openVenue = () => onOpen();
   const fill = {position:"absolute" as const, top:0,bottom:0,left:0,right:0};
+  const image = picture ? <DishVisualImage image={picture} style={fill} small/> : null;
   return <View testID={onClose ? "carte-selected-place" : "carte-row-" + place.id}
     style={{ borderRadius: radius.card, overflow:"hidden", borderWidth: selected ? 2 : 1,
       borderColor: selected ? colors.brand.honey : colors.border.hairline, backgroundColor: colors.surface.raised }}>
@@ -96,7 +87,9 @@ export function SpotsMapCard({ place, now, position, explored, rating, selected,
         <Pressable testID={"carte-photo-" + place.id} onPress={openDish} accessibilityRole="button"
           accessibilityLabel={product ? t("cartePlus.openDish", {name:product.name}) : t("rapide.card_open_aria",{name})}
           style={({pressed})=>({flex:1,justifyContent:"flex-end",paddingHorizontal:12,paddingTop:64,paddingBottom:23,opacity:pressed?.78:1})}>
-          {picture ? <DishVisualImage image={picture} style={fill} small/> : local ?
+          {image ? (productKey
+            ? <MotionView preset="fade" replayKey={productKey} style={fill}>{image}</MotionView>
+            : image) : local ?
             <Image accessible={false} source={local} resizeMode="cover" style={fill}/> :
             <View style={{...fill,alignItems:"center",paddingTop:28}}><Ico name={product?"bowl":"pin"} color={colors.brand.honey} size={32}/></View>}
           {!picture && photo && <Image key={photo} source={{ uri: photo }} accessible={false} onLoad={() => setLoaded(photo)}
@@ -145,11 +138,11 @@ export function SpotsMapCard({ place, now, position, explored, rating, selected,
             </Pressable>:null}
           </View>
         </View>
-        {products.length>1&&nextDish&&<Pressable testID={"carte-dish-next-"+place.id} accessibilityRole="button"
+        {products.length>1&&nextDish&&<MotionPressable testID={"carte-dish-next-"+place.id} accessibilityRole="button"
           onPress={()=>onProduct(nextDish.key)} style={{minHeight:44,flexDirection:"row",alignItems:"center",paddingHorizontal:10,gap:6,backgroundColor:colors.surface.subtle}}>
           <Text numberOfLines={2} style={{...compact,flex:1}}>{t("cartePlus.nextDish",{name:nextDish.name})}</Text>
           <Text style={compact}>{index+1}/{products.length}</Text>
-        </Pressable>}
+        </MotionPressable>}
       </View>
     </View>
     <View style={{flexDirection:"row",alignItems:"center",padding:10,gap:6}}>

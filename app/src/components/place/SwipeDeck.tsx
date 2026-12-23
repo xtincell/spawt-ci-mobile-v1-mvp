@@ -33,6 +33,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { MotionPressable, useReducedMotion } from "../../motion";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../theme/ThemeProvider";
@@ -76,10 +77,20 @@ export function SwipeDeck({
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
 
+  const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const translateX = useSharedValue(0);
   const endedRef = useRef(false);
   const committedIndex = useRef(-1);
+
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      translateX.value = 0;
+    };
+  }, [translateX]);
 
   const current = deck[index];
   const next = deck[index + 1];
@@ -95,7 +106,7 @@ export function SwipeDeck({
 
   const commitDecision = (direction: SwipeDirection) => {
     const item = deck[index];
-    if (!item || committedIndex.current === index) return;
+    if (!mounted.current || !item || committedIndex.current >= index) return;
     committedIndex.current = index;
     translateX.value = 0;
     setIndex((i) => i + 1);
@@ -112,34 +123,44 @@ export function SwipeDeck({
     .onUpdate((e) => {
       translateX.value = e.translationX;
     })
-    .onEnd((e) => {
+    .onEnd((e, success) => {
+      // Le système peut interrompre un geste actif avant la levée du doigt.
+      if (!success) {
+        translateX.value = reduced ? 0 : withSpring(0, { damping: 24, stiffness: 300 });
+        return;
+      }
       const shouldCommit =
         Math.abs(e.translationX) > width * COMMIT_RATIO ||
         Math.abs(e.velocityX) > COMMIT_VELOCITY;
       if (shouldCommit) {
         const direction: SwipeDirection = e.translationX > 0 ? "like" : "pass";
-        // Sortie animée puis décision — sobre (180 ms, pas de rebond).
+        if (reduced) {
+          translateX.value = 0;
+          runOnJS(commitDecision)(direction);
+          return;
+        }
+        // Une nouvelle interaction peut annuler la sortie avant son terme.
         translateX.value = withTiming(
           Math.sign(e.translationX) * width * 1.4,
           { duration: 180 },
-          () => {
-            runOnJS(commitDecision)(direction);
+          (finished) => {
+            if (finished) runOnJS(commitDecision)(direction);
           },
         );
       } else {
-        translateX.value = withSpring(0, { damping: 18, stiffness: 220 });
+        translateX.value = reduced ? 0 : withSpring(0, { damping: 24, stiffness: 300 });
       }
     });
 
   const topCardStyle = useAnimatedStyle(() => {
-    const rotate = interpolate(
+    const rotate = reduced ? 0 : interpolate(
       translateX.value,
       [-width, 0, width],
       [-10, 0, 10],
       Extrapolation.CLAMP,
     );
     return {
-      transform: [{ translateX: translateX.value }, { rotate: `${rotate}deg` }],
+      transform: [{ translateX: reduced ? 0 : translateX.value }, { rotate: `${rotate}deg` }],
     };
   });
 
@@ -162,7 +183,7 @@ export function SwipeDeck({
   }));
 
   const nextCardStyle = useAnimatedStyle(() => {
-    const progress = Math.min(Math.abs(translateX.value) / width, 1);
+    const progress = reduced ? 0 : Math.min(Math.abs(translateX.value) / width, 1);
     return { transform: [{ scale: 0.94 + progress * 0.06 }] };
   });
 
@@ -447,7 +468,7 @@ function DecisionButton({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -492,6 +513,6 @@ function DecisionButton({
       >
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }

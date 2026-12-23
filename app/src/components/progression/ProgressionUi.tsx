@@ -3,8 +3,10 @@
 // tuile picto (icône de 24, un ou deux mots ; pointillé quand elle invite), la barre, la vignette.
 // Cibles de 44 au moins, coins de 16 pour les blocs et 8 pour les photos, rien sur une photo.
 
+import { ProgressFill } from "./ProgressFill";
+import { MotionPressable } from "../../motion";
 import type { ReactNode } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -40,12 +42,12 @@ export function ProgressionScreen({ title, lead, children, testID }: { title: st
       contentContainerStyle={{ padding: spacing.base, paddingBottom: spacing.xl, gap: spacing.lg }}>
       <View style={{ gap: spacing.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-          <Pressable testID={`${testID}-back`} accessibilityRole="button" accessibilityLabel={t("betaProgression.back")} onPress={back}
+          <MotionPressable testID={`${testID}-back`} accessibilityRole="button" accessibilityLabel={t("betaProgression.back")} onPress={back}
             style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border.subtle,
               alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.surface.subtle : colors.surface.raised,
-              transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              opacity: pressed ? 0.88 : 1 })}>
             <Ico name="arrow-left" size={24} color={colors.text.primary} />
-          </Pressable>
+          </MotionPressable>
           <Text accessibilityRole="header" style={{ ...preset.h1, flex: 1, color: colors.brand.deep }}>{title}</Text>
         </View>
         {lead ? <Text style={{ ...preset.body, fontSize: 16, lineHeight: 20, color: colors.text.secondary }}>{lead}</Text> : null}
@@ -74,7 +76,7 @@ export function BlockTitle({ title, meta, onPress, testID }: { title: string; me
     {onPress ? <Ico name="chevron-right" size={20} color={colors.brand.deep} /> : null}
   </>;
   const style = { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.sm, minHeight: 44 };
-  return onPress ? <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={style}>{body}</Pressable>
+  return onPress ? <MotionPressable scaleTo={0.988} testID={testID} accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={style}>{body}</MotionPressable>
     : <View testID={testID} style={style}>{body}</View>;
 }
 
@@ -94,8 +96,8 @@ export function Tile({ icon, label, value, invite = false, color, onPress, testI
     padding: spacing.md, borderRadius: radius.lg, borderWidth: invite ? 1.5 : 1, borderStyle: invite ? "dashed" as const : "solid" as const,
     borderColor: invite ? colors.brand.deep : colors.border.subtle, backgroundColor: invite ? colors.surface.raised : colors.surface.subtle,
     opacity: pressed ? 0.94 : 1 });
-  return onPress ? <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? [label, value].filter(Boolean).join(", ")}
-    onPress={onPress} style={({ pressed }) => style(pressed)}>{inner}</Pressable>
+  return onPress ? <MotionPressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? [label, value].filter(Boolean).join(", ")}
+    onPress={onPress} style={({ pressed }) => style(pressed)}>{inner}</MotionPressable>
     : <View testID={testID} accessible accessibilityLabel={accessibilityLabel ?? [label, value].filter(Boolean).join(", ")} style={style()}>{inner}</View>;
 }
 
@@ -110,7 +112,7 @@ export function Bar({ current, total, label }: { current: number; total: number;
   const pct = total > 0 ? Math.max(4, Math.min(100, Math.round((current / total) * 100))) : 4;
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: total, now: current }}
     style={{ height: 8, borderRadius: radius.full, backgroundColor: colors.surface.subtle, overflow: "hidden" }}>
-    <View style={{ width: `${pct}%`, height: 8, borderRadius: radius.full, backgroundColor: colors.brand.deep }} />
+    <ProgressFill ratio={pct / 100} color={colors.brand.deep} />
   </View>;
 }
 
@@ -142,7 +144,7 @@ export function Invite({ text, icon = "paw", onPress, testID }: { text: string; 
   </>;
   const style = { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.sm, minHeight: 56, padding: spacing.md,
     borderRadius: radius.lg, borderWidth: 1.5, borderStyle: "dashed" as const, borderColor: colors.brand.deep };
-  return onPress ? <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={text} onPress={onPress} style={style}>{inner}</Pressable>
+  return onPress ? <MotionPressable testID={testID} accessibilityRole="button" accessibilityLabel={text} onPress={onPress} style={style}>{inner}</MotionPressable>
     : <View testID={testID} style={style}>{inner}</View>;
 }
 
@@ -162,6 +164,6 @@ export function PlaceLine({ uri, title, lines, onPress, testID, leading }: {
   </>;
   const style = (pressed: boolean) => ({ flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.md, minHeight: 64,
     paddingVertical: spacing.sm, backgroundColor: pressed ? colors.surface.subtle : "transparent" });
-  return onPress ? <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => style(pressed)}>{inner}</Pressable>
+  return onPress ? <MotionPressable testID={testID} accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => style(pressed)}>{inner}</MotionPressable>
     : <View testID={testID} style={style(false)}>{inner}</View>;
 }

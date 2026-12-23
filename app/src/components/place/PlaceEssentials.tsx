@@ -93,8 +93,8 @@ export function PlaceEssentials({ place, tier, estimated, distanceKm, onOpenMap,
             </>
           );
           const rowStyle = {
-            flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48,
-            paddingVertical: 7, paddingLeft: spacing.md, paddingRight: spacing.sm,
+            flexGrow: 1, flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 48,
+            paddingVertical: 5, paddingLeft: spacing.sm, paddingRight: spacing.sm,
             borderTopWidth: index ? 1 : 0, borderTopColor: colors.border.hairline,
           } as const;
           const spoken = [fact.main, fact.sub].filter(Boolean).join(" ");

@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from "expo";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { MotionPressable } from "../../motion";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -151,11 +152,11 @@ export function PlaceItinerary({ placeId }: { placeId: string }) {
   return (
     <SafeAreaView edges={["top"]} testID="fiche-itineraire-ecran" style={{ flex: 1, backgroundColor: colors.surface.base }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.base, paddingVertical: spacing.sm }}>
-        <Pressable testID="itineraire-retour" accessibilityRole="button" accessibilityLabel={t("betaFiche.itinerary.back", { name })} onPress={goBack}
+        <MotionPressable testID="itineraire-retour" accessibilityRole="button" accessibilityLabel={t("betaFiche.itinerary.back", { name })} onPress={goBack}
           style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center", borderWidth: 1,
-            borderColor: colors.border.subtle, backgroundColor: colors.surface.raised, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+            borderColor: colors.border.subtle, backgroundColor: colors.surface.raised, opacity: pressed ? 0.82 : 1 })}>
           <Ico name="arrow-left" size={24} color={colors.text.primary} />
-        </Pressable>
+        </MotionPressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text accessibilityRole="header" style={{ ...preset.h1, color: colors.text.primary }}>{t("betaFiche.itinerary.title")}</Text>
           {name ? <Text numberOfLines={1} style={{ ...preset.body, color: colors.text.secondary }}>
@@ -178,14 +179,14 @@ export function PlaceItinerary({ placeId }: { placeId: string }) {
           </View>
         )}
         {target ? (
-          <Pressable testID="itineraire-recadrer" accessibilityRole="button"
+          <MotionPressable testID="itineraire-recadrer" accessibilityRole="button"
             accessibilityLabel={t(me ? "betaFiche.itinerary.recenter" : "betaFiche.itinerary.share_position")}
             onPress={() => (me ? setFit((n) => n + 1) : void sharePosition())}
             style={({ pressed }) => ({ position: "absolute", right: spacing.base, bottom: spacing.lg + spacing.base, width: 48, height: 48,
               borderRadius: radius.full, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border.subtle,
-              backgroundColor: colors.surface.raised, ...elevation.sm, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              backgroundColor: colors.surface.raised, ...elevation.sm, opacity: pressed ? 0.82 : 1 })}>
             <FicheIco name="viseur" size={24} color={colors.text.primary} />
-          </Pressable>
+          </MotionPressable>
         ) : null}
       </View>
 

@@ -2,18 +2,10 @@
 // PRD §3.1 FR-010 + §9.3 + Experience Principle #5 — anti-Duolingo.
 // Pas de confettis, pas de son ding, ton solennel quasi-rituel.
 
-import { useEffect } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { ProgressFill } from "./progression/ProgressFill";
+import { MotionModal, MotionPressable, MotionView } from "../motion";
+import { Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-  withSequence,
-  withDelay,
-} from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -49,9 +41,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-const FADE_IN_MS = 400;
-const HALO_PULSE_MS = 1200;
-
 export function StadeCelebration({
   visible,
   from_stade,
@@ -61,47 +50,6 @@ export function StadeCelebration({
 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const opacity = useSharedValue(0);
-  const haloScale = useSharedValue(0.8);
-
-  // CR finding M6 + m3 — n'animer que quand le triplet est valide. On dépend
-  // explicitement de from_stade/to_stade pour ne pas lancer d'animation quand
-  // le composant va rendre `null` (early return ci-dessous). Avant `set value`,
-  // on cancel les animations en cours pour qu'un set direct ne soit pas écrasé
-  // par un withSequence qui continue de tourner sur le UI thread (m3).
-  const animationReady = visible && Boolean(from_stade) && Boolean(to_stade);
-  useEffect(() => {
-    if (animationReady) {
-      cancelAnimation(opacity);
-      cancelAnimation(haloScale);
-      opacity.value = withTiming(1, {
-        duration: FADE_IN_MS,
-        easing: Easing.out(Easing.ease),
-      });
-      haloScale.value = withSequence(
-        withTiming(1, { duration: HALO_PULSE_MS, easing: Easing.inOut(Easing.cubic) }),
-        withDelay(
-          200,
-          withTiming(0.95, { duration: HALO_PULSE_MS, easing: Easing.inOut(Easing.cubic) }),
-        ),
-        withTiming(1, { duration: HALO_PULSE_MS, easing: Easing.inOut(Easing.cubic) }),
-      );
-    } else {
-      cancelAnimation(opacity);
-      cancelAnimation(haloScale);
-      opacity.value = 0;
-      haloScale.value = 0.8;
-    }
-    // Cleanup au unmount : cancel toutes les animations qui pourraient writer
-    // sur les shared values d'un composant déjà démonté.
-    return () => {
-      cancelAnimation(opacity);
-      cancelAnimation(haloScale);
-    };
-  }, [animationReady, opacity, haloScale]);
-
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  const haloStyle = useAnimatedStyle(() => ({ transform: [{ scale: haloScale.value }] }));
 
   // CR finding m4 — guard sur STADE_DESCRIPTORS lookup pour bloquer un state
   // corrompu (devtools, hydrate cassé) qui passerait une valeur hors enum.
@@ -125,37 +73,29 @@ export function StadeCelebration({
   const progress = getNextStadeProgress(to_stade, unique_spots ?? 0);
 
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onDismiss}>
-      <Animated.View
-        style={[
-          { flex: 1, alignItems: "center", justifyContent: "center" },
-          fadeStyle,
-        ]}
-      >
+    <MotionModal visible={visible} animationType="fade" transparent onRequestClose={onDismiss}>
+      <View accessibilityViewIsModal style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <LinearGradient
           colors={gradient.night}
           style={{ position: "absolute", inset: 0 }}
         />
 
-        <Animated.View
-          style={[
-            {
-              position: "absolute",
-              width: 320,
-              height: 320,
-              borderRadius: 160,
-              backgroundColor: theme.colors.brand.primary,
-              opacity: 0.12,
-              shadowColor: theme.colors.brand.primary,
-              shadowOpacity: 0.4,
-              shadowRadius: 60,
-              elevation: 12,
-            },
-            haloStyle,
-          ]}
+        <View pointerEvents="none"
+          style={{
+            position: "absolute",
+            width: 320,
+            height: 320,
+            borderRadius: 160,
+            backgroundColor: theme.colors.brand.primary,
+            opacity: 0.12,
+            shadowColor: theme.colors.brand.primary,
+            shadowOpacity: 0.4,
+            shadowRadius: 60,
+            elevation: 12,
+          }}
         />
 
-        <View
+        <MotionView preset="pop" replayKey={to_stade}
           style={{
             width: 96,
             height: 96,
@@ -174,9 +114,9 @@ export function StadeCelebration({
           >
             ✦
           </Text>
-        </View>
+        </MotionView>
 
-        <View style={{ alignItems: "center", marginBottom: theme.spacing.lg }}>
+        <MotionView preset="rise" replayKey={to_stade} delay={40} style={{ alignItems: "center", marginBottom: theme.spacing.lg }}>
           <Text
             style={{
               ...theme.typography.preset.h2,
@@ -197,7 +137,7 @@ export function StadeCelebration({
           >
             {toDesc.label}
           </Text>
-        </View>
+        </MotionView>
 
         {!chatIsSilent ? (
           <Text
@@ -224,13 +164,7 @@ export function StadeCelebration({
                 overflow: "hidden",
               }}
             >
-              <View
-                style={{
-                  width: `${Math.round(progress.percent * 100)}%`,
-                  height: "100%",
-                  backgroundColor: theme.colors.brand.primary,
-                }}
-              />
+              <ProgressFill ratio={progress.percent} color={theme.colors.brand.primary} />
             </View>
             <Text
               style={{
@@ -261,7 +195,7 @@ export function StadeCelebration({
           </Text>
         )}
 
-        <Pressable
+        <MotionPressable
           onPress={onDismiss}
           accessibilityRole="button"
           accessibilityLabel={t("celebration.cta_aria")}
@@ -279,8 +213,8 @@ export function StadeCelebration({
           <Text style={{ ...theme.typography.preset.h3, color: theme.colors.text.onBrand }}>
             {t("celebration.cta")}
           </Text>
-        </Pressable>
-      </Animated.View>
-    </Modal>
+        </MotionPressable>
+      </View>
+    </MotionModal>
   );
 }

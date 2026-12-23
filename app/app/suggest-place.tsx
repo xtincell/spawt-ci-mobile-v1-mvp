@@ -7,13 +7,13 @@
 // Flag `suggestions-lieux` OFF par défaut (seed v2) → entrées masquées ET
 // deep link redirigé vers le feed (défense en profondeur, pattern rapide).
 
+import { MotionPressable } from "../src/motion";
 import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   Switch,
   Text,
@@ -182,7 +182,7 @@ export default function SuggestPlaceScreen() {
             gap: theme.spacing.base,
           }}
         >
-          <Pressable
+          <MotionPressable
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel={t("common.back")}
@@ -190,7 +190,7 @@ export default function SuggestPlaceScreen() {
             style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
           >
             <Ico name="arrow-left" size={22} />
-          </Pressable>
+          </MotionPressable>
           <Text
             style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }}
           >
@@ -334,7 +334,7 @@ export default function SuggestPlaceScreen() {
             </Text>
             <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
               {photoUris.map((uri, idx) => (
-                <Pressable
+                <MotionPressable
                   key={uri}
                   onLongPress={() => removePhoto(idx)}
                   accessibilityRole="button"
@@ -349,10 +349,10 @@ export default function SuggestPlaceScreen() {
                       borderRadius: theme.radius.md,
                     }}
                   />
-                </Pressable>
+                </MotionPressable>
               ))}
               {photoUris.length < PHOTO_MAX ? (
-                <Pressable
+                <MotionPressable
                   onPress={() => {
                     void addPhoto();
                   }}
@@ -371,13 +371,13 @@ export default function SuggestPlaceScreen() {
                   }}
                 >
                   <Ico name="camera" size={24} color={theme.colors.text.tertiary} />
-                </Pressable>
+                </MotionPressable>
               ) : null}
             </View>
           </View>
 
           {/* CTA — voix du Chat au retour. */}
-          <Pressable
+          <MotionPressable
             onPress={() => {
               void handleSubmit();
             }}
@@ -405,7 +405,7 @@ export default function SuggestPlaceScreen() {
             >
               {submitting ? t("suggest.sending") : t("suggest.cta_submit")}
             </Text>
-          </Pressable>
+          </MotionPressable>
 
           {/* Tes suggestions — statut pending/approved/rejected + motif. */}
           <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.base }}>

@@ -8,6 +8,7 @@ import type { MenuItem } from "../../lib/outings";
 import { useOutingsStore } from "../../store/outings-store";
 import { useSpawterStore } from "../../store/spawter-store";
 import { OutingActions } from "../OutingActions";
+import { MotionPressable, MotionView } from "../../motion";
 import { FullScreenModal } from "../primitives/FullScreenModal";
 import { Ico } from "../primitives/Ico";
 import { useRouter } from "expo-router";
@@ -44,15 +45,16 @@ function Favorite({ item }: { item: MenuItem }) {
     catch { Alert.alert(t("outings.failed")); }
     finally { inFlight.current = false; setBusy(false); }
   };
-  return <Pressable testID={`menu-favorite-${item.id}`} onPress={() => void toggle()} accessibilityRole="button"
+  return <MotionPressable testID={`menu-favorite-${item.id}`} onPress={() => void toggle()} accessibilityRole="button"
     accessibilityLabel={t(saved ? "outings.remove_dish" : "outings.save_dish") + " · " + item.name}
     accessibilityState={{ selected: saved, disabled: busy }} disabled={busy}
     style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
     <View style={{ borderRadius: radius.full, borderWidth: 1, borderColor: saved ? colors.chat.djidji : colors.border.strong,
       width: 36, height: 36, alignItems: "center", justifyContent: "center", backgroundColor: saved ? colors.chat.djidji : colors.surface.raised }}>
-      <Ico name="bookmark" size={18} filled={saved} color={saved ? colors.text.inverse : colors.chat.djidji} />
+      {saved ? <MotionView preset="pop"><Ico name="bookmark" size={18} filled color={colors.text.inverse}/></MotionView>
+        : <Ico name="bookmark" size={18} color={colors.chat.djidji}/> }
     </View>
-  </Pressable>;
+  </MotionPressable>;
 }
 
 function DishImage({ dish, source, large }: { dish:CatalogDish; source?: ImageSourcePropType | undefined; large?: boolean }) {
@@ -124,7 +126,7 @@ export function DishCard({ dish, photo, open, width, reservePhoto }: DishProps) 
     ...(preview && { minHeight: 2 * preset.h2.lineHeight * fontScale }) }}>{dish.name}</Text>;
   const description = dish.description ? <Text numberOfLines={preview ? 2 : 3} style={{ ...preset.small, color: colors.text.secondary }}>{dish.description}</Text> : null;
   if (preview) return <View style={{ width, borderWidth: 1, borderColor: colors.border.subtle, borderRadius: radius.lg, backgroundColor: colors.surface.raised, overflow: "hidden" }}>
-    <Pressable testID={`menu-dish-${dish.key}`} onPress={open} accessibilityRole="button" style={{ flex: 1 }}>
+    <Pressable testID={`menu-dish-${dish.key}`} onPress={open} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.78 : 1 })}>
       {/* Même cadre pour tous les plats ; sans photo, le cadre invite à en prendre une (règle « manque = invitation »). */}
       {reservePhoto && <View style={{ width: "100%", aspectRatio: 1.63, backgroundColor: photo ? colors.surface.subtle : colors.brand.deep,
         alignItems: photo ? "center" : "flex-start", justifyContent: photo ? "center" : "flex-end", padding: photo ? 0 : spacing.md, gap: spacing.xs }}>
@@ -139,7 +141,7 @@ export function DishCard({ dish, photo, open, width, reservePhoto }: DishProps) 
   </View>;
   return <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderColor: colors.border.strong, gap: spacing.xs }}>
     <Pressable testID={`menu-dish-${dish.key}`} onPress={open} accessibilityRole="button"
-      style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, minHeight: 68 }}>
+      style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, minHeight: 68, opacity: pressed ? 0.78 : 1 })}>
     <DishImage dish={dish} source={photo} />
       <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>{title}<Prices dish={dish} />{description}</View>
     </Pressable>

@@ -5,11 +5,10 @@
 // Modal autonome : charge son inventaire à l'ouverture, zéro dépendance à
 // l'écran appelant au-delà du callback onSelect.
 
+import { MotionPressable, MotionModal } from "../../motion";
 import { useMemo, useState } from "react";
 import {
   FlatList,
-  Modal,
-  Pressable,
   Text,
   TextInput,
   View,
@@ -59,7 +58,7 @@ export function CrewPlacePicker({ visible, onClose, onSelect, alreadyProposedIds
     const proposed = alreadyProposedIds.has(place.id);
     const isFav = savedPlaceIds.has(place.id);
     return (
-      <Pressable
+      <MotionPressable
         accessibilityRole="button"
         disabled={proposed}
         onPress={() =>
@@ -104,12 +103,12 @@ export function CrewPlacePicker({ visible, onClose, onSelect, alreadyProposedIds
           </Text>
         </View>
         <Ico name="chevron-right" size={16} color={theme.colors.text.tertiary} />
-      </Pressable>
+      </MotionPressable>
     );
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <MotionModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View
         style={{
           flex: 1,
@@ -142,14 +141,14 @@ export function CrewPlacePicker({ visible, onClose, onSelect, alreadyProposedIds
             >
               {t("crew.picker_title")}
             </Text>
-            <Pressable
+            <MotionPressable
               accessibilityRole="button"
               accessibilityLabel={t("crew.picker_close")}
               onPress={onClose}
               hitSlop={12}
             >
               <Ico name="close" size={20} color={theme.colors.text.primary} />
-            </Pressable>
+            </MotionPressable>
           </View>
 
           <TextInput
@@ -191,6 +190,6 @@ export function CrewPlacePicker({ visible, onClose, onSelect, alreadyProposedIds
           )}
         </View>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }

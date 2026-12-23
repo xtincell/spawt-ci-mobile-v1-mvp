@@ -17,6 +17,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -70,6 +71,7 @@ import { withBandeRating } from "../../src/components/place/PlaceGout";
 import { WrappedBanner, useWrappedHidden } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
 // Bêta 1 — ambiances et « Ouvert maintenant » (drapeau `beta-ambiances`). Drapeau éteint : rien ne change.
+import { MotionView } from "../../src/motion";
 import { AmbianceChipRow, AmbianceZeroState, RecalcFade } from "../../src/components/HomeAmbiances";
 import { analyseZero, filterByChips, visibleChips, type HomeChip } from "../../src/lib/ambiance-filters";
 import { usePlaceAmbiances } from "../../src/lib/place-ambiances";
@@ -97,22 +99,22 @@ export default function HomeD() {
 
   const { places, loading, refreshing, failed, reload } = usePlaces();
   const betaHome = useFlag("beta-accueil");
+  const shortEdition = useWindowDimensions().height < 760 && betaHome;
   const modes = betaHome ? BETA_HOME_MODES : HOME_MODES;
   const [selectedMode, setSelectedMode] = useState<ModeKey>("suggestions");
 
-  const [visitedModes, setVisitedModes] = useState<Set<ModeKey>>(
-    () => new Set(["suggestions"]),
-  );
+  // Seul le panneau rouvert rejoue son entrée. Les autres gardent leur position de lecture.
+  const [visits, setVisits] = useState<Partial<Record<ModeKey, number>>>({ suggestions: 1 });
   const selectMode = (mode: ModeKey) => {
     if (mode === selectedMode) return;
-    setVisitedModes((current) => new Set([...current, mode]));
+    setVisits(current => ({ ...current, [mode]: (current[mode] ?? 0) + 1 }));
     setSelectedMode(mode);
   };
 
   const feedViewedRef = useRef(false);
   // Bas de la zone visible de l'accueil : la carte du jour s'y ajuste pour tenir entière à l'écran.
-  const suggestionsPanel = useRef<View>(null);
-  const [viewportBottom, setViewportBottom] = useState<number | undefined>(undefined);
+  const [panelHeight, setPanelHeight] = useState(0);
+  const [editorialTop, setEditorialTop] = useState(0);
   const firstViewRef = useRef(false);
 
   const visited = useMemo(
@@ -352,8 +354,8 @@ export default function HomeD() {
 
       <View
         style={{
-          paddingTop: theme.spacing.xs,
-          paddingBottom: theme.spacing.sm,
+          paddingTop: shortEdition ? 2 : theme.spacing.xs,
+          paddingBottom: shortEdition ? 2 : theme.spacing.sm,
           borderBottomWidth: 1,
           borderBottomColor: theme.colors.border.subtle,
           backgroundColor: theme.colors.surface.base,
@@ -364,17 +366,14 @@ export default function HomeD() {
 
       {modes.map(
         (mode) =>
-          visitedModes.has(mode) ? (
+          visits[mode] ? (
             <View
               key={mode}
               testID={`home-panel-${mode}`}
-              ref={mode === "suggestions" ? suggestionsPanel : undefined}
               collapsable={false}
               onLayout={mode === "suggestions" ? (e) => {
                 const height = e.nativeEvent.layout.height;
-                suggestionsPanel.current?.measureInWindow((_x, y) => {
-                  if (Number.isFinite(y) && height > 0) setViewportBottom(Math.round(y + height));
-                });
+                if (height > 0) setPanelHeight(Math.floor(height));
               } : undefined}
               accessibilityElementsHidden={selectedMode !== mode}
               importantForAccessibility={
@@ -385,6 +384,7 @@ export default function HomeD() {
                 display: selectedMode === mode ? "flex" : "none",
               }}
             >
+              <MotionView preset="fade" replayKey={visits[mode] ?? 0} style={{ flex: 1 }}>
               <ScrollView
                 nestedScrollEnabled
                 testID={`home-scroll-${mode}`}
@@ -406,10 +406,9 @@ export default function HomeD() {
                       : theme.colors.surface.subtle,
                 }}
               >
-                {mode === "suggestions" && selectedMode === "suggestions" ? <AndroidGuetDisclosure placement="home" /> : null}
                 {/* En-tête de la maquette : titre vert à point doré, phrase, une pose de Moka par mode.
                     Le mode Rapide pose le sien dans RapideContent, au-dessus de sa pile. */}
-                {mode !== "rapide" && mode !== "spawters" ? (
+                {mode !== "rapide" && mode !== "spawters" && !(mode === "suggestions" && shortEdition && !zero && ranked.length > 0) ? (
                   <ModeHeader
                     mode={mode}
                     city={mode==="suggestions" ? getActiveCity().name : undefined}
@@ -466,9 +465,10 @@ export default function HomeD() {
                       />,
                     ) : null}
 
-                    {!zero && ranked.length > 0 && recalc(<HomeEditorial
-                      // La rangée qui apparaît décale le carrousel : il se remesure pour tenir à l'écran.
-                      key={ambiancesOn ? (chipRowShown ? "avec-puces" : "sans-puces") : undefined}
+                    {!zero && ranked.length > 0 && <View testID="home-suggestions-area"
+                      onLayout={e => setEditorialTop(Math.ceil(e.nativeEvent.layout.y))}>
+                    {recalc(<HomeEditorial
+                      inlineCity={shortEdition ? getActiveCity().name : undefined}
                       mode="suggestions"
                       ranked={shown}
                       onPlacePress={onUnePress}
@@ -478,7 +478,7 @@ export default function HomeD() {
                       hasGps={position.source === "gps"}
                       activity={activity}
                       placement={placement}
-                      viewportBottom={betaHome || holidayTileOnHome ? undefined : viewportBottom}
+                      availableHeight={panelHeight - editorialTop}
                       buttonOnly={betaHome}
                       onImpression={(item, position) =>
                         track({
@@ -491,6 +491,8 @@ export default function HomeD() {
                         })
                       }
                     />)}
+                    </View>}
+                    {selectedMode === "suggestions" ? <AndroidGuetDisclosure placement="home" /> : null}
                     {betaHome ? holidayTile ?? eventsWeek : null}
                     {betaHome && !zero ? <OutingDiscovery buttonOnly ranked={shown} onOpen={onUnePress}
                       hasGps={position.source==="gps"} refreshKey={editorialRefresh}/> : null}
@@ -558,6 +560,7 @@ export default function HomeD() {
                   </>
                 ) : null}
               </ScrollView>
+              </MotionView>
             </View>
           ) : null,
       )}

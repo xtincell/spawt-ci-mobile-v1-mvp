@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Animated, Platform, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
 import { CatMark } from "./brand/CatMark";
-import { useReducedMotion } from "./GoutSheet";
+import { useReducedMotion } from "../motion";
 import { currentMokaDock, onMokaDock, onMokaSays, type MokaLine } from "../lib/moka-says";
 
 /** Temps de lecture d'une phrase courte, repris de la maquette validée. */
@@ -20,31 +20,39 @@ export function MokaSays() {
   const { width } = useWindowDimensions();
   const [line, setLine] = useState<MokaLine | null>(null);
   const [dock, setDock] = useState(currentMokaDock);
-  const shown = useRef(new Animated.Value(0)).current;
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [shown] = useState(() => new Animated.Value(0));
+  const deadline = useRef(0);
+  const previous = useRef<MokaLine | null>(null);
 
   useEffect(() => onMokaDock(setDock), []);
   useEffect(() => {
     const stop = onMokaSays((next) => {
+      deadline.current = Date.now() + VISIBLE_MS;
       setLine(next);
       AccessibilityInfo.announceForAccessibility(next.text);
     });
-    return () => {
-      stop();
-      if (timer.current) clearTimeout(timer.current);
-    };
+    return stop;
   }, []);
   useEffect(() => {
     if (!line) return;
-    if (timer.current) clearTimeout(timer.current);
-    shown.setValue(reduced ? 1 : 0);
-    if(!reduced) Animated.spring(shown, { toValue: 1, useNativeDriver: true, friction: 7, tension: 90 }).start();
-    timer.current = setTimeout(() => {
-      Animated.timing(shown, { toValue: 0, duration: reduced ? 0 : 180, useNativeDriver: true }).start(({ finished }) => {
-        if (finished) setLine((current) => (current?.id === line.id ? null : current));
+    const driver = { useNativeDriver: Platform.OS !== "web", isInteraction: false };
+    const hide = () => setLine(current => current?.id === line.id ? null : current);
+    const remaining = deadline.current - Date.now();
+    // Un changement de préférence conserve la durée de lecture restante.
+    const replay = previous.current !== line;
+    previous.current = line;
+    if (reduced || !replay || remaining <= 0) shown.setValue(1);
+    else {
+      shown.setValue(0);
+      Animated.spring(shown, { ...driver, toValue: 1, damping: 23, stiffness: 340, mass: .85 }).start();
+    }
+    const timer = setTimeout(() => {
+      if (reduced) { hide(); return; }
+      Animated.timing(shown, { ...driver, toValue: 0, duration: 155 }).start(({ finished }) => {
+        if (finished) hide();
       });
-    }, VISIBLE_MS);
-    return ()=>{if(timer.current)clearTimeout(timer.current);shown.stopAnimation();};
+    }, Math.max(0, remaining));
+    return () => { clearTimeout(timer); shown.stopAnimation(); };
   }, [line, shown, reduced]);
 
   if (!line) return null;
@@ -67,7 +75,7 @@ export function MokaSays() {
           gap: spacing.sm,
           maxWidth: Math.min(380, width - spacing.base * 2),
           opacity: shown,
-          transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
+          transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
         }}
       >
         <CatMark pose={line.pose} size={72} />

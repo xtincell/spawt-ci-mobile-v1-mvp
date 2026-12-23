@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, Text } from "react-native";
+import { Text } from "react-native";
+import { MotionPressable } from "../../motion";
 import { useTheme } from "../../theme/ThemeProvider";
 
 /**
@@ -22,7 +23,7 @@ export function FicheButton({ label, onPress, icon, filled = false, testID, acce
 }) {
   const { colors, radius, spacing, typography } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={0.98}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
@@ -40,8 +41,7 @@ export function FicheButton({ label, onPress, icon, filled = false, testID, acce
         borderWidth: 2,
         borderColor: colors.brand.deep,
         backgroundColor: filled ? colors.brand.deep : colors.surface.raised,
-        opacity: disabled ? 0.5 : 1,
-        transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
+        opacity: disabled ? 0.5 : pressed ? 0.84 : 1,
       })}
     >
       {icon}
@@ -56,6 +56,6 @@ export function FicheButton({ label, onPress, icon, filled = false, testID, acce
       >
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }

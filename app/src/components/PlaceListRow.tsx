@@ -89,7 +89,7 @@ function Monogram({name,ranked}:{name:string;ranked:boolean}) {
 const s=StyleSheet.create({
   paper:{flexDirection:"row",alignItems:"center",backgroundColor:editorialColors.white,borderRadius:17,...miniShadow},
   open:{flex:1,flexDirection:"row",alignItems:"center",minHeight:94},
-  pressed:{opacity:.75,transform:[{scale:.99}]},
+  pressed:{opacity:.75},
   photo:{alignSelf:"stretch",maxWidth:135,alignItems:"center",justifyContent:"center",overflow:"hidden",borderTopLeftRadius:17,borderBottomLeftRadius:17,backgroundColor:editorialColors.listPhoto},
   fill:{position:"absolute",top:0,left:0,width:"100%",height:"100%"},
   monogram:{alignItems:"center",justifyContent:"center"},

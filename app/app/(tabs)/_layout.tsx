@@ -8,6 +8,7 @@
 import { setNavOrigin } from "../../src/lib/nav-origin";
 import { View } from "react-native";
 import { Tabs } from "expo-router";
+import { useReducedMotion } from "../../src/motion";
 import { TabBar } from "../../src/components/primitives/TabBar";
 import { GuetIndicator } from "../../src/components/GuetIndicator";
 import { useGuetActiveZone } from "../../src/store/guet-active";
@@ -48,6 +49,7 @@ function mapTabIdToRoute(id: ActiveId): "index" | "carte" | "meute" | "profile" 
 }
 
 export default function TabsLayout() {
+  const reduced = useReducedMotion();
   const guetZone = useGuetActiveZone();
   const canEnter = useSpawterStore((s) => !s.hydrating && s.spawter !== null);
   // Le garde racine redirige après le rendu. Ne pas monter la carte, le fil
@@ -59,7 +61,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
-        screenOptions={{ headerShown: false }}
+        screenOptions={{ headerShown: false, animation: reduced ? "none" : "fade" }}
         tabBar={(props) => {
           const route = props.state.routes[props.state.index];
           const active = mapRouteToActive(route?.name ?? "index");

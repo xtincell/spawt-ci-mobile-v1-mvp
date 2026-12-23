@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { MotionPressable, MotionModal } from "../../motion";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -46,7 +47,7 @@ export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll,bare=false
     <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardWidth+spacing.sm} decelerationRate="fast" contentContainerStyle={{gap:spacing.sm}}>
       {cards.slice(0,3).map(card=><Pressable key={card.id} accessibilityRole="button" accessibilityLabel={t("place.open_review")+" · "+card.name}
         accessibilityHint={card.label || card.line} onPress={card.detail}
-        style={{width:cardWidth,padding:spacing.base,gap:spacing.sm,minHeight:164,justifyContent:"space-between",backgroundColor:colors.surface.subtle,borderRadius:radius.lg}}>
+        style={({pressed})=>({opacity:pressed?.82:1,width:cardWidth,padding:spacing.base,gap:spacing.sm,minHeight:164,justifyContent:"space-between",backgroundColor:colors.surface.subtle,borderRadius:radius.lg})}>
         <View style={{flexDirection:"row",alignItems:"center",gap:spacing.sm}}>
           <SpawterAvatar url={card.avatar}/><View style={{flex:1}}>
             <Text numberOfLines={1} style={{...preset.h3,color:colors.text.primary}}>{card.name}</Text>
@@ -61,11 +62,11 @@ export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll,bare=false
         </View>
       </Pressable>)}
     </ScrollView>
-    {onSeeAll && !bare ? <Pressable accessibilityRole="button" onPress={onSeeAll} style={{minHeight:44,justifyContent:"center"}}><Text style={{...preset.small,color:colors.brand.accent}}>{t("place.more_opinions")} →</Text></Pressable> : null}
-    {opened ? <Modal transparent animationType="slide" onRequestClose={()=>setOpened(null)}>
+    {onSeeAll && !bare ? <MotionPressable accessibilityRole="button" onPress={onSeeAll} style={{minHeight:44,justifyContent:"center"}}><Text style={{...preset.small,color:colors.brand.accent}}>{t("place.more_opinions")} →</Text></MotionPressable> : null}
+    {opened ? <MotionModal transparent animationType="slide" onRequestClose={()=>setOpened(null)}>
       <View style={{flex:1,justifyContent:"flex-end",backgroundColor:colors.overlay.modal}}>
         <View accessibilityViewIsModal style={{backgroundColor:colors.surface.base,padding:spacing.lg,maxHeight:"85%",borderTopLeftRadius:radius.lg,borderTopRightRadius:radius.lg}}>
-          <Pressable accessibilityRole="button" onPress={()=>setOpened(null)} style={{minHeight:44,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...preset.body,color:colors.brand.accent}}>{t("common.close")}</Text></Pressable>
+          <MotionPressable accessibilityRole="button" onPress={()=>setOpened(null)} style={{minHeight:44,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...preset.body,color:colors.brand.accent}}>{t("common.close")}</Text></MotionPressable>
           <ScrollView>{opened.review_products?.length ?
             <OpenedVisit key={opened.id} review={opened} placeId={placeId} onDish={dishId => {
               setOpened(null);
@@ -73,7 +74,7 @@ export function PlaceReviewRail({placeId,reviews,loaded=true,onSeeAll,bare=false
             }}/> : <ReviewCard key={opened.id} review={opened} theme={theme} expandedInitially/>}</ScrollView>
         </View>
       </View>
-    </Modal> : null}
+    </MotionModal> : null}
   </View>;
 }
 

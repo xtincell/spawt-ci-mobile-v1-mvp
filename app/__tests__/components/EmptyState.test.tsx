@@ -15,10 +15,17 @@ interface TestInstanceLike {
   props: Record<string, unknown>;
 }
 interface TestRendererInstanceLike {
+  unmount(): void;
   root: {
     findAllByType: (t: unknown) => TestInstanceLike[];
   };
 }
+
+let mounted: TestRendererInstanceLike | undefined;
+afterEach(() => {
+  TestRenderer.act(() => { mounted?.unmount(); });
+  mounted = undefined;
+});
 
 function createInstance(element: ReactNode): TestRendererInstanceLike {
   let raw: TestRendererInstanceLike | null = null;
@@ -28,6 +35,7 @@ function createInstance(element: ReactNode): TestRendererInstanceLike {
     ) as unknown as TestRendererInstanceLike;
   });
   if (!raw) throw new Error("renderer did not initialize");
+  mounted = raw;
   return raw;
 }
 

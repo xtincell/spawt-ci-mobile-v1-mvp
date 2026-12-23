@@ -1,6 +1,7 @@
+import { MotionPressable, MotionView } from "../motion";
 import { editorialColors } from "../theme/tokens";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -52,20 +53,20 @@ function Article({ row, detail, compact }: { row: Announcement; detail: boolean;
       <Text style={s.date}>{stamp}</Text>
       {!detail ? <View style={s.read}><Text style={s.button}>{t("announcements.read")}</Text>
         <Ico name="arrow-right" size={16} color={editorialColors.white}/></View> :
-        target ? <Pressable testID={"article-link-" + row.id} accessibilityRole="button"
+        target ? <MotionPressable testID={"article-link-" + row.id} accessibilityRole="button"
           style={({pressed})=>[s.read,pressed&&s.pressed]} onPress={()=>router.push(target as Href)}>
           <Text style={s.button}>{t(editorial?"announcements.selections":"announcements.open")}</Text>
           <Ico name="arrow-right" size={16} color={editorialColors.white}/>
-        </Pressable> : null}
+        </MotionPressable> : null}
     </View> : null}
   </View>;
   return <View style={[s.paper,cardShadow]}>
-    {detail ? <View style={s.clip}>{cover}{summary}</View> :
-      <Pressable testID={"article-open-" + row.id} accessibilityRole="button"
+    {detail ? <MotionView preset="fade" replayKey={row.id} style={s.clip}>{cover}{summary}</MotionView> :
+      <MotionPressable scaleTo={0.988} testID={"article-open-" + row.id} accessibilityRole="button"
         accessibilityLabel={[t("announcements.read"),row.title,stamp].filter(Boolean).join(" · ")}
         onPress={()=>router.push(path as Href)} style={({pressed})=>[s.clip,pressed&&s.pressed]}>
         {cover}{summary}
-      </Pressable>}
+      </MotionPressable>}
   </View>;
 }
 
@@ -133,10 +134,10 @@ function AnnouncementList({ compact = false, id }: Props) {
       return <DirectoryCard key={article.id} id={article.id} count={entries.length}/>;
     })}
     <DataLoadNotice loading={loading && !rows.length} failed={failed} onRetry={() => setRetry(n => n + 1)} />
-    {compact ? <Pressable accessibilityRole="button" onPress={() => router.push("/actualites" as Href)}
+    {compact ? <MotionPressable accessibilityRole="button" onPress={() => router.push("/actualites" as Href)}
       style={({pressed})=>[s.all,pressed&&s.pressed]}>
       <Text style={s.allText}>{t("announcements.all")}</Text><Ico name="arrow-right" color={forest} size={17}/>
-    </Pressable> : null}
+    </MotionPressable> : null}
   </View>;
 }
 
@@ -162,5 +163,5 @@ const s=StyleSheet.create({
   button:{color:editorialColors.white,fontFamily:"Gotham-Bold",fontSize:13,lineHeight:17,flexShrink:1},
   all:{flexDirection:"row",minHeight:44,justifyContent:"center",alignItems:"center",gap:8},
   allText:{fontFamily:"Gotham-Bold",fontSize:14,color:forest,flexShrink:1},
-  pressed:{opacity:.8,transform:[{scale:.987}]},
+  pressed:{opacity:.8},
 });

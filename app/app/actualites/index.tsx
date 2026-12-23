@@ -1,4 +1,5 @@
-import { Keyboard, Pressable, ScrollView, Text } from "react-native";
+import { MotionPressable } from "../../src/motion";
+import { Keyboard, ScrollView, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -17,12 +18,12 @@ export default function AnnouncementsScreen() {
     else router.replace(id ? "/actualites" : "/");
   };
   return <SafeAreaView edges={["top","bottom"]} style={{ flex: 1, backgroundColor: colors.surface.base }}>
-    <Pressable testID="announcements-back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={back}
+    <MotionPressable testID="announcements-back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={back}
       style={({pressed})=>({ alignSelf:"flex-start", minHeight:48, flexDirection:"row", alignItems:"center",
         paddingHorizontal:spacing.base, gap:7, opacity:pressed?.65:1 })}>
       <Ico name="arrow-left" size={19} color={colors.brand.deep}/>
       <Text style={{ fontFamily:"Gotham-Medium",fontSize:14,color:colors.brand.deep }}>{t("common.back")}</Text>
-    </Pressable>
+    </MotionPressable>
     <ScrollView key={id ?? "feed"} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       automaticallyAdjustKeyboardInsets>
       <Announcements {...(id ? { id } : {})} />

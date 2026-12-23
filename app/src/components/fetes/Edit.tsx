@@ -1,3 +1,4 @@
+import { MotionView } from "../../motion";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -99,20 +100,20 @@ export function ActivitySheet({ initial, plan, close, onSave, onRemove, events }
       label={t(option ? "vacancesPlus.alternative" : "vacancesPlus.planned")} selected={item.alternative === option}
       onPress={() => update({ alternative: option })} />)}</View>
     {item.alternative ? <Text style={caption}>{t("vacancesPlus.alternativeHint")}</Text> : null}
-    {conflict ? <View style={{ ...row, alignItems: "center", backgroundColor: colors.surface.paper,
+    {conflict ? <MotionView preset="fade" style={{ ...row, alignItems: "center", backgroundColor: colors.surface.paper,
       padding: spacing.sm, borderRadius: radius.md }}>
       <CatMark pose="curieux" size={48} />
       <Text style={{ ...caption, flex: 1 }}>{t(!item.time || !conflict.time ? "vacancesPlus.noTime" : "vacancesPlus.conflict",
         { title: conflict.title, time: conflict.time })}</Text>
-    </View> : null}
+    </MotionView> : null}
     <View style={{ gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.surface.paper, borderRadius: radius.lg }}>
     <Action icon="budget" label={t("vacancesPlus.group", { adults: item.adults, kids: item.children })} onPress={() => setGroup(!group)} />
-    {group ? <View style={{ gap: spacing.sm }}>
+    {group ? <MotionView preset="fade" style={{ gap: spacing.sm }}>
       <Counter label={t("vacancesPlus.adults") + (item.ticket ? " · " + money(item.ticket.adult) : "")}
         value={item.adults} min={1} onChange={adults => update({ adults })} />
       <Counter label={t("vacancesPlus.kids") + (item.ticket ? " · " + money(item.ticket.child) : "")}
         value={item.children} min={0} onChange={children => update({ children })} />
-    </View> : null}
+    </MotionView> : null}
     {item.ticket ? <>
       <View style={{ padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.brand.deep }}>
         <Text accessibilityLiveRegion="polite" testID="trip-entry-total" style={{ ...preset.data, color: colors.text.inverse }}>

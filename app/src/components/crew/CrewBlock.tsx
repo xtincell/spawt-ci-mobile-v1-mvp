@@ -5,10 +5,10 @@
 // Une session non expirée persiste à travers un kill de l'app → carte
 // « Reprendre le vote ».
 
+import { MotionPressable } from "../../motion";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   Text,
   TextInput,
   View,
@@ -147,7 +147,7 @@ export function CrewBlock({ joinOnly = false }: { joinOnly?: boolean } = {}) {
       ) : null}
 
       {persistedRef ? (
-        <Pressable
+        <MotionPressable
           testID="crew-resume"
           accessibilityRole="button"
           onPress={() => router.push(`/crew/${persistedRef.session_id}`)}
@@ -178,7 +178,7 @@ export function CrewBlock({ joinOnly = false }: { joinOnly?: boolean } = {}) {
           >
             {t("crew.cta_resume")}
           </Text>
-        </Pressable>
+        </MotionPressable>
       ) : (
         <>
           {joinOnly ? null : busy ? (

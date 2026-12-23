@@ -1,3 +1,4 @@
+import { MotionPressable, MotionView, useReducedMotion } from "../../motion";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -8,8 +9,8 @@ import { CalendarLine } from "./Affiche";
 import { peekPlace } from "../../lib/place-preview";
 import { CatMark } from "../brand/CatMark";
 import { canExport, openCalendarFile } from "../../lib/vacation-calendar";
-import { GoutSheet, useReducedMotion } from "../GoutSheet";
-import { Action, Meter, Rise, longDate } from "./Controls";
+import { GoutSheet } from "../GoutSheet";
+import { Action, Meter, longDate } from "./Controls";
 import { cost, eventWarning, isInRange, listDays, newActivity, scheduleConflict, totals, xof,
   type Activity, type EventIdea, type Vacation } from "../../lib/vacation";
 
@@ -26,8 +27,11 @@ export function Agenda({ plan, day, pick, edit, period, ideas, events }: Props) 
   const days = listDays(plan.start, plan.end);
   const strip = useRef<ScrollView>(null);
   const reduced = useReducedMotion();
-  const offset = Math.max(0, 64 * days.indexOf(day) - 128);
+  const stride = 60 + spacing.xs;
+  const offset = Math.max(0, stride * (days.indexOf(day) - 2));
   useEffect(() => { strip.current?.scrollTo({ x: offset, animated: !reduced }); }, [offset, reduced]);
+  const counts = new Map<string, number>();
+  for (const item of plan.items) counts.set(item.day, (counts.get(item.day) ?? 0) + 1);
   const { known, spent, remaining, missing } = totals(plan);
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 375 || known > 99999 || (plan.budget ?? 0) > 99999;
@@ -72,7 +76,7 @@ export function Agenda({ plan, day, pick, edit, period, ideas, events }: Props) 
       contentContainerStyle={{ gap: spacing.xs }}>
       {days.map(d => {
         const selected = d === day;
-        const n = plan.items.filter(i => i.day === d).length;
+        const n = counts.get(d) ?? 0;
         const ink = selected ? colors.text.inverse : colors.brand.deep;
         return <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={t("holidays.day_label", { day: longDate(d), count: n })}
@@ -90,7 +94,7 @@ export function Agenda({ plan, day, pick, edit, period, ideas, events }: Props) 
         </Pressable>;
       })}
     </ScrollView> : null}
-    <Rise key={view + day}>
+    <MotionView preset="fade" replayKey={view + day} style={{ gap: 12 }}>
       {!items.length ? <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
         <CatMark pose={view === "outside" ? "dodo" : "vadrouille"} size={76} />
         <Text style={{ ...body, flex: 1 }}>{t(view === "outside" ? "vacancesPlus.emptyHistory" : "vacancesPlus.empty")}</Text>
@@ -109,14 +113,14 @@ export function Agenda({ plan, day, pick, edit, period, ideas, events }: Props) 
           t("vacancesPlus.spent", { amount: money(amount) }) : money(amount);
         return <View key={item.id} style={{ overflow: "hidden", borderRadius: radius.lg, borderColor: colors.border.subtle,
           borderWidth: 1, backgroundColor: colors.surface.raised }}>
-          <Pressable onPress={() => edit(item)} accessibilityRole="button" testID={"trip-row-" + item.id}
+          <MotionPressable onPress={() => edit(item)} accessibilityRole="button" testID={"trip-row-" + item.id}
             accessibilityLabel={[item.title, longDate(item.day), item.time ?? t("vacancesPlus.unknownTime"), item.place,
               label, t("vacancesPlus.update")].filter(Boolean).join(" · ")}
             style={({ pressed }) => ({ opacity: pressed ? .78 : 1 })}>
             <CalendarLine day={item.day} time={item.time} title={item.title} place={item.place}
               image={cover} price={label} muted={warning === "cancelled" || warning === "sold_out"}
               status={item.alternative ? t("vacancesPlus.alternative") : null} />
-          </Pressable>
+          </MotionPressable>
           <View style={{ gap: spacing.xs, padding: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border.subtle }}>
             {item.booking !== "none" ? <Text style={caption}>{t("vacancesPlus.reservation." + item.booking)}</Text> : null}
             {item.note ? <Text style={caption} numberOfLines={3}>{item.note}</Text> : null}
@@ -132,7 +136,7 @@ export function Agenda({ plan, day, pick, edit, period, ideas, events }: Props) 
           </View>
         </View>;
       })}
-    </Rise>
+    </MotionView>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
       <Action primary icon="plus" testID="trip-add" label={t("vacancesPlus.add")}
         onPress={() => edit(newActivity(randomUUID(), day))} />

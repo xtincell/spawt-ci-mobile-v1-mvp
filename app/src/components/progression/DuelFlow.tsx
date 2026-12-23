@@ -3,8 +3,9 @@
 // lieu n'en a pas), « Trop dur à dire » et « Passer » toujours là. Aucune note des autres, ni avant
 // ni pendant le choix. Le choix touché prend la sélection (fond noir, liseré or) le temps d'un geste.
 
+import { MotionPressable, MotionView, useReducedMotion } from "../../motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -42,6 +43,17 @@ export function DuelFlow({ spawtId }: { spawtId: string }) {
   const [plan, setPlan] = useState<DuelPlan | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const finished = useRef(false);
+  const reduced = useReducedMotion();
+  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; go: () => void } | null>(null);
+  useEffect(() => () => {
+    if (pending.current) clearTimeout(pending.current.timer);
+    pending.current = null;
+  }, [owner, spawtId]);
+  useEffect(() => {
+    if (!reduced || !pending.current) return;
+    clearTimeout(pending.current.timer);
+    pending.current.go();
+  }, [reduced]);
 
   const leave = () => {
     if (router.canGoBack()) router.back();
@@ -88,10 +100,17 @@ export function DuelFlow({ spawtId }: { spawtId: string }) {
   };
 
   const choose = (outcome: DuelOutcome, pickedId: string | null = null) => {
-    if (!plan || plan.done || picked) return;
+    if (!plan || plan.done || picked || pending.current || finished.current) return;
     const next = playDuel(plan, outcome);
-    const go = () => { setPicked(null); setPlan(next); if (next.done) void finish(next); };
-    if (pickedId) { setPicked(pickedId); setTimeout(go, GESTE_MS); } else go();
+    const go = () => {
+      pending.current = null;
+      setPicked(null);
+      setPlan(next);
+      if (next.done) void finish(next);
+    };
+    if (!pickedId || reduced) { go(); return; }
+    setPicked(pickedId);
+    pending.current = { timer: setTimeout(go, GESTE_MS), go };
   };
 
   if (!spawt || !plan) {
@@ -114,9 +133,9 @@ export function DuelFlow({ spawtId }: { spawtId: string }) {
     const name = place ? placeDisplayName(place) : "";
     const sub = [place?.location?.neighborhood, when(lastVisit(id))].filter(Boolean).join(" · ");
     const selected = picked === id;
-    return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={t("betaProgression.duel.pick_aria", { name })}
+    return <MotionPressable testID={testID} accessibilityRole="button" accessibilityLabel={t("betaProgression.duel.pick_aria", { name })}
       accessibilityState={{ selected }} onPress={() => choose(outcome, id)}
-      style={({ pressed }) => ({ flex: 1, padding: spacing.sm, gap: spacing.sm, borderRadius: radius.lg, borderWidth: selected ? 2 : 1,
+      style={({ pressed }) => ({ flex: 1, padding: spacing.sm, gap: spacing.sm, borderRadius: radius.lg, borderWidth: 2,
         borderColor: selected ? colors.brand.primary : colors.border.subtle, backgroundColor: selected ? colors.surface.inverse : pressed ? colors.surface.subtle : colors.surface.raised })}>
       {place?.cover_photo_url ? <Image source={{ uri: place.cover_photo_url }} accessible={false} resizeMode="cover"
         style={{ width: "100%", aspectRatio: 0.88, borderRadius: radius.md, backgroundColor: colors.surface.subtle }} />
@@ -129,7 +148,7 @@ export function DuelFlow({ spawtId }: { spawtId: string }) {
         <Text numberOfLines={2} style={{ ...preset.body, fontSize: 16, lineHeight: 20, fontFamily: "Gotham-Bold", color: selected ? colors.text.inverse : colors.brand.deep }}>{name}</Text>
         {sub ? <Text numberOfLines={1} style={{ ...preset.body, color: selected ? colors.text.inverse : colors.text.secondary }}>{sub}</Text> : null}
       </View>
-    </Pressable>;
+    </MotionPressable>;
   };
 
   return <SafeAreaView testID="duel-screen" style={{ flex: 1, backgroundColor: colors.surface.base }}>
@@ -140,29 +159,29 @@ export function DuelFlow({ spawtId }: { spawtId: string }) {
             {t("betaProgression.duel.step", { n: Math.min(plan.played.length + 1, plan.total), total: plan.total })}</Text>
           <Text accessibilityRole="header" style={{ ...preset.h1, color: colors.brand.deep }}>{t("betaProgression.duel.title")}</Text>
         </View>
-        <Pressable testID="duel-close" accessibilityRole="button" accessibilityLabel={t("betaProgression.duel.close_aria")} onPress={() => choose("pass")}
+        <MotionPressable testID="duel-close" accessibilityRole="button" accessibilityLabel={t("betaProgression.duel.close_aria")} onPress={() => choose("pass")}
           style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border.subtle, alignItems: "center",
-            justifyContent: "center", backgroundColor: pressed ? colors.surface.subtle : colors.surface.raised, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+            justifyContent: "center", backgroundColor: pressed ? colors.surface.subtle : colors.surface.raised, opacity: pressed ? 0.88 : 1 })}>
           <Ico name="close" size={20} color={colors.text.primary} />
-        </Pressable>
+        </MotionPressable>
       </View>
       <Text style={{ ...preset.body, fontSize: 16, lineHeight: 20, color: colors.text.secondary }}>
         {t("betaProgression.duel.lead", { genre: t(`betaProgression.genre.${plan.genre}`) })}</Text>
-      {opponentId ? <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      {opponentId ? <MotionView preset="fade" replayKey={opponentId} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         {card(self, plan.place_id, "won", "duel-choice-new")}
         <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{t("betaProgression.duel.or")}</Text>
         {card(other, opponentId, "lost", "duel-choice-other")}
-      </View> : null}
+      </MotionView> : null}
       <View style={{ gap: spacing.sm }}>
-        <Pressable testID="duel-tie" accessibilityRole="button" accessibilityLabel={t("betaProgression.duel.tie")} onPress={() => choose("tie")}
+        <MotionPressable testID="duel-tie" accessibilityRole="button" accessibilityLabel={t("betaProgression.duel.tie")} onPress={() => choose("tie")}
           style={({ pressed }) => ({ minHeight: 48, borderRadius: radius.full, borderWidth: 2, borderColor: colors.brand.deep, alignItems: "center",
-            justifyContent: "center", paddingHorizontal: spacing.base, backgroundColor: pressed ? colors.surface.subtle : "transparent", transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            justifyContent: "center", paddingHorizontal: spacing.base, backgroundColor: pressed ? colors.surface.subtle : "transparent", opacity: pressed ? 0.88 : 1 })}>
           <Text style={{ ...preset.body, fontSize: 16, lineHeight: 20, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("betaProgression.duel.tie")}</Text>
-        </Pressable>
-        <Pressable testID="duel-pass" accessibilityRole="button" accessibilityLabel={t("betaProgression.duel.pass")} onPress={() => choose("pass")}
+        </MotionPressable>
+        <MotionPressable testID="duel-pass" accessibilityRole="button" accessibilityLabel={t("betaProgression.duel.pass")} onPress={() => choose("pass")}
           style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ ...preset.body, fontSize: 16, lineHeight: 20, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("betaProgression.duel.pass")}</Text>
-        </Pressable>
+        </MotionPressable>
       </View>
     </View>
   </SafeAreaView>;

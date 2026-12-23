@@ -3,8 +3,9 @@
 // donné, qui ouvre « Ton mois »), puis trois raccourcis résumés : Ton top, Ta commune, Tes titres.
 // Chaque tuile résume ; le détail vit dans sa page.
 
+import { MotionPressable } from "../../motion";
 import { useMemo, type ReactNode } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -24,14 +25,14 @@ export function PalaisCoeurTuiles({ coeurs }: { coeurs: MonCoupDeCoeur[] | null 
   const current = (coeurs ?? []).find((c) => c.is_current_month) ?? null;
   const last = (coeurs ?? []).filter((c) => !c.is_current_month).sort((a, b) => b.month_key.localeCompare(a.month_key))[0] ?? null;
   const tile = (key: string, testID: string, onPress: () => void, top: ReactNode, q: string, a: ReactNode, invite: boolean, label: string) =>
-    <Pressable key={key} testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    <MotionPressable key={key} testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => ({ flex: 1, minHeight: 112, alignItems: "center", justifyContent: "center", gap: spacing.xs, padding: spacing.md,
         borderRadius: radius.lg, borderWidth: invite ? 1.5 : 1, borderStyle: invite ? "dashed" : "solid", borderColor: invite ? colors.brand.deep : colors.border.subtle,
         backgroundColor: pressed ? colors.surface.subtle : invite ? colors.surface.raised : colors.surface.subtle })}>
       {top}
       <Text style={{ ...preset.small, color: colors.text.secondary }}>{q}</Text>
       {a}
-    </Pressable>;
+    </MotionPressable>;
   const answer = (text: string, heart: boolean) => <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
     <Text numberOfLines={1} style={{ ...preset.body, flexShrink: 1, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{text}</Text>
     {heart ? <Ico name="heart" size={16} filled color={colors.state.danger} /> : null}

@@ -7,6 +7,7 @@
 // 1 ligne par défi, aucun spawter_id) ; le streak est visible du seul
 // spawter concerné (RLS owner-only) et n'est jamais mis en regard d'autrui.
 
+import { ProgressFill } from "./ProgressFill";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -80,14 +81,8 @@ function ChallengeCard({ challenge }: { challenge: ActiveChallenge }) {
           overflow: "hidden",
         }}
       >
-        <View
-          testID={`defi-progress-${challenge.code}`}
-          style={{
-            width: `${Math.round(percent * 100)}%`,
-            height: "100%",
-            backgroundColor: theme.colors.brand.primary,
-          }}
-        />
+        <ProgressFill testID={`defi-progress-${challenge.code}`}
+          ratio={percent} color={theme.colors.brand.primary} />
       </View>
       <Text style={{ ...theme.typography.preset.data, color: theme.colors.text.primary }}>
         {t(`progression.defi_progress.${challenge.goal_type}`, {

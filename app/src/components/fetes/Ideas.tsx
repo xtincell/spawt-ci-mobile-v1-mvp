@@ -1,3 +1,4 @@
+import { MotionView } from "../../motion";
 import { useEffect, useState } from "react";
 import { Image, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -133,30 +134,32 @@ export function Ideas({ day, plan, feed, edit }: {
       <Text style={{ ...preset.body, color: colors.text.primary, flex: 1 }}>
         {t(search ? "vacancesPlus.emptySearch" : saved ? "vacancesPlus.emptySaved" : "vacancesPlus.emptyIdeas")}</Text>
     </View> : null}
-    {filtered.slice(0, limit).map(i => <View key={i.id} style={{ gap: spacing.sm, paddingBottom: spacing.md,
-      borderBottomColor: colors.border.subtle, borderBottomWidth: 1 }}>
-      {i.session && i.day ? (
-        <View style={{ overflow: "hidden", borderRadius: radius.lg, borderColor: colors.border.subtle, borderWidth: 1 }}>
-          <CalendarLine day={i.day} time={sessionClock(i.session.event.starts_at, i.day)}
-            title={i.title} place={i.session.event.places.name} image={i.image} price={i.session.price}
-            muted={i.session.event.status === "cancelled" || i.session.event.status === "sold_out"}
-            status={i.session.event.status === "confirmed" ? null : t("holidays.status." + i.session.event.status)} />
+    {filtered.length ? <MotionView preset="fade" replayKey={tab} style={{ gap: 12 }}>
+      {filtered.slice(0, limit).map(i => <View key={i.id} style={{ gap: spacing.sm, paddingBottom: spacing.md,
+        borderBottomColor: colors.border.subtle, borderBottomWidth: 1 }}>
+        {i.session && i.day ? (
+          <View style={{ overflow: "hidden", borderRadius: radius.lg, borderColor: colors.border.subtle, borderWidth: 1 }}>
+            <CalendarLine day={i.day} time={sessionClock(i.session.event.starts_at, i.day)}
+              title={i.title} place={i.session.event.places.name} image={i.image} price={i.session.price}
+              muted={i.session.event.status === "cancelled" || i.session.event.status === "sold_out"}
+              status={i.session.event.status === "confirmed" ? null : t("holidays.status." + i.session.event.status)} />
+          </View>
+        ) : <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
+          {i.image ? <Image source={{ uri: i.image }} resizeMode="cover"
+            style={{ width: 84, height: 84, borderRadius: radius.md, backgroundColor: colors.surface.paper }} /> : null}
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Text style={{ ...preset.h2, color: colors.text.primary }}>{i.title}</Text>
+            <Text style={text} numberOfLines={3}>{i.subtitle}</Text>
+          </View>
+        </View>}
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <Action label={t(tab === "articles" ? "holidays.open_source" : "vacancesPlus.details")} onPress={() => router.push(i.link)} />
+          {i.activity || i.existing ? <Action primary icon={i.existing ? "edit" : "plus"}
+            label={t(i.existing ? "vacancesPlus.update" : "vacancesPlus.plan")}
+            onPress={() => edit(i.existing ?? i.activity!())} /> : null}
         </View>
-      ) : <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
-        {i.image ? <Image source={{ uri: i.image }} resizeMode="cover"
-          style={{ width: 84, height: 84, borderRadius: radius.md, backgroundColor: colors.surface.paper }} /> : null}
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text style={{ ...preset.h2, color: colors.text.primary }}>{i.title}</Text>
-          <Text style={text} numberOfLines={3}>{i.subtitle}</Text>
-        </View>
-      </View>}
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Action label={t(tab === "articles" ? "holidays.open_source" : "vacancesPlus.details")} onPress={() => router.push(i.link)} />
-        {i.activity || i.existing ? <Action primary icon={i.existing ? "edit" : "plus"}
-          label={t(i.existing ? "vacancesPlus.update" : "vacancesPlus.plan")}
-          onPress={() => edit(i.existing ?? i.activity!())} /> : null}
-      </View>
-    </View>)}
+      </View>)}
+    </MotionView> : null}
     {limit < filtered.length ? <Action label={t("vacancesPlus.next")} onPress={() => setLimit(limit + 8)} /> : null}
     {tab === "articles" ? <Action label={t("announcements.all")} onPress={() => router.push("/actualites" as Href)} /> : null}
   </>;

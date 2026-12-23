@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AppState, Pressable, Text, View } from "react-native";
+import { AppState, Text, View } from "react-native";
+import { MotionView, MotionPressable } from "../../motion";
 import { useTranslation } from "react-i18next";
 import type { Place } from "../../types/place";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -42,14 +43,14 @@ export function PlaceWeek({ hours, city, defaultExpanded = false }: { hours: Pla
   const label = open ? t("place.now_open") : canShowClosed ? t("place.now_closed") : t("place.info_hours");
   return <View style={{ backgroundColor: theme.colors.surface.raised, borderWidth: 1, borderColor: theme.colors.border.subtle,
     borderRadius: theme.radius.lg, marginBottom: theme.spacing.base, paddingHorizontal: theme.spacing.base }}>
-    <Pressable testID="place-week-toggle" accessibilityRole="button" accessibilityState={{expanded}} onPress={() => setExpanded(v => !v)}
+    <MotionPressable testID="place-week-toggle" accessibilityRole="button" accessibilityState={{expanded}} onPress={() => setExpanded(v => !v)}
       style={{flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, minHeight: 52}}>
       <Ico name="clock" size={20} color={theme.colors.brand.accent}/>
       <View style={{flex: 1, paddingVertical: theme.spacing.xs}}>
         <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>{label}</Text>
         <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{t("place.week_schedule")}</Text>
       </View><Ico name={expanded ? "arrow-up" : "chevron-down"} size={16}/>
-    </Pressable>
-    {expanded ? <View style={{ paddingBottom: theme.spacing.base }}><OpeningHours hours={hours} today={day} highlightToday={Boolean(day)}/></View> : null}
+    </MotionPressable>
+    {expanded ? <MotionView preset="rise" style={{ paddingBottom: theme.spacing.base }}><OpeningHours hours={hours} today={day} highlightToday={Boolean(day)}/></MotionView> : null}
   </View>;
 }

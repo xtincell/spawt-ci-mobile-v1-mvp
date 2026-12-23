@@ -1,11 +1,13 @@
 import { Stack } from "expo-router";
+import { useReducedMotion } from "../../src/motion";
 
 export default function OnboardingLayout() {
+  const reduced = useReducedMotion();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        animation: "slide_from_right",
+        animation: reduced ? "none" : "slide_from_right",
       }}
     >
       <Stack.Screen name="consent" />

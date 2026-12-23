@@ -1,3 +1,4 @@
+import { MotionPressable, useReducedMotion } from "../motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Affiche, CalendarLine, PosterAction, sessionClock } from "./fetes/Affiche";
@@ -9,7 +10,6 @@ import { formatXofAmount } from "../lib/format-price";
 import { useTheme } from "../theme/ThemeProvider";
 import { CatMark } from "./brand/CatMark";
 import { Button } from "./primitives/Button";
-import { useReducedMotion } from "./GoutSheet";
 
 const dayFormat = new Intl.DateTimeFormat("fr-CI", {
   weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Abidjan",
@@ -39,7 +39,7 @@ export function HolidayButton({ children, onPress, selected = false, dark = fals
   const { colors, radius, spacing, typography } = useTheme();
   const inverse = dark !== selected;
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="button"
       accessibilityState={selected ? { selected: true } : undefined}
       onPress={onPress}
@@ -53,7 +53,7 @@ export function HolidayButton({ children, onPress, selected = false, dark = fals
     >
       <Text style={{ ...typography.preset.small, color: inverse ? colors.text.inverse : colors.text.primary }}>{children}</Text>
       {subtitle ? <Text style={{ ...typography.preset.caption, color: inverse ? colors.text.inverse : colors.text.secondary }}>{subtitle}</Text> : null}
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -97,7 +97,7 @@ function HolidayMomentStrip({ day, events, onPeriodDay }: {
         const selected = item === period;
         const ink = selected ? colors.text.primary : colors.text.inverse;
         return (
-          <Pressable key={item.key} onPress={() => onPeriodDay(item.start)}
+          <MotionPressable key={item.key} onPress={() => onPeriodDay(item.start)}
             accessibilityRole="button" accessibilityLabel={t(`holidays.period.${item.key}`)} accessibilityState={{ selected }}
             style={{ flex: 1, minHeight: 62, paddingVertical: spacing.xs, alignItems: "center", justifyContent: "center",
               borderRadius: radius.base, borderWidth: 1, borderColor: colors.overlay.separator,
@@ -109,7 +109,7 @@ function HolidayMomentStrip({ day, events, onPeriodDay }: {
             <Text style={{ ...typography.preset.caption, color: ink, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
               {t("holidays.ideas", { count })}
             </Text>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>
@@ -138,7 +138,7 @@ export function HolidayDayPicker({ day, events, onDay, dark = false }: {
           const selected = item === day;
           const ink = dark && !selected ? colors.text.inverse : print.forest;
           return (
-            <Pressable
+            <MotionPressable
               key={item}
               accessibilityRole="button"
               accessibilityState={{ selected }}
@@ -155,7 +155,7 @@ export function HolidayDayPicker({ day, events, onDay, dark = false }: {
               <Text style={{ fontFamily: "Oswald-Bold", fontSize: 25, lineHeight: 32, color: ink }}>{Number(item.slice(-2))}</Text>
               {!dark ? <Text style={{ ...typography.preset.caption, color: ink }}>{t("holidays.ideas", { count })}</Text> : null}
               {dark && count > 0 ? <View style={{ height: 4, width: 4, borderRadius: radius.full, backgroundColor: ink }} /> : null}
-            </Pressable>
+            </MotionPressable>
           );
         })}
       </ScrollView>

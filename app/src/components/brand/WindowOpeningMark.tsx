@@ -16,15 +16,16 @@ const columns = sprites.columns;
 const capacity = sprites.framesPerSheet;
 const frameStyle = { ...StyleSheet.absoluteFillObject, width: frameWidth, height: frameHeight };
 
-interface Props { animate: boolean; staticPose?: boolean; onDone: () => void; onReady?: (() => void) | undefined }
+interface Props { animate: boolean; preload?: boolean; staticPose?: boolean; onDone: () => void; onReady?: (() => void) | undefined }
 
 /** Les images V2 se déplacent sur le thread UI, sans rendu React par image. */
-export function WindowOpeningMark({ animate, staticPose = false, onDone, onReady }: Props) {
+export function WindowOpeningMark({ animate, preload = true, staticPose = false, onDone, onReady }: Props) {
   const { width, height } = useWindowDimensions();
   const [loaded, setLoaded] = useState(0);
   const [poseLoaded, setPoseLoaded] = useState(false);
   const [paintReady, setPaintReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [finished, setFinished] = useState(false);
   const callbacks = useRef({ onDone, onReady }); callbacks.current = { onDone, onReady };
   const alive = useRef(true);
   const readySent = useRef(false);
@@ -39,7 +40,11 @@ export function WindowOpeningMark({ animate, staticPose = false, onDone, onReady
     }
   }, []);
   const done = useCallback(() => {
-    if (alive.current && !doneSent.current) { doneSent.current = true; callbacks.current.onDone(); }
+    if (alive.current && !doneSent.current) {
+      doneSent.current = true;
+      setFinished(true);
+      callbacks.current.onDone();
+    }
   }, []);
   const fail = useCallback(() => { setFailed(true); ready(); done(); }, [ready, done]);
   useEffect(() => {
@@ -60,13 +65,12 @@ export function WindowOpeningMark({ animate, staticPose = false, onDone, onReady
   }, [completed, elapsed, frame, done]);
   const clock = useFrameCallback(tick, false);
   useEffect(() => {
-    clock.setActive(false);
-    if (staticPose) { frame.value = sprites.frames - 1; return; }
-    if (animate && paintReady && !failed && !doneSent.current) clock.setActive(true);
-  }, [animate, paintReady, failed, staticPose, clock, frame]);
+    // Une session peut rester en restauration après la dernière image.
+    clock.setActive(animate && paintReady && !staticPose && !failed && !finished);
+  }, [animate, paintReady, failed, staticPose, finished, clock]);
 
   useEffect(() => {
-    if (!poseLoaded || (loaded !== 3 && !staticPose)) return;
+    if (staticPose || !poseLoaded || loaded !== 3) return;
     ready();
     let second: number | null = null;
     const first = requestAnimationFrame(() => {
@@ -75,16 +79,16 @@ export function WindowOpeningMark({ animate, staticPose = false, onDone, onReady
     return () => { cancelAnimationFrame(first); if (second !== null) cancelAnimationFrame(second); };
   }, [loaded, poseLoaded, staticPose, ready]);
   useEffect(() => {
-    if (paintReady || failed || staticPose) return;
+    if (paintReady || failed) return;
     // Ce délai couvre aussi un chargement qui garde le splash système.
     const timer = setTimeout(fail, 4000);
     return () => clearTimeout(timer);
-  }, [paintReady, failed, staticPose, fail]);
+  }, [paintReady, failed, fail]);
   useEffect(() => {
-    if (!animate || !paintReady || failed || staticPose) return;
+    if (!animate || !paintReady || failed || staticPose || finished) return;
     const timer = setTimeout(() => { if (!doneSent.current) fail(); }, 5000);
     return () => clearTimeout(timer);
-  }, [animate, paintReady, failed, staticPose, fail]);
+  }, [animate, paintReady, failed, staticPose, finished, fail]);
 
   const firstStyle = useAnimatedStyle(() => {
     const local = Math.min(frame.value, capacity - 1);
@@ -100,7 +104,7 @@ export function WindowOpeningMark({ animate, staticPose = false, onDone, onReady
   return (
     <View style={{ width, height }} testID="spawt-window-mark" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View pointerEvents="none" style={{ position: "absolute", left: (width - frameWidth) / 2, top: (height - frameHeight) / 2 + portraitOffset, width: frameWidth, height: frameHeight, overflow: "hidden" }}>
-        {!staticPose && !failed ? <>
+        {preload && !staticPose && !failed ? <>
           <Animated.Image source={firstSheet} fadeDuration={0} resizeMode="stretch" resizeMethod="scale"
             onLoad={() => setLoaded(value => value | 1)} onError={fail} style={[styles.sheet, firstStyle]} testID="spawt-opening-sheet-0" />
           <Animated.Image source={secondSheet} fadeDuration={0} resizeMode="stretch" resizeMethod="scale"
@@ -108,7 +112,14 @@ export function WindowOpeningMark({ animate, staticPose = false, onDone, onReady
         </> : null}
         {staticPose || failed || !paintReady ? (
           <Image source={failed ? fallback : staticPose ? finalPose : firstPose} fadeDuration={0} resizeMode="stretch"
-            onLoad={() => { setPoseLoaded(true); if (failed || staticPose) ready(); }} onError={fail}
+            onLoad={() => {
+              if (failed || staticPose) {
+                setPaintReady(true);
+                ready();
+              } else {
+                setPoseLoaded(true);
+              }
+            }} onError={fail}
             style={frameStyle} testID="spawt-opening-pose" />
         ) : null}
       </View>

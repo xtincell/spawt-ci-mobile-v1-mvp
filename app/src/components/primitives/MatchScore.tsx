@@ -2,7 +2,8 @@
 // `●` en doublon de la couleur (info jamais codée par la seule couleur).
 // Cf. midfi-kit.jsx ligne 69.
 
-import { Pressable, Text, View } from "react-native";
+import { MotionPressable } from "../../motion";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Ico } from "./Ico";
@@ -65,7 +66,7 @@ export function MatchScorePourToi({ value, onPress, testID = "match-score-pour-t
   const { t } = useTranslation();
   const safe = Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), 100) : 0;
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={t("betaGout.why.pill_aria", { score: safe })} onPress={onPress}
+    <MotionPressable testID={testID} accessibilityRole="button" accessibilityLabel={t("betaGout.why.pill_aria", { score: safe })} onPress={onPress}
       style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.sm, alignSelf: "flex-start",
         paddingRight: spacing.sm, opacity: pressed ? 0.7 : 1 })}>
       <Ico name="lock" size={16} color={colors.brand.deep} />
@@ -73,6 +74,6 @@ export function MatchScorePourToi({ value, onPress, testID = "match-score-pour-t
       <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("betaGout.why.pill_label")}</Text>
       <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep, textDecorationLine: "underline" }}>{t("betaGout.why.pill_why")}</Text>
       <Ico name="chevron-right" size={16} color={colors.brand.deep} />
-    </Pressable>
+    </MotionPressable>
   );
 }

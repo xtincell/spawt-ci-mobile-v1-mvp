@@ -1,10 +1,11 @@
 // Les morceaux communs aux écrans de la Bande (bêta 2, drapeau `beta-social`), repris de la maquette
 // validée (ecrans-bande.js / .css) avec les mesures de l'app : pas 4/8/12/16/24, coins 16 (cartes),
 // 8 (photos, tuiles), plein (boutons) ; Klinsman pour nommer (16 au moins), Gotham pour dire (12 au
-// moins). Pression : voile de 6 % sur une surface touchable, 0,98 sur un bouton, 0,92 sur un bouton rond.
+// moins). Un voile de 6 % confirme la pression même en mouvement réduit.
 
+import { MotionPressable } from "../../motion";
 import type { ReactNode } from "react";
-import { Image, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -34,7 +35,7 @@ export function BandeTop({ title, testID }: { title: string; testID?: string }) 
   const { colors, spacing, radius, typography: { preset } } = useTheme();
   return (
     <View testID={testID} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.base, paddingTop: spacing.sm }}>
-      <Pressable
+      <MotionPressable
         testID="bande-back"
         accessibilityRole="button"
         accessibilityLabel={t("common.back")}
@@ -42,11 +43,11 @@ export function BandeTop({ title, testID }: { title: string; testID?: string }) 
         style={({ pressed }) => ({
           width: 48, height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center",
           borderWidth: 1, borderColor: colors.border.hairline, backgroundColor: colors.surface.raised,
-          transform: [{ scale: pressed ? 0.92 : 1 }],
+          opacity: pressed ? 0.88 : 1,
         })}
       >
         <Ico name="arrow-left" size={24} color={colors.text.primary} />
-      </Pressable>
+      </MotionPressable>
       <Text accessibilityRole="header" style={{ ...preset.h1, flex: 1, color: colors.text.primary }}>{title}</Text>
     </View>
   );
@@ -58,7 +59,7 @@ export function BandeTile({ icon, label, onPress, invite = false, accessibilityL
 }) {
   const { colors, spacing, radius, typography: { preset } } = useTheme();
   return (
-    <Pressable
+    <MotionPressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
@@ -69,12 +70,12 @@ export function BandeTile({ icon, label, onPress, invite = false, accessibilityL
         borderWidth: 1, borderStyle: invite ? "dashed" : "solid",
         borderColor: invite ? colors.brand.deep : colors.border.hairline,
         backgroundColor: invite ? colors.surface.raised : colors.surface.paper,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
+        opacity: pressed ? 0.88 : 1,
       }, style]}
     >
       <AnyIco icon={icon} size={24} color={colors.brand.deep} />
       <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", textAlign: "center", color: colors.brand.deep }}>{label}</Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

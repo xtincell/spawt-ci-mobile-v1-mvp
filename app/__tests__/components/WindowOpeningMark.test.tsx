@@ -42,6 +42,24 @@ describe("images V2 sur le thread UI", () => {
     expect(mockClock.isActive).toBe(true);
     for (let i = 0; i < 80; i++) tick();
     expect(done).toHaveBeenCalledTimes(1);
+    expect(mockClock.isActive).toBe(false);
+  });
+  it("ne décode aucune texture avant la lecture du réglage de mouvement", () => {
+    TestRenderer.act(() => {
+      instance = TestRenderer.create(<WindowOpeningMark animate={false} preload={false} onReady={ready} onDone={done} />);
+    });
+    load("spawt-opening-pose");
+    expect(instance.root.findAllByProps({ testID: "spawt-opening-sheet-0" })).toHaveLength(0);
+    expect(instance.root.findAllByProps({ testID: "spawt-opening-sheet-1" })).toHaveLength(0);
+    expect(ready).not.toHaveBeenCalled();
+    expect(mockClock.isActive).toBe(false);
+  });
+  it("libère le splash même si la pose statique n'est jamais chargée", () => {
+    render(false, true);
+    TestRenderer.act(() => jest.advanceTimersByTime(4000));
+    expect(ready).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(mockClock.isActive).toBe(false);
   });
   it("termine une seule fois avec le dernier callback, sans rejouer au rerender", () => {
     render(true); preload();

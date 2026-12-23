@@ -1,7 +1,8 @@
 // « C'était plutôt… » : trois ambiances au plus, cochées dans l'avis (drapeau `beta-ambiances`).
 // Vocabulaire commun : src/lib/ambiances.ts. Sélection = fond noir, liseré or, coche.
 
-import { Pressable, Text, View } from "react-native";
+import { MotionPressable } from "../../motion";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Ico } from "../primitives/Ico";
@@ -31,13 +32,13 @@ export function AmbiancePicker({ width, value, disabled, onToggle }: Props) {
       {AMBIANCES_VOTABLES.map(code => {
         const selected = value.includes(code);
         const blocked = disabled || (full && !selected);
-        return <Pressable key={code} testID={`review-ambiance-${code}`} disabled={blocked} onPress={() => onToggle(code)}
+        return <MotionPressable key={code} testID={`review-ambiance-${code}`} disabled={blocked} onPress={() => onToggle(code)}
           accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: blocked }} accessibilityLabel={t(ambianceLabelKey(code))}
           style={({ pressed }) => ({ width: cell, minHeight: 52, paddingHorizontal: spacing.xs, paddingVertical: spacing.sm, borderRadius: radius.md,
             alignItems: "center", justifyContent: "center", borderWidth: selected ? 2 : 1,
             borderColor: selected ? colors.brand.primary : colors.border.hairline,
             backgroundColor: selected ? colors.surface.inverse : colors.surface.paper,
-            opacity: blocked && !selected ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            opacity: blocked && !selected ? 0.5 : pressed ? 0.8 : 1 })}>
           <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", textAlign: "center", color: selected ? colors.text.inverse : colors.text.primary }}>
             {t(ambianceLabelKey(code))}
           </Text>
@@ -45,7 +46,7 @@ export function AmbiancePicker({ width, value, disabled, onToggle }: Props) {
             backgroundColor: colors.brand.primary, alignItems: "center", justifyContent: "center" }}>
             <Ico name="check" size={14} color={colors.text.onBrand} />
           </View> : null}
-        </Pressable>;
+        </MotionPressable>;
       })}
     </View>
   </View>;

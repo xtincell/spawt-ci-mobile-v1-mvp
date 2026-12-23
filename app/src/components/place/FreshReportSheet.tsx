@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
+import { MotionPressable, MotionModal } from "../../motion";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import * as Crypto from "expo-crypto";
@@ -50,35 +51,35 @@ export function FreshReportSheet({ visible, placeId, name, onClose }: { visible:
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={close} style={{ flex: 1, backgroundColor: colors.overlay.modal }} />
+    <MotionModal visible={visible} transparent animationType="slide" onRequestClose={close}>
+      <MotionPressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={close} style={{ flex: 1, backgroundColor: colors.overlay.modal }} />
       <SafeAreaView edges={["bottom"]} testID="fiche-signaler" style={{ backgroundColor: colors.surface.raised, borderTopLeftRadius: radius.card,
         borderTopRightRadius: radius.card, paddingHorizontal: spacing.base, paddingTop: spacing.sm, paddingBottom: spacing.base, gap: spacing.md }}>
         <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: radius.full, backgroundColor: colors.border.hairline }} />
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}>
           <Text accessibilityRole="header" style={{ ...preset.h1, flex: 1, color: colors.brand.deep }}>{t("betaFiche.report.title", { name })}</Text>
-          <Pressable testID="fiche-signaler-fermer" accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={close}
+          <MotionPressable testID="fiche-signaler-fermer" accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={close}
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Ico name="close" size={24} color={colors.text.secondary} />
-          </Pressable>
+          </MotionPressable>
         </View>
         <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("betaFiche.report.body")}</Text>
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           {FRESHNESS_KINDS.map((kind) => (
-            <Pressable key={kind} testID={`fiche-signaler-${kind}`} accessibilityRole="button" disabled={!owner || busy !== null}
+            <MotionPressable key={kind} testID={`fiche-signaler-${kind}`} accessibilityRole="button" disabled={!owner || busy !== null}
               accessibilityState={{ disabled: !owner || busy !== null, busy: busy === kind }}
               accessibilityLabel={t(`betaFiche.report.${kind}`)} onPress={() => void send(kind)}
               style={({ pressed }) => ({ flex: 1, minHeight: 112, alignItems: "center", justifyContent: "center", gap: spacing.sm,
                 paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border.hairline,
-                backgroundColor: colors.surface.paper, opacity: !owner || (busy && busy !== kind) ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                backgroundColor: colors.surface.paper, opacity: !owner || (busy && busy !== kind) ? 0.5 : pressed ? 0.82 : 1 })}>
               {busy === kind ? <ActivityIndicator color={colors.brand.deep} /> : KIND_ICON[kind](colors.brand.deep)}
               <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", textAlign: "center", color: colors.brand.deep }}>{t(`betaFiche.report.${kind}`)}</Text>
-            </Pressable>
+            </MotionPressable>
           ))}
         </View>
         {!owner ? <Text testID="fiche-signaler-connexion" style={{ ...preset.body, color: colors.text.primary }}>{t("betaFiche.report.signin")}</Text> : null}
         {error ? <Text testID="fiche-signaler-erreur" accessibilityRole="alert" style={{ ...preset.body, color: colors.state.danger }}>{t(`betaFiche.report.${error}`)}</Text> : null}
       </SafeAreaView>
-    </Modal>
+    </MotionModal>
   );
 }

@@ -2,10 +2,10 @@
 // Recherche client-side : query + filtres AND. Debounce 800ms sur query
 // pour `search_submitted`. Tap résultat → fiche lieu avec ref="search".
 
+import { MotionPressable, MotionView } from "../src/motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -205,7 +205,7 @@ export default function SearchScreen() {
           gap: theme.spacing.sm,
         }}
       >
-        <Pressable
+        <MotionPressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
@@ -213,7 +213,7 @@ export default function SearchScreen() {
           style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
         >
           <Ico name="arrow-left" size={22} />
-        </Pressable>
+        </MotionPressable>
         <View style={{ flex: 1 }}>
           <SearchBar
             value={query}
@@ -237,14 +237,14 @@ export default function SearchScreen() {
         ...theme.typography.preset.small, color: theme.colors.text.secondary, paddingHorizontal: theme.spacing.base,
       }}>{t("cartePlus.fromCenter", { city: getActiveCity().name })}</Text>}
       {!showEmptyState && addresses.length > 0 && <View style={{ paddingHorizontal: theme.spacing.base, paddingVertical: 4 }}>
-        <Pressable testID="search-open-map" accessibilityRole="button" onPress={openMap}
+        <MotionPressable testID="search-open-map" accessibilityRole="button" onPress={openMap}
           style={({ pressed }) => ({ minHeight: 48, flexDirection: "row", gap: 9, justifyContent: "center", alignItems: "center",
             borderRadius: theme.radius.full, backgroundColor: pressed ? theme.colors.brand.accent : theme.colors.brand.deep })}>
           <Ico name="map" color={theme.colors.text.inverse} size={20} />
           <Text style={{ ...theme.typography.preset.small, fontFamily: "Gotham-Medium", color: theme.colors.text.inverse }}>
             {t("cartePlus.mapResults", { count: addresses.length })}
           </Text>
-        </Pressable>
+        </MotionPressable>
       </View>}
       {(loading || failed) && places.length === 0 ? null : showEmptyState ? (
         <ScrollView
@@ -270,7 +270,7 @@ export default function SearchScreen() {
                 >
                   {t("search.empty_recents_title")}
                 </Text>
-                <Pressable
+                <MotionPressable
                   onPress={() => {
                     void clearRecentSearches().then(() => setRecents([]));
                   }}
@@ -284,7 +284,7 @@ export default function SearchScreen() {
                   >
                     {t("search.empty_recents_clear")}
                   </Text>
-                </Pressable>
+                </MotionPressable>
               </View>
               <View
                 style={{
@@ -365,7 +365,7 @@ export default function SearchScreen() {
           />}
           <WikiButton />
           {suggestionsEnabled ? (
-            <Pressable
+            <MotionPressable
               onPress={() => router.push("/suggest-place" as never)}
               accessibilityRole="button"
               accessibilityLabel={t("search.results_empty_suggest_cta")}
@@ -386,10 +386,11 @@ export default function SearchScreen() {
               >
                 {t("search.results_empty_suggest_cta")}
               </Text>
-            </Pressable>
+            </MotionPressable>
           ) : null}
         </View>
       ) : (
+        <MotionView preset="fade" style={{ flex: 1 }}>
         <FlatList
           data={results}
           keyboardShouldPersistTaps="handled"
@@ -408,6 +409,7 @@ export default function SearchScreen() {
             <ListeCard buttonOnly={buttonOnly} place={item} onPress={() => onResultPress(item)} />
           )}
         />
+        </MotionView>
       )}
 
       <FilterSheet
@@ -434,13 +436,13 @@ function WikiButton() {
   const { colors, radius, typography: { preset } } = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
-  return <Pressable testID="search-open-wiki" accessibilityRole="button" onPress={() => router.push("/saveurs" as never)}
+  return <MotionPressable testID="search-open-wiki" accessibilityRole="button" onPress={() => router.push("/saveurs" as never)}
     style={({ pressed }) => ({ flexDirection: "row", gap: 10, alignItems: "center", minHeight: 56, paddingHorizontal: 12,
       borderRadius: radius.lg, backgroundColor: pressed ? colors.surface.subtle : colors.surface.paper })}>
     <CatMark pose="menu" size={46} />
     <Text style={{ ...preset.h2, color: colors.brand.deep, flex: 1 }}>{t("cartePlus.wiki")}</Text>
     <Ico name="chevron-right" color={colors.brand.deep} />
-  </Pressable>;
+  </MotionPressable>;
 }
 
 /** Un plat d'un menu relevé sur place : il ouvre le menu de la fiche sur ce plat. */
@@ -449,12 +451,12 @@ import { dishVisual } from "../src/lib/dish-visual";
 function CatalogDishResult({ placeId, placeName, dish }: { placeId: string; placeName: string; dish: CatalogDish }) {
   const theme = useTheme(); const { t } = useTranslation(); const router = useRouter();
   const price = formatXofAmount(dish.price);
-  return <Pressable testID={`catalog-dish-${dish.key}`} accessibilityRole="button"
+  return <MotionPressable testID={`catalog-dish-${dish.key}`} accessibilityRole="button"
     onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId, tab: "menu", dish: dish.key } } as never)}
     style={{ gap: theme.spacing.xs, padding: theme.spacing.base, backgroundColor: theme.colors.surface.subtle, borderRadius: theme.radius.lg }}>
     <DishVisualImage image={dishVisual(placeId,dish)} style={{height:124,borderRadius:theme.radius.md}} />
     <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{dish.name}</Text>
     <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{placeName}</Text>
     {price ? <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>{t("outings.price", { price })}</Text> : null}
-  </Pressable>;
+  </MotionPressable>;
 }

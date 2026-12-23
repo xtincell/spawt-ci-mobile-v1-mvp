@@ -10,12 +10,13 @@ import {
   Image,
   Linking,
   Platform,
-  Pressable,
   ScrollView,
   Share,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { MotionView, MotionPressable } from "../../../src/motion";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../src/theme/ThemeProvider";
@@ -49,7 +50,7 @@ import { PlaceBandeCard, PlaceButton, PlaceHoursCard, PlaceLieuCard, PlaceNoteBl
 import { PlaceEssentials } from "../../../src/components/place/PlaceEssentials";
 import { mokaSays, mokaSaysOnReturn, useMokaDock } from "../../../src/lib/moka-says";
 import { EditorialArtwork } from "../../../src/components/HomeEditorial";
-import { Masthead } from "../../../src/components/Masthead";
+import { Masthead, MASTHEAD_HEIGHT } from "../../../src/components/Masthead";
 import { PlaceRecognition } from "../../../src/components/place/PlaceRecognition";
 import { PlaceSectionHeader } from "../../../src/components/place/PlaceSectionHeader";
 import leCha from "../../../src/data/le-cha-review.json";
@@ -137,8 +138,18 @@ function LivePlaceDetailScreen() {
   const [openDishId, setOpenDishId] = useState<string | null>(null);
   // Le bas de la fiche ne porte qu'une barre, celle de « Spawt le ! » : Moka parle au-dessus.
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [summaryHeight, setSummaryHeight] = useState(0);
+  // Réserver la place du résumé, des cinq onglets (44 + 4 × 4) et de la patte
+  // qui dépasse de la barre. La photo absorbe les différences de hauteur.
+  const available = height - insets.top - insets.bottom - MASTHEAD_HEIGHT - PLACE_DOCK_HEIGHT;
+  const coverHeight = Math.max(96, Math.min(210, Math.floor(available - 60 - Math.max(232, summaryHeight))));
   useMokaDock(PLACE_DOCK_HEIGHT + insets.bottom);
   const scroll = useRef<ScrollView>(null);
+  const scrollFrame = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+  }, []);
   const ref = (VALID_REFS as ReadonlyArray<string>).includes(params.ref ?? "")
     ? (params.ref as Referrer)
     : "direct";
@@ -521,7 +532,11 @@ function LivePlaceDetailScreen() {
   // VRAI changement (jamais sur re-tap de l'onglet actif) → pas de dédup ici.
   const onTabChange = (tab: PlaceTabKey) => {
     setActiveTab(tab);
-    requestAnimationFrame(() => scroll.current?.scrollTo({y:0,animated:false}));
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = null;
+      scroll.current?.scrollTo({ y: 0, animated: false });
+    });
     track({
       name: "place_tab_viewed",
       properties: { place_id: place.id, tab },
@@ -539,25 +554,25 @@ function LivePlaceDetailScreen() {
       <DataSourceBanner />
       {/* La seule recherche de la fiche, la même qu'à l'accueil : elle trouve lieux et plats (02/12/2026). */}
       <Masthead city={city} trailing={
-        <Pressable testID="place-search" onPress={() => router.push("/search" as never)} accessibilityRole="button"
+        <MotionPressable testID="place-search" onPress={() => router.push("/search" as never)} accessibilityRole="button"
           accessibilityLabel={t("search.title")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={{ width: 40, height: 40, borderRadius: theme.radius.full, backgroundColor: theme.colors.text.secondary,
             alignItems: "center", justifyContent: "center" }}>
           <Ico name="search" size={20} color={theme.colors.text.inverse} />
-        </Pressable>
+        </MotionPressable>
       } />
       <View style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
 
-      <ScrollView ref={scroll} stickyHeaderIndices={[1]} contentContainerStyle={{paddingBottom:theme.spacing.lg}}>
+      <ScrollView ref={scroll} style={{flex:1}} stickyHeaderIndices={[1]} contentContainerStyle={{paddingBottom:theme.spacing.lg}}>
         <View>
-          <View testID={overview && hasCover ? "place-header-photo" : "place-header-no-gallery"} style={{minHeight:overview ? 210 : 66}}>
-            {overview && hasCover && linkedVisual ? <DishVisualImage image={linkedVisual} onFailure={()=>setCoverFailed(true)} style={{width:"100%",height:210}}/> : overview && hasCover ? <Image accessible={false} source={headerImage} onError={() => setCoverFailed(true)}
-              style={{width:"100%",height:210}} resizeMode="cover"/> : null}
-            {overview && hasCover && linkedDish ? <Pressable testID="place-linked-photo" accessibilityRole="button"
+          <View testID={overview && hasCover ? "place-header-photo" : "place-header-no-gallery"} style={{minHeight:overview ? coverHeight : 66}}>
+            {overview && hasCover && linkedVisual ? <DishVisualImage image={linkedVisual} onFailure={()=>setCoverFailed(true)} style={{width:"100%",height:coverHeight}}/> : overview && hasCover ? <Image accessible={false} source={headerImage} onError={() => setCoverFailed(true)}
+              style={{width:"100%",height:coverHeight}} resizeMode="cover"/> : null}
+            {overview && hasCover && linkedDish ? <MotionPressable testID="place-linked-photo" accessibilityRole="button"
               accessibilityLabel={linkedDish.name} onPress={() => setOpenDishId(linkedDish.key)}
               style={{position:"absolute",left:0,right:0,top:0,bottom:0}}/> : null}
             {/* Lieu sans photo : une bannière de marque, pour que l'en-tête garde la même hauteur que les autres fiches. */}
-            {overview && !hasCover ? <View testID="place-header-fallback" style={{width:"100%",height:210}}><EditorialArtwork alternate={false}/></View> : null}
+            {overview && !hasCover ? <View testID="place-header-fallback" style={{width:"100%",height:coverHeight,overflow:"hidden"}}><EditorialArtwork alternate={false}/></View> : null}
             {/* Le retour à gauche ; le favori et le partage à droite, sur la photo (03/12/2026). */}
             <View style={{position:"absolute",left:theme.spacing.base,top:theme.spacing.sm}}>
               <ActionIcon icon="arrow-left" label={t("place.back")} onPress={goBack}/>
@@ -567,50 +582,49 @@ function LivePlaceDetailScreen() {
               <ActionIcon icon="share" label={t("share.button_label")} onPress={() => void onSharePress()}/>
             </View>
           </View>
-          {overview ? <View style={editorial ? {} : {paddingHorizontal:theme.spacing.base,paddingBottom:theme.spacing.sm,gap:theme.spacing.base}}>
-            {/* Tête de la maquette : macaron à cheval sur la photo avec le coup de cœur, nom, type, présentation. */}
-            {!editorial && <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}/>}
-            {linkedDish ? <View testID="place-linked-dish">
-              {editorial ? <FeaturedDish dish={linkedDish} reviews={bandeFiche.data.reviews} open={()=>setOpenDishId(linkedDish.key)}
-                onReviews={()=>onTabChange("avis")}/> : <DishCard dish={linkedDish} open={() => setOpenDishId(linkedDish.key)} />}
-              {openDishId === linkedDish.key && <DishSheet dish={linkedDish} address={displayName} photo={headerImage} close={() => setOpenDishId(null)}/>}
-            </View> : linkedKey && !menuData.loading && !menuData.failed ? (
-              <Pressable testID="place-linked-dish-retired" accessibilityRole="button" onPress={() => onTabChange("menu")}
-                style={{minHeight:44,justifyContent:"center",gap:theme.spacing.xs,paddingHorizontal:editorial?16:0}}>
-                <Text style={{...theme.typography.preset.body,color:theme.colors.text.primary}}>{t("outings.retired")}</Text>
-                <Text style={{...theme.typography.preset.h3,color:theme.colors.brand.deep}}>{t("menu_detail.full")}</Text>
-              </Pressable>
-            ) : null}
-            {/* « L'essentiel » : le budget en billets à gauche ; quartier, horaires et trajet à droite. */}
-            {editorial ? (!showTicket && <View style={{paddingHorizontal:16,paddingTop:15,gap:12}}>
-              <View style={{paddingRight:42}}><PlaceSignature place={place}/></View>
-              <View style={{position:"absolute",right:15,top:12}}><MacaronHeart placeId={place.id} name={displayName}/></View>
+          {overview ? <View testID="place-summary" onLayout={event => setSummaryHeight(Math.ceil(event.nativeEvent.layout.height))}
+            style={{paddingHorizontal:theme.spacing.base,gap:theme.spacing.sm}}>
+            {editorial ? <>
+              <View style={{paddingTop:theme.spacing.sm,paddingRight:44}}>
+                <PlaceSignature place={place}/>
+                <View style={{position:"absolute",right:0,top:theme.spacing.sm}}><MacaronHeart placeId={place.id} name={displayName}/></View>
+              </View>
               <PlaceFacts place={{...place,price:budget}} score={bandeFiche.score} count={bandeFiche.bande?.count??place.adn.total_reviews}
-                distanceKm={position.source==="gps"?distanceKm:null} onReviews={()=>onTabChange("avis")}
+                distanceKm={position.source==="gps" && Number.isFinite(distanceKm) ? distanceKm : null} onReviews={()=>onTabChange("avis")}
                 onDetails={()=>onTabChange("infos")} onTrip={hasPin||hasAddress?onOpenMap:undefined}
                 onContribute={()=>void handleSpawt()}/>
-            </View>) : <>
+            </> : <>
+            <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}/>
             <PlaceEssentials place={place} tier={budgetTier} estimated={estimate != null}
               distanceKm={position.source === "gps" && Number.isFinite(distanceKm) ? distanceKm : null}
               onOpenMap={hasPin || hasAddress ? onOpenMap : undefined}
               onHours={()=>onTabChange("infos")} onContributePrice={()=>void handleSpawt()}/>
-            {/* La note comme dans la maquette : note, visages, un avis mis en avant, « Voir tous les avis ». */}
-            <PlaceNoteBlock score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
-            {betaGout ? <PlacePourToi place={place} position={position}/> : null}
-            <PlaceChips place={place}/>
-            {!betaGout && matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
             </>}
           </View> : null}
         </View>
-        <View style={{backgroundColor:theme.colors.surface.base,paddingVertical:theme.spacing.sm,paddingHorizontal:theme.spacing.sm}}>
+        <View testID="place-sections" style={{backgroundColor:theme.colors.surface.base,paddingVertical:theme.spacing.xs,paddingHorizontal:theme.spacing.sm}}>
           <PlaceTabs<PlaceTabKey> active={activeTab} onChange={onTabChange} tabs={[
             {key:"overview",label:t("place.tab_overview")},{key:"avis",label:t("place.tab_reviews")},{key:"menu",label:t("place.tab_menu")},{key:"media",label:t("place.tab_photos")},{key:"infos",label:t("place.tab_infos")}
           ]}/>
         </View>
-        <View style={{paddingHorizontal:theme.spacing.base,gap:theme.spacing.base}}>
-          {/* L'Aperçu en cartes, comme la maquette « Fiche v2 » (03/12/2026) : « L'essentiel », l'avis de la
-              Bande, le menu, le lieu, les horaires, les distinctions. */}
+        <MotionView preset="fade" replayKey={activeTab} style={{paddingHorizontal:theme.spacing.base,gap:theme.spacing.base}}>
+            {overview && (linkedDish ? <View testID="place-linked-dish" style={editorial ? {marginHorizontal:-theme.spacing.base} : undefined}>
+              {editorial ? <FeaturedDish dish={linkedDish} reviews={bandeFiche.data.reviews} open={()=>setOpenDishId(linkedDish.key)}
+                onReviews={()=>onTabChange("avis")}/> : <DishCard dish={linkedDish} open={() => setOpenDishId(linkedDish.key)} />}
+              {openDishId === linkedDish.key && <DishSheet dish={linkedDish} address={displayName} photo={headerImage} close={() => setOpenDishId(null)}/>}
+            </View> : linkedKey && !menuData.loading && !menuData.failed ? (
+              <MotionPressable testID="place-linked-dish-retired" accessibilityRole="button" onPress={() => onTabChange("menu")}
+                style={{minHeight:44,justifyContent:"center",gap:theme.spacing.xs}}>
+                <Text style={{...theme.typography.preset.body,color:theme.colors.text.primary}}>{t("outings.retired")}</Text>
+                <Text style={{...theme.typography.preset.h3,color:theme.colors.brand.deep}}>{t("menu_detail.full")}</Text>
+              </MotionPressable>
+            ) : null)}
           {overview && !editorial ? <>
+            <PlaceIdentity detailsOnly place={place} practical={practical.facts}/>
+            <PlaceNoteBlock score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
+            {betaGout ? <PlacePourToi place={place} position={position}/> : null}
+            <PlaceChips place={place}/>
+            {!betaGout && matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
             <PlaceSectionHeader icon="spark" title={t("place.essentials_heading")} eyebrow={displayName} meta={t("place.essentials_meta")}/>
             <PlaceBandeCard placeId={place.id} score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
           </> : null}
@@ -619,12 +633,8 @@ function LivePlaceDetailScreen() {
             <PlaceReviews key={place.id} placeId={place.id} limit={5} hideTitle
               onSeeAll={() => router.push(`/place/${place.id}/reviews` as never)}/>
           </View> : null}
-          {(overview && showTicket) || activeTab === "menu" ? <PlaceMenuTab urls={place.menu_urls} placeId={place.id} menuData={menuData} placeName={displayName} locationLabel={area} featuredDishId={linkedDish?.key}
-            facts={{ place: { ...place, price: budget }, score: bandeFiche.score, count: bandeFiche.bande?.count ?? place.adn.total_reviews,
-              distanceKm: position.source === "gps" && Number.isFinite(distanceKm) ? distanceKm : null,
-              onReviews: () => onTabChange("avis"), onDetails: () => onTabChange("infos"), onTrip: hasPin || hasAddress ? onOpenMap : undefined,
-              onContribute:()=>void handleSpawt() }}
-            {...(overview ? {onOpenMenu:()=>onTabChange("menu")} : {onBackToPlace:()=>onTabChange("overview")})}/> : null}
+          {(overview && showTicket) || activeTab === "menu" ? <PlaceMenuTab urls={place.menu_urls} placeId={place.id} menuData={menuData} featuredDishId={linkedDish?.key}
+            {...(overview ? {onOpenMenu:()=>onTabChange("menu")} : {placeName:displayName,locationLabel:area,onBackToPlace:()=>onTabChange("overview")})}/> : null}
           {overview ? <>
             {editorial ? <>
               <PlaceIdentity detailsOnly place={place} practical={practical.facts}/>
@@ -649,9 +659,9 @@ function LivePlaceDetailScreen() {
             <PlaceSectionHeader icon="map" title={t("place.practical_heading")} eyebrow={displayName} meta={area} image={headerImage}/>
             <InfoLine label={t("place.info_address")} value={descriptive_address || t("place.location_pending")} theme={theme}/>
             {hasPin || hasAddress ? <View style={{gap:theme.spacing.sm,paddingVertical:theme.spacing.sm}}>
-              {staticMapUrl ? <Pressable accessibilityRole="button" onPress={onOpenMap} accessibilityLabel={t("place.internal_map")}>
+              {staticMapUrl ? <MotionPressable accessibilityRole="button" onPress={onOpenMap} accessibilityLabel={t("place.internal_map")}>
                 <Image source={{uri:staticMapUrl}} resizeMode="cover" style={{height:140,width:"100%",borderRadius:theme.radius.md}}/>
-              </Pressable> : null}
+              </MotionPressable> : null}
               <PlaceButton testID="place-infos-map" label={t("place.internal_map")} onPress={onOpenMap}/>
             </View> : null}
             <PlaceWeek key={`week-${place.id}`} hours={place.hours} city={city} defaultExpanded={ficheFraiche}/>
@@ -673,13 +683,13 @@ function LivePlaceDetailScreen() {
               <PlaceButton testID="place-question" label={t("place.question_team")} onPress={()=>router.push({pathname:"/support",params:{context:"place:"+place.id,topic:"question"}})}/>
             </View>
           </> : null}
-        </View>
+        </MotionView>
       </ScrollView>
 
       {/* La fiche s'inscrit dans la navigation (03/12/2026) : plus de barre propre à la fiche, la barre de
           l'app reste, l'onglet d'origine allumé. La patte dorée du centre est le « Spawt le ! » de ce lieu ;
           favori et partage sont sur la photo, en face du retour. */}
-      <View testID="place-action-bar">
+      <View testID="place-action-bar" style={{flexShrink:0}}>
         <TabBar active={navOrigin()} fabLabel={t("place.spawt_cta")} onTabPress={(tab) => {
           if (tab === "fab") { if (!startingReview) void handleSpawt(); return; }
           router.navigate(tabRoute(tab) as never);
@@ -713,9 +723,10 @@ function FicheShell({ children }: { children: ReactNode }) {
 /** Favori et partage dans la barre d'actions : 52 px, sur le vert de la barre ; le favori armé passe au doré. */
 function ActionIcon({icon,label,onPress,filled=false}:{icon:IconName;label:string;onPress:()=>void;filled?:boolean}) {
   const {colors,radius} = useTheme();
-  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={icon==="bookmark" ? {selected:filled} : {}} style={{width:44,height:44,justifyContent:"center",alignItems:"center",backgroundColor:colors.surface.base,borderRadius:radius.full,borderWidth:1,borderColor:colors.border.subtle}}>
-    <Ico name={icon} size={20} filled={filled} color={filled?colors.brand.accent:colors.text.primary}/>
-  </Pressable>;
+  return <MotionPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={icon==="bookmark" ? {selected:filled} : {}} style={{width:44,height:44,justifyContent:"center",alignItems:"center",backgroundColor:colors.surface.base,borderRadius:radius.full,borderWidth:1,borderColor:colors.border.subtle}}>
+    {filled ? <MotionView preset="pop"><Ico name={icon} size={20} filled color={colors.brand.accent}/></MotionView>
+      : <Ico name={icon} size={20} filled={false} color={colors.text.primary}/> }
+  </MotionPressable>;
 }
 
 function InfoLine({
@@ -729,7 +740,7 @@ function InfoLine({
   theme: ReturnType<typeof useTheme>;
   onPress?: () => void;
 }) {
-  const Wrapper = onPress ? Pressable : View;
+  const Wrapper = onPress ? MotionPressable : View;
   // Pas de cast `as (() => void) | undefined` : on omet la prop quand elle
   // n'est pas utilisée (View ignore `onPress`, mais l'omettre est plus propre
   // typage-wise et évite que les wrappers tiers la passent à des handlers).

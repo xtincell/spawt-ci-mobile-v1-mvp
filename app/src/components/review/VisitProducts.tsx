@@ -1,6 +1,7 @@
+import { MotionPressable } from "../../motion";
 import { editorialColors } from "../../theme/tokens";
 import { useState, type ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -120,9 +121,9 @@ function Plate({ product, entry, pictures, index, duo, scope, onDish }: {
   return <View testID={testID + index} style={{ ...(duo ? { flex: 1, minWidth: 0 } : {}),
     flexDirection: row ? "row" : "column", alignItems: row ? "center" : "stretch", gap: spacing.sm }}>
     <View style={row ? { flex: 1.1, minWidth: 0 } : {}}>
-      {canOpen ? <Pressable accessibilityRole="button" accessibilityLabel={product.name}
+      {canOpen ? <MotionPressable accessibilityRole="button" accessibilityLabel={product.name}
         testID={dishID + index} onPress={() => onDish?.(link!)}
-        style={({ pressed }) => ({ opacity: pressed ? .86 : 1, transform: [{scale: pressed ? .98 : 1}] })}>{art}</Pressable> : art}
+        style={({ pressed }) => ({ opacity: pressed ? .86 : 1 })}>{art}</MotionPressable> : art}
     </View>
     {product.comment || pictures.length > 1 ? <View style={{ gap: spacing.xs, ...(row ? { flex: 1 } : {}) }}>
       {row ? rating : null}

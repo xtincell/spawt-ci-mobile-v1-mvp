@@ -11,9 +11,10 @@
 // Onboarding v2 (drapeau `onboarding-v2`, Google possible) : un seul bouton, « Continuer avec Google ».
 // Le numéro reste pour les comptes déjà créés, en lien discret ; « Reprendre avec un code » ne bouge pas.
 
+import { MotionPressable, MotionView } from "../src/motion";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { ActivityIndicator, Platform, Pressable, Text, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Platform, Text, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { gradient } from "../src/theme/tokens";
@@ -100,7 +101,8 @@ export default function SplashScreen() {
       >
         {v2 ? (
           <View style={{ gap: theme.spacing.sm }}>
-            <Pressable
+            <MotionPressable
+              scaleTo={0.98}
               accessibilityRole="button"
               accessibilityLabel={t("onboardingV2.google")}
               accessibilityState={{ disabled: google.busy, busy: google.busy }}
@@ -116,23 +118,22 @@ export default function SplashScreen() {
                 justifyContent: "center",
                 gap: theme.spacing.sm,
                 paddingHorizontal: theme.spacing.lg,
-                opacity: google.busy ? 0.8 : 1,
-                transform: [{ scale: pressed && !google.busy ? 0.98 : 1 }],
+                opacity: google.busy ? 0.8 : pressed ? 0.88 : 1,
               })}
             >
               {google.busy ? <ActivityIndicator color={theme.colors.text.primary} /> : <LogoGoogle size={20} />}
               <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: "Gotham-Bold", fontSize: 14, lineHeight: 18, color: theme.colors.text.primary }}>
                 {google.busy ? t("onboardingV2.google_busy") : t("onboardingV2.google")}
               </Text>
-            </Pressable>
+            </MotionPressable>
             {google.erreur ? (
-              <View style={{ borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface.paper, padding: theme.spacing.md, gap: 4 }}>
+              <MotionView preset="fade" style={{ borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface.paper, padding: theme.spacing.md, gap: 4 }}>
                 <Text accessibilityRole="alert" accessibilityLiveRegion="polite" testID="accueil-google-erreur" style={{ ...theme.typography.preset.body, color: theme.colors.state.danger, textAlign: "center" }}>
                   {google.erreur}
                 </Text>
-              </View>
+              </MotionView>
             ) : null}
-            <Pressable
+            <MotionPressable
               accessibilityRole="link"
               disabled={google.busy}
               onPress={() => {
@@ -145,17 +146,17 @@ export default function SplashScreen() {
               <Text style={{ fontFamily: "Gotham-Bold", fontSize: 14, lineHeight: 18, color: theme.colors.text.inverse, textAlign: "center", textDecorationLine: "underline" }}>
                 {t("onboardingV2.anciens_lien")}
               </Text>
-            </Pressable>
+            </MotionPressable>
             {Platform.OS === "android" ? (
-              <Pressable accessibilityRole="link" onPress={() => router.push("/reprendre")} testID="pilot-enter-code" style={{ minHeight: 44, justifyContent: "center" }}>
+              <MotionPressable accessibilityRole="link" onPress={() => router.push("/reprendre")} testID="pilot-enter-code" style={{ minHeight: 44, justifyContent: "center" }}>
                 <Text style={{ fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 16, color: theme.colors.brand.primary, textAlign: "center" }}>
                   {t("pilot.title")}
                 </Text>
-              </Pressable>
+              </MotionPressable>
             ) : null}
           </View>
         ) : (<>
-        <Pressable
+        <MotionPressable
           accessibilityRole="button"
           onPress={onStart}
           testID="splash-start"
@@ -178,10 +179,10 @@ export default function SplashScreen() {
           >
             {t("splash.cta_start")}
           </Text>
-        </Pressable>
-        {Platform.OS === "android" && <Pressable accessibilityRole="button" onPress={() => router.push("/reprendre")} testID="pilot-enter-code" style={{padding:12}}>
+        </MotionPressable>
+        {Platform.OS === "android" && <MotionPressable accessibilityRole="button" onPress={() => router.push("/reprendre")} testID="pilot-enter-code" style={{padding:12}}>
           <Text style={{textAlign:"center",color:theme.colors.text.inverseSecondary}}>{t("pilot.title")}</Text>
-        </Pressable>}
+        </MotionPressable>}
         </>)}
       </View>
     </LinearGradient>

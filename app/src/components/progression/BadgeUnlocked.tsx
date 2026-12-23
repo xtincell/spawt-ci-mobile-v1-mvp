@@ -4,7 +4,8 @@
 // pas de confettis, pas de son. File d'attente : l'overlay montre le badge en
 // tête ; « Continuer » l'acquitte et laisse la place au suivant.
 
-import { Modal, Pressable, Text, View } from "react-native";
+import { MotionModal, MotionPressable, MotionView } from "../../motion";
+import { Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 
@@ -34,15 +35,15 @@ export function BadgeUnlocked({ visible, code, queueLength, onDismiss }: Props) 
   const remaining = Math.max(0, queueLength - 1);
 
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onDismiss}>
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+    <MotionModal visible={visible} animationType="fade" transparent onRequestClose={onDismiss}>
+      <View accessibilityViewIsModal style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <LinearGradient colors={gradient.night} style={{ position: "absolute", inset: 0 }} />
 
         <View
           testID="badge-unlocked-overlay"
           style={{ alignItems: "center", paddingHorizontal: theme.spacing.xl }}
         >
-          <View
+          <MotionView preset="pop" replayKey={code}
             style={{
               width: 88,
               height: 88,
@@ -55,7 +56,7 @@ export function BadgeUnlocked({ visible, code, queueLength, onDismiss }: Props) 
             }}
           >
             <Ico name="paw" size={40} color={theme.colors.brand.primary} />
-          </View>
+          </MotionView>
 
           <Text
             style={{
@@ -93,7 +94,7 @@ export function BadgeUnlocked({ visible, code, queueLength, onDismiss }: Props) 
             </Text>
           ) : null}
 
-          <Pressable
+          <MotionPressable
             onPress={onDismiss}
             accessibilityRole="button"
             accessibilityLabel={t("progression.badge_unlocked_cta_aria")}
@@ -113,7 +114,7 @@ export function BadgeUnlocked({ visible, code, queueLength, onDismiss }: Props) 
             <Text style={{ ...theme.typography.preset.h3, color: theme.colors.text.onBrand }}>
               {t("progression.badge_unlocked_cta")}
             </Text>
-          </Pressable>
+          </MotionPressable>
 
           {remaining > 0 ? (
             <Text
@@ -129,6 +130,6 @@ export function BadgeUnlocked({ visible, code, queueLength, onDismiss }: Props) 
           ) : null}
         </View>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }

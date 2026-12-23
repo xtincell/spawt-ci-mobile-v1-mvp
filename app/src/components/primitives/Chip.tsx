@@ -2,7 +2,8 @@
 // Cf. ux-design-spec § "chips" + spawt-tokens.css.
 // Si `onPress` fourni → Pressable interactif, sinon View statique.
 
-import { Pressable, Text, View } from "react-native";
+import { MotionPressable } from "../../motion";
+import { Text, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 
 export type ChipVariant = "default" | "gold" | "green" | "dark" | "outline";
@@ -68,8 +69,9 @@ export function Chip({
         borderRadius: theme.radius.full,
         borderWidth: variant === "outline" ? 1 : selected && variant === "dark" ? 2.5 : 0,
         borderColor: palette.border,
-        paddingHorizontal: theme.spacing.base,
-        paddingVertical: theme.spacing.sm,
+        // Le liseré de sélection reste à l'intérieur de la pastille.
+        paddingHorizontal: theme.spacing.base - (selected && variant === "dark" ? 2.5 : 0),
+        paddingVertical: theme.spacing.sm - (selected && variant === "dark" ? 2.5 : 0),
         minHeight: 32,
         alignItems: "center",
         justifyContent: "center",
@@ -87,8 +89,10 @@ export function Chip({
   const a11yLabel = accessibilityLabel ?? (label || undefined);
 
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
+      scaleTo={0.95}
+      style={({ pressed }) => ({ opacity: pressed ? 0.86 : 1 })}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       // N'envoie `accessibilityState` que si le caller a explicitement passé
@@ -98,6 +102,6 @@ export function Chip({
       hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
     >
       {content}
-    </Pressable>
+    </MotionPressable>
   );
 }

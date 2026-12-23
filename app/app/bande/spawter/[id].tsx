@@ -8,8 +8,9 @@
 // Palais (migration 0106, `spawter_palais_accord`), seulement si les deux sont assez nets (0,3, le seuil
 // du %). Sans la migration, ou sous le seuil, la ligne se cache.
 
+import { MotionPressable } from "../../../src/motion";
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -80,7 +81,7 @@ function BandeSpawter() {
     </View>
   );
   const row = (key: string, uri: string | null, name: string, line: ReactNode, onPress: () => void, first: boolean) => (
-    <Pressable key={key} testID={`bande-spawter-row-${key}`} accessibilityRole="button" accessibilityLabel={name} onPress={onPress}
+    <MotionPressable scaleTo={0.988} key={key} testID={`bande-spawter-row-${key}`} accessibilityRole="button" accessibilityLabel={name} onPress={onPress}
       style={{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: first ? 0 : 1, borderTopColor: colors.border.hairline }}>
       {({ pressed }) => <>
         <PlaceThumb uri={uri} size={48} />
@@ -91,7 +92,7 @@ function BandeSpawter() {
         <Ico name="chevron-right" size={20} color={colors.brand.deep} />
         <PressVeil pressed={pressed} />
       </>}
-    </Pressable>
+    </MotionPressable>
   );
   const list = { marginHorizontal: spacing.base, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.hairline, backgroundColor: colors.surface.paper, overflow: "hidden" as const };
   const monthOf = (key: string | null, iso: string) => {

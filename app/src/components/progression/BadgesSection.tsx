@@ -3,8 +3,10 @@
 // (max 3 — feedback si dépassé). Collection personnelle, jamais un palmarès
 // (Contrat SPAWT).
 
+import { ProgressFill } from "./ProgressFill";
+import { MotionPressable } from "../../motion";
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -115,7 +117,7 @@ function BadgeTile({
   const title = t(badge.title_key);
 
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
@@ -156,7 +158,7 @@ function BadgeTile({
       >
         {title}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -205,14 +207,8 @@ function BadgeDetail({
                   overflow: "hidden",
                 }}
               >
-                <View
-                  testID={`badge-progress-${badge.code}`}
-                  style={{
-                    width: `${Math.round(badge.progress_percent * 100)}%`,
-                    height: "100%",
-                    backgroundColor: theme.colors.brand.primary,
-                  }}
-                />
+                <ProgressFill testID={`badge-progress-${badge.code}`}
+                  ratio={badge.progress_percent} color={theme.colors.brand.primary} />
               </View>
               <Text
                 style={{ ...theme.typography.preset.data, color: theme.colors.text.tertiary }}
@@ -226,7 +222,7 @@ function BadgeDetail({
           ) : null}
         </View>
       ) : (
-        <Pressable
+        <MotionPressable
           onPress={onToggle}
           accessibilityRole="button"
           accessibilityState={{ selected: badge.is_displayed }}
@@ -259,7 +255,7 @@ function BadgeDetail({
               ? t("progression.badge_display_on")
               : t("progression.badge_display_off")}
           </Text>
-        </Pressable>
+        </MotionPressable>
       )}
     </View>
   );

@@ -1,5 +1,6 @@
 // La patte choisit un lieu. Seule la confirmation de consommation dans
 // /degustation peut créer la visite. La proximité aide à chercher, sans preuve locale.
+import { MotionPressable } from "../../src/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -8,7 +9,6 @@ import {
   FlatList,
   Image,
   Linking,
-  Pressable,
   Text,
   View,
 } from "react-native";
@@ -159,7 +159,7 @@ export default function SpawterTabScreen() {
         >
           {t("nav.fab")}
         </Text>
-        <Pressable
+        <MotionPressable
           accessibilityRole="button"
           accessibilityLabel={t("fab.nearby_close_label")}
           onPress={() => router.back()}
@@ -167,7 +167,7 @@ export default function SpawterTabScreen() {
           testID="spawter-tab-close"
         >
           <Ico name="close" size={24} color={theme.colors.text.primary} />
-        </Pressable>
+        </MotionPressable>
       </View>
 
       <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md }}>
@@ -191,7 +191,7 @@ export default function SpawterTabScreen() {
               ) : position.kind === "denied" ? (
                 <View testID="spawter-tab-perm-required">
                   <Text style={info}>{t("fab.nearby_perm_required")}</Text>
-                  <Pressable
+                  <MotionPressable
                     accessibilityRole="button"
                     testID="spawter-tab-open-settings"
                     onPress={() => {
@@ -203,7 +203,7 @@ export default function SpawterTabScreen() {
                     <Text style={{ ...info, color: theme.colors.brand.primary, textDecorationLine: "underline" }}>
                       {t("fab.nearby_perm_open_settings")}
                     </Text>
-                  </Pressable>
+                  </MotionPressable>
                 </View>
               ) : position.kind === "no_fix" ? (
                 <Text testID="spawter-tab-no-fix" style={info}>{t("fab.nearby_no_fix")}</Text>
@@ -223,7 +223,7 @@ export default function SpawterTabScreen() {
             <PlaceChoiceCard place={item.place} distance={item.nearby?.distance_km} onSpawt={() => choose(item)} />
           )}
           ListFooterComponent={suggestionsEnabled ? (
-            <Pressable
+            <MotionPressable
               onPress={() => router.push("/suggest-place" as never)}
               accessibilityRole="button"
               testID="spawter-tab-suggest-cta"
@@ -232,7 +232,7 @@ export default function SpawterTabScreen() {
               <Text style={{ ...info, color: theme.colors.brand.primary, textAlign: "center", textDecorationLine: "underline" }}>
                 {t("fab.nearby_suggest_cta")}
               </Text>
-            </Pressable>
+            </MotionPressable>
           ) : null}
         />
       ) : null}
@@ -326,7 +326,7 @@ function PlaceChoiceCard({ place, distance, onSpawt }: {
           <BudgetTag price={place.price} />
         </View>
 
-        <Pressable
+        <MotionPressable
           accessibilityRole="button"
           accessibilityLabel={`${t("fab.nearby_cta_spawt")} · ${place.name}, ${place.location.neighborhood}`}
           testID={`spawter-tab-cta-${place.id}`}
@@ -351,7 +351,7 @@ function PlaceChoiceCard({ place, distance, onSpawt }: {
           >
             {t("fab.nearby_cta_spawt")}
           </Text>
-        </Pressable>
+        </MotionPressable>
       </View>
     </View>
   );

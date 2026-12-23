@@ -3,8 +3,9 @@
 // confirmation se joue hors app (WhatsApp), le statut évolue côté lieu/staff.
 // Flag `reservation-1tap` OFF par défaut → redirect feed (pattern rapide).
 
+import { MotionPressable } from "../src/motion";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -57,7 +58,7 @@ export default function ReservationsScreen() {
           gap: theme.spacing.base,
         }}
       >
-        <Pressable
+        <MotionPressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
@@ -65,7 +66,7 @@ export default function ReservationsScreen() {
           style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
         >
           <Ico name="arrow-left" size={22} />
-        </Pressable>
+        </MotionPressable>
         <Text
           style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }}
         >
@@ -81,9 +82,9 @@ export default function ReservationsScreen() {
             {rows?t("resa.mine_empty_title"):t("resa.read_failure")}
           </Text>
           {rows&&<Text style={{...theme.typography.preset.body,color:theme.colors.text.secondary,textAlign:"center"}}>{t("resa.mine_empty_body")}</Text>}
-          <Pressable accessibilityRole="button" testID="resa-retry" onPress={()=>refresh(x=>x+1)} style={{minHeight:44,justifyContent:"center"}}>
+          <MotionPressable accessibilityRole="button" testID="resa-retry" onPress={()=>refresh(x=>x+1)} style={{minHeight:44,justifyContent:"center"}}>
             <Text style={{...theme.typography.preset.h3,color:theme.colors.brand.deep}}>{t("common.retry")}</Text>
-          </Pressable>
+          </MotionPressable>
         </View>
       ) : (
         <FlatList
@@ -116,7 +117,7 @@ function ReservationLine({ row }: { row: ReservationRow }) {
   const slotLabel = (row.slot_at&&formatSlotFr(row.slot_at)) || t("resa.slot_unset");
 
   return (
-    <Pressable accessibilityRole="button" disabled={!row.place_id||!row.place_name} onPress={()=>router.push({pathname:"/place/[id]",params:{id:row.place_id}})}
+    <MotionPressable accessibilityRole="button" disabled={!row.place_id||!row.place_name} onPress={()=>router.push({pathname:"/place/[id]",params:{id:row.place_id}})}
       testID={`resa-row-${row.id}`}
       style={{
         padding: theme.spacing.base, marginBottom:12,backgroundColor:theme.colors.surface.raised,
@@ -151,7 +152,7 @@ function ReservationLine({ row }: { row: ReservationRow }) {
       </Text>
       {row.status==="sent"&&row.channel==="whatsapp"&&<Text style={{...theme.typography.preset.small,color:theme.colors.text.secondary}}>{t("resa.slot_hint")}</Text>}
       {!!row.place_id&&!!row.place_name&&<View style={{flexDirection:"row",gap:6,alignItems:"center",minHeight:40}}><Text style={{...theme.typography.preset.small,color:theme.colors.brand.deep}}>{t("carte.open_place")}</Text><Ico name="arrow-right" color={theme.colors.brand.deep} size={16}/></View>}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

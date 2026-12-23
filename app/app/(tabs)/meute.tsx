@@ -1,9 +1,9 @@
 // La Bande V1.5 — public community activity; private Crew remains secondary.
 
+import { MotionPressable } from "../../src/motion";
 import { useEffect, useRef, useState } from "react";
 import {
   FlatList,
-  Pressable,
   RefreshControl,
   ScrollView,
   Text,
@@ -124,7 +124,7 @@ function MeuteScreen63() {
               }}
             >
               {(["all", "review", "coup"] as CommunityFilter[]).map((value) => (
-                <Pressable
+                <MotionPressable
                   key={value}
                   testID={`community-filter-${value}`}
                   accessibilityRole="radio"
@@ -161,12 +161,12 @@ function MeuteScreen63() {
                   >
                     {t(`meute.filter_${value}`)}
                   </Text>
-                </Pressable>
+                </MotionPressable>
               ))}
             </ScrollView>
             {crewEnabled ? (
               <>
-                <Pressable
+                <MotionPressable
                   testID="crew-toggle"
                   accessibilityRole="button"
                   aria-expanded={crewExpanded}
@@ -205,7 +205,7 @@ function MeuteScreen63() {
                   >
                     <Ico name="chevron-down" size={16} />
                   </View>
-                </Pressable>
+                </MotionPressable>
                 {crewExpanded ? (
                   <>
                     <Text
@@ -251,7 +251,7 @@ function MeuteScreen63() {
                   onRetry={feed.loadMore}
                 />
               ) : null}
-              <Pressable
+              <MotionPressable
                 accessibilityRole="button"
                 testID="community-load-more"
                 disabled={loading || feed.more}
@@ -272,7 +272,7 @@ function MeuteScreen63() {
                 >
                   {t(feed.more ? "meute.loading_more" : "meute.load_more")}
                 </Text>
-              </Pressable>
+              </MotionPressable>
             </View>
           ) : null
         }

@@ -1,5 +1,6 @@
+import { MotionPressable } from "../../src/motion";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -34,22 +35,22 @@ export default function SharedListScreen() {
     return () => { active = false; };
   }, [token, revision, attempt]);
   return <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}><ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.base }}>
-    <Pressable accessibilityRole="button" style={{ minHeight: 44 }} onPress={() => router.canGoBack() ? router.back() : router.replace("/")}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("common.back")}</Text></Pressable>
+    <MotionPressable accessibilityRole="button" style={{ minHeight: 44 }} onPress={() => router.canGoBack() ? router.back() : router.replace("/")}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("common.back")}</Text></MotionPressable>
     <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }}>{list?.title ?? t("outings.shared")}</Text>
     <DataLoadNotice loading={loading} failed={failed} onRetry={() => setAttempt(n => n + 1)} />
     {!loading && !failed && !list ? <View style={{gap:theme.spacing.md}}>
       <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{t("outings.link_unavailable")}</Text>
-      <Pressable accessibilityRole="button" testID="shared-open-saved" onPress={()=>router.replace("/saved")}
+      <MotionPressable accessibilityRole="button" testID="shared-open-saved" onPress={()=>router.replace("/saved")}
         style={{minHeight:46,alignItems:"center",justifyContent:"center",borderRadius:theme.radius.full,backgroundColor:theme.colors.brand.deep}}>
         <Text style={{...theme.typography.preset.body,color:theme.colors.text.inverse}}>{t("saved.title")}</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" testID="shared-open-home" onPress={()=>router.replace("/(tabs)")}
+      </MotionPressable>
+      <MotionPressable accessibilityRole="button" testID="shared-open-home" onPress={()=>router.replace("/(tabs)")}
         style={{minHeight:46,alignItems:"center",justifyContent:"center"}}>
         <Text style={{...theme.typography.preset.body,color:theme.colors.brand.deep}}>{t("nav.feed")}</Text>
-      </Pressable>
+      </MotionPressable>
     </View> : null}
     {list?.items.map((item, index) => item.event_id ? (
-      <Pressable key={item.event_id} accessibilityRole="button" onPress={() => router.push({ pathname: "/fetes/[id]", params: { id: item.event_id, ...(item.event_selected_on ? { day: item.event_selected_on } : {}) } } as never)}>
+      <MotionPressable key={item.event_id} accessibilityRole="button" onPress={() => router.push({ pathname: "/fetes/[id]", params: { id: item.event_id, ...(item.event_selected_on ? { day: item.event_selected_on } : {}) } } as never)}>
         <PlaceCover uri={item.photo_url} style={{ height: 180, borderRadius: theme.radius.lg }} />
         <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{item.event_title}</Text>
         <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>
@@ -66,9 +67,9 @@ export default function SharedListScreen() {
           {item.event_adult_xof == null ? t("holidays.price_pending") : item.event_adult_xof === 0 ? t("holidays.free")
             : t("outings.price", { price: item.event_adult_xof.toLocaleString("fr-CI") })}
         </Text>
-      </Pressable>
+      </MotionPressable>
     ) : item.menu_item_id ? <MenuItemCard key={`${item.place_id}-${index}`} item={catalog.items.find(row=>row.id===item.menu_item_id && row.place_id===item.place_id && row.is_published) ?? { id: item.menu_item_id, name: item.dish_name ?? "", place_id: item.place_id, place_name: item.place_name, photo_url: item.photo_url, price_xof: item.price_xof, observed_on: item.observed_on ?? "", is_published: true }} visual /> : <View key={`${item.place_id}-${index}`} style={{ gap: theme.spacing.sm }}>
-      <Pressable accessibilityRole="button" onPress={() => router.push(`/place/${item.place_id}` as never)}><PlaceCover uri={item.photo_url} style={{ height: 180, borderRadius: theme.radius.lg }} /><Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{item.place_name}</Text><Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{item.neighborhood}</Text></Pressable>
+      <MotionPressable accessibilityRole="button" onPress={() => router.push(`/place/${item.place_id}` as never)}><PlaceCover uri={item.photo_url} style={{ height: 180, borderRadius: theme.radius.lg }} /><Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>{item.place_name}</Text><Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{item.neighborhood}</Text></MotionPressable>
       <OutingActions placeId={item.place_id} />
     </View>)}
   </ScrollView></SafeAreaView>;

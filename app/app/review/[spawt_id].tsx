@@ -1,6 +1,7 @@
+import { MotionPressable } from "../../src/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert, Pressable, Text, View,
+  Alert, Text, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -168,12 +169,12 @@ function VisitReview({ params }: { params: Params }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
       <View style={{ flex: 1, padding: theme.spacing.lg, justifyContent: "center", alignItems: "center", gap: theme.spacing.md }}>
         <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{t(spawt ? "reviewProducts.noProducts" : "review.spawt_not_found")}</Text>
-        {spawt ? <Pressable testID="review-consume" accessibilityRole="button"
+        {spawt ? <MotionPressable testID="review-consume" accessibilityRole="button"
           onPress={() => router.replace({ pathname: "/degustation", params: { placeId: spawt.place_id } })}
           style={{ minHeight: 48, justifyContent: "center" }}>
           <Text style={{ ...theme.typography.preset.h3, color: theme.colors.brand.accent }}>{t("reviewProducts.chooseProducts")}</Text>
-        </Pressable> : null}
-        <Pressable onPress={close} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: theme.colors.brand.accent }}>{t("common.back")}</Text></Pressable>
+        </MotionPressable> : null}
+        <MotionPressable onPress={close} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: theme.colors.brand.accent }}>{t("common.back")}</Text></MotionPressable>
       </View>
     </SafeAreaView>
   );

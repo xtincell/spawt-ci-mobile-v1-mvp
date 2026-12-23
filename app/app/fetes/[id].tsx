@@ -1,5 +1,6 @@
+import { MotionPressable } from "../../src/motion";
 import { useMemo, useState } from "react";
-import { Alert, Linking, PanResponder, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { Alert, Linking, PanResponder, ScrollView, Share, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -99,33 +100,33 @@ export default function HolidayEventScreen() {
         {enabled && event ? (
           <>
             <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.xs }}>
-              <Pressable onPress={back} accessibilityRole="button" accessibilityLabel={t("holidays.back")}
+              <MotionPressable onPress={back} accessibilityRole="button" accessibilityLabel={t("holidays.back")}
                 style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 44, gap: 6, alignItems: "center",
                   flexDirection: "row", opacity: pressed ? .7 : 1 })}>
                 <Ico name="arrow-left" size={20} color={print.forest} />
                 <Text style={{ ...typography.preset.data, color: print.forest }}>{t("holidays.back")}</Text>
-              </Pressable>
+              </MotionPressable>
               <View style={{ borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.surface.raised,
                 borderColor: colors.border.subtle, borderWidth: 1 }}>
                 <View {...swipes.panHandlers} testID="event-date-swipe">
                   <HolidayEventPhoto event={event} full day={selectedDay} height={275}
-                    header={canToggle ? <Pressable accessibilityRole="button" accessibilityLabel={saveLabel}
+                    header={canToggle ? <MotionPressable accessibilityRole="button" accessibilityLabel={saveLabel}
                       accessibilityState={{ selected: savedHere, disabled: saving }} disabled={saving} testID="event-bookmark"
                       onPress={() => void toggleSaved()} style={({ pressed }) => ({
                         width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center",
                         backgroundColor: colors.overlay.glass, opacity: pressed || saving ? .7 : 1,
                       })}>
                       <Ico name="bookmark" size={21} color={savedHere ? print.gold : colors.text.inverse} filled={savedHere} />
-                    </Pressable> : null}
-                    action={canToggle ? <Pressable accessibilityRole="button" accessibilityLabel={saveLabel}
+                    </MotionPressable> : null}
+                    action={canToggle ? <MotionPressable accessibilityRole="button" accessibilityLabel={saveLabel}
                       disabled={saving} onPress={() => void toggleSaved()}
                       style={({ pressed }) => ({ maxWidth: "100%", opacity: pressed || saving ? .7 : 1 })}>
                       <PosterAction label={saveLabel} />
-                    </Pressable> :
-                      <Pressable accessibilityRole="button" onPress={() => router.push("/fetes" as never)}
+                    </MotionPressable> :
+                      <MotionPressable accessibilityRole="button" onPress={() => router.push("/fetes" as never)}
                         style={({ pressed }) => ({ maxWidth: "100%", opacity: pressed ? .7 : 1 })}>
                         <PosterAction label={t("holidays.open")} />
-                      </Pressable>} />
+                      </MotionPressable>} />
                 </View>
                 <EventPlace event={event} open={openPlace} reviews={openReviews}
                   directions={() => void openLink(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lookup)}`)} />
@@ -140,10 +141,10 @@ export default function HolidayEventScreen() {
                   </Text>
                 </View>
                 {event.source.startsWith("https://") ? (
-                  <Pressable accessibilityRole="link" onPress={() => void openLink(event.source)}
+                  <MotionPressable accessibilityRole="link" onPress={() => void openLink(event.source)}
                     style={{ alignSelf: "flex-start", justifyContent: "center", minHeight: 44 }}>
                     <Text style={{ ...caption, color: colors.brand.deep, textDecorationLine: "underline" }}>{t("holidays.open_source")}</Text>
-                  </Pressable>
+                  </MotionPressable>
                 ) : <Text style={caption}>{event.source}</Text>}
                 {event.child_xof != null ? <Text style={caption}>{t("holidays.child_price", { price: event.child_xof.toLocaleString("fr-CI") })}</Text> : null}
               </View>

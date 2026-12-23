@@ -1,6 +1,7 @@
+import { MotionPressable, MotionView } from "../../motion";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
-  ActivityIndicator, BackHandler, Image, KeyboardAvoidingView, Platform, Pressable,
+  ActivityIndicator, BackHandler, Image, KeyboardAvoidingView, Platform,
   ScrollView, Text, TextInput, View, useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -75,8 +76,8 @@ export function StructuredReview(props: StructuredReviewProps) {
         <ScrollView ref={scroll} testID="review-structured" style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: spacing.base, paddingBottom: spacing.xl, gap: spacing.md }}>
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md }}>
-            {preview ? <Pressable testID="review-back" accessibilityRole="button" accessibilityLabel={t("common.back")}
-              style={{ ...row, minWidth: 44 }} disabled={locked} onPress={() => setChecking(false)}><Ico name="arrow-left" /></Pressable> : null}
+            {preview ? <MotionPressable testID="review-back" accessibilityRole="button" accessibilityLabel={t("common.back")}
+              style={{ ...row, minWidth: 44 }} disabled={locked} onPress={() => setChecking(false)}><Ico name="arrow-left" /></MotionPressable> : null}
             <View style={{ flex: 1, gap: spacing.xs }}>
               <Text testID="review-place-name" accessibilityRole="header" style={{ ...preset.h1, color: colors.text.primary }}>
                 {placeName ? t("review.title", { place_name: placeName }) : t("review.title_fallback")}
@@ -86,26 +87,26 @@ export function StructuredReview(props: StructuredReviewProps) {
                 <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.brand.accent }}>{t("betaAvis.seal", { when })}</Text>
               </View> : null}
             </View>
-            <Pressable testID="review-close" onPress={props.onClose} disabled={submitting || addingPhoto} accessibilityRole="button"
+            <MotionPressable testID="review-close" onPress={props.onClose} disabled={submitting || addingPhoto} accessibilityRole="button"
               accessibilityLabel={t("review.cta_later")} style={{ ...row, width: 44, justifyContent: "center" }}>
               <Ico name="close" size={24} />
-            </Pressable>
+            </MotionPressable>
           </View>
           {!ready ? (!error ? <ActivityIndicator accessibilityLabel={t("common.loading")} /> : null) : preview ? <>
-            <ReviewPreview {...props} />
-            <Pressable testID="review-edit" accessibilityRole="button" style={row} disabled={locked} onPress={() => setChecking(false)}>
+            <MotionView preset="slide"><ReviewPreview {...props} /></MotionView>
+            <MotionPressable testID="review-edit" accessibilityRole="button" style={row} disabled={locked} onPress={() => setChecking(false)}>
               <Ico name="pencil" color={colors.brand.accent} /><Text style={linkStyle}>{t("reviewProducts.edit")}</Text>
-            </Pressable>
+            </MotionPressable>
           </> : <>
             <ProductRatings {...props} />
             {review.shared.length ? <>
-              <Pressable testID="review-details" disabled={locked} accessibilityRole="button" accessibilityState={{ expanded: details }}
+              <MotionPressable testID="review-details" disabled={locked} accessibilityRole="button" accessibilityState={{ expanded: details }}
                 onPress={() => setDetails(!details)} style={{ ...row, justifyContent: "space-between" }}>
                 <Text style={linkStyle}>{t(showServiceWait ? "reviewProducts.details" : "reviewProducts.comments")}</Text>
                 <Ico name={details ? "chevron-up" : "chevron-down"} color={colors.brand.accent} />
-              </Pressable>
+              </MotionPressable>
               {details ? <>
-                <ProductDetails {...props} />
+                <MotionView preset="rise"><ProductDetails {...props} /></MotionView>
                 <Text style={{ ...preset.body, color: colors.text.primary }}>{t("review.section_text")}</Text>
                 <PhrasePanel value={draft.text} disabled={locked} onChange={text => setDraft(prev => ({ ...prev, text }))} />
                 {showServiceWait ? <View style={{ gap: spacing.xs }}>
@@ -140,52 +141,52 @@ export function StructuredReview(props: StructuredReviewProps) {
                 return <View key={uri} style={row}>
                   <View>
                     <Image testID={`review-photo-${i}`} source={{ uri }} style={{ width: 72, height: 72, borderRadius: radius.md }} accessibilityLabel={t("place.review_photo_alt")} />
-                    <Pressable accessibilityRole="button" disabled={locked} style={row}
+                    <MotionPressable accessibilityRole="button" disabled={locked} style={row}
                       onPress={() => setDraft(prev => ({ ...prev, photoUris: prev.photoUris.filter(p => p !== uri) }))}>
                       <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("review.photo_remove")}</Text>
-                    </Pressable>
+                    </MotionPressable>
                   </View>
                   <View style={{ flex: 1, gap: spacing.xs }}>
                     <Text style={linkStyle}>{t(review.photos.includes(uri) ? "reviewProducts.photoTarget" : "reviewProducts.privatePhoto")}</Text>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-                      {choices.map(({ key, name }, j) => <Pressable key={key ?? "room"} testID={`review-target-${i}-${j}`} accessibilityRole="radio"
+                      {choices.map(({ key, name }, j) => <MotionPressable key={key ?? "room"} testID={`review-target-${i}-${j}`} accessibilityRole="radio"
                         accessibilityState={{ checked: key === target, disabled: locked }} disabled={locked}
                         style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm, borderRadius: radius.md,
                           backgroundColor: key === target ? colors.surface.subtle : colors.surface.base }}
                         onPress={() => setDraft(prev => ({ ...prev, photoTargets: { ...prev.photoTargets, [uri]: key } }))}>
                         <Text style={{ ...preset.small, color: colors.text.primary }}>{name}</Text>
-                      </Pressable>)}
+                      </MotionPressable>)}
                     </View>
                   </View>
                 </View>;
               })}
-              <Pressable testID="review-photo-add" onPress={() => props.onAddPhoto()} disabled={locked || draft.photoUris.length >= 3}
+              <MotionPressable testID="review-photo-add" onPress={() => props.onAddPhoto()} disabled={locked || draft.photoUris.length >= 3}
                 accessibilityRole="button" style={{ ...row, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border.subtle }}>
                 {addingPhoto ? <ActivityIndicator /> : <Ico name="camera" size={22} color={colors.brand.accent} />}
                 <Text style={{ ...linkStyle, flex: 1 }}>{t("reviewProducts.photos")}</Text>
                 <Text style={linkStyle}>{draft.photoUris.length}/3</Text>
-              </Pressable>
+              </MotionPressable>
             </> : null}
             <View style={row}>
-              <Pressable testID="review-save" style={{ ...row, flex: 1 }} accessibilityRole="button" disabled={locked} onPress={props.onClose}>
+              <MotionPressable testID="review-save" style={{ ...row, flex: 1 }} accessibilityRole="button" disabled={locked} onPress={props.onClose}>
                 <Ico name="doc" color={colors.brand.accent} /><Text style={{ ...linkStyle, color: colors.text.primary }}>{t("reviewProducts.save")}</Text>
-              </Pressable>
-              <Pressable testID="review-private" style={{ ...row, flex: 1 }} accessibilityRole="button" disabled={locked} onPress={props.onPrivate}>
+              </MotionPressable>
+              <MotionPressable testID="review-private" style={{ ...row, flex: 1 }} accessibilityRole="button" disabled={locked} onPress={props.onPrivate}>
                 <Ico name="bookmark" color={colors.brand.accent} /><Text style={{ ...linkStyle, color: colors.text.primary }}>{t("reviewProducts.keep")}</Text>
-              </Pressable>
+              </MotionPressable>
             </View>
           </>}
         </ScrollView>
         <View style={{ paddingHorizontal: spacing.base, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border.subtle }}>
           {error ? <Text accessibilityRole="alert" testID="review-error" style={{ ...preset.small, color: colors.state.danger, marginBottom: spacing.sm }}>{error}</Text> : null}
-          <Pressable testID={preview ? "review-submit" : "review-check"} disabled={!canContinue}
+          <MotionPressable testID={preview ? "review-submit" : "review-check"} disabled={!canContinue}
             onPress={() => { if (canContinue) { if (preview) props.onSubmit(); else setChecking(true); } }}
             accessibilityRole="button" accessibilityState={{ disabled: !canContinue, busy: submitting }} accessibilityLabel={action}
             style={{ minHeight: 50, paddingHorizontal: spacing.md, borderRadius: radius.full, alignItems: "center", justifyContent: "center",
               backgroundColor: canContinue ? colors.surface.inverse : colors.surface.subtle }}>
             {submitting ? <ActivityIndicator /> : <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", textAlign: "center",
               color: canContinue ? colors.text.inverse : colors.text.secondary }}>{action}</Text>}
-          </Pressable>
+          </MotionPressable>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

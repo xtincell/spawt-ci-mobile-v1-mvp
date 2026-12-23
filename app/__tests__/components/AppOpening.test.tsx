@@ -167,6 +167,15 @@ describe("AppOpening — durée stable et transition sûre", () => {
     expect(finished).toHaveBeenCalledTimes(1);
   });
 
+  it("rejoint la route prête sans mouvement si le système ne renvoie aucune préférence", async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockReturnValue(new Promise(() => {}));
+    const finished = jest.fn();
+    const instance = await render(finished);
+    advance(600);
+    expect(instance.root.findByProps({ testID: "spawt-window-mark" }).props).toMatchObject({ animate: false, staticPose: true });
+    expect(finished).toHaveBeenCalledTimes(1);
+  });
+
   it("respecte Réduire les animations avec la pose statique du pack", async () => {
     jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
     const finished = jest.fn();

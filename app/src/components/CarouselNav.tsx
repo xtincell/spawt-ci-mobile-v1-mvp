@@ -1,5 +1,6 @@
+import { MotionPressable } from "../motion";
 import { editorialColors } from "../theme/tokens";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { Ico } from "./primitives/Ico";
@@ -24,7 +25,7 @@ export function CarouselNav({ index, count, onPrevious, onNext, previousLabel, n
   const arrow = (direction: "previous" | "next") => {
     const disabled = direction === "previous" ? current === 0 : current === count - 1;
     return (
-      <Pressable
+      <MotionPressable
         testID={`carousel-${direction}`}
         accessibilityRole="button"
         accessibilityLabel={direction === "previous" ? previousLabel : nextLabel}
@@ -40,7 +41,7 @@ export function CarouselNav({ index, count, onPrevious, onNext, previousLabel, n
         })}
       >
         <Ico name={direction === "previous" ? "arrow-left" : "arrow-right"} size={18} color={editorial&&!disabled?editorialColors.white:colors.brand.deep} />
-      </Pressable>
+      </MotionPressable>
     );
   };
   return (

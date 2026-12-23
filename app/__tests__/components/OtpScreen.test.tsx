@@ -36,6 +36,7 @@ jest.mock("../../src/store/onboarding-draft", () => {
 
 let mockSupabaseConfigured = false;
 jest.mock("../../src/lib/data-source", () => ({
+  isDemoMode: true,
   get isSupabaseConfigured() { return mockSupabaseConfigured; },
 }));
 
@@ -171,7 +172,7 @@ it("connexion par SMS : le refus de setSession puis de refreshSession bloque la 
   const tokens = { access_token: "fixture-access", refresh_token: "fixture-refresh" };
   const verify = jest.fn().mockResolvedValueOnce({
     status: 200, ok: true, json: async () => ({ ...tokens, user_id: "fixture-account" }),
-  }).mockResolvedValue({ status: 401, ok: false }); // Sonde facultative en développement.
+  });
   let instance: TestRendererInstanceLike | undefined;
   try {
     mockSupabaseConfigured = true;
@@ -181,6 +182,7 @@ it("connexion par SMS : le refus de setSession puis de refreshSession bloque la 
     mockRefreshSession.mockResolvedValueOnce({ error: new Error("Renouvellement refusé") });
     instance = render();
     await typeCode(instance, "123456");
+    expect(verify).toHaveBeenCalledTimes(1);
     expect(verify).toHaveBeenCalledWith(expect.stringContaining("/functions/v1/otp-verify"), expect.objectContaining({ method: "POST" }));
     expect(mockSetSession).toHaveBeenCalledTimes(1);
     expect(mockSetSession).toHaveBeenCalledWith(tokens);

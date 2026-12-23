@@ -2,8 +2,9 @@
 // gain. Tes spawts ici, les lieux qui attendent leur premier avis (une invitation), tes autres
 // communes et celles qui t'attendent. Maquette : `palais-commune`, `palais-commune-2`.
 
+import { MotionPressable } from "../../motion";
 import { useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -81,13 +82,13 @@ export function PalaisCommuneScreen() {
       {summary.untouched.length ? <View style={{ gap: spacing.sm }}>
         <Text style={{ ...preset.body, fontSize: 16, lineHeight: 20, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{t("betaProgression.commune.untouched_title")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          {summary.untouched.map((u) => <Pressable key={u.commune} testID="palais-commune-chip" accessibilityRole="button"
+          {summary.untouched.map((u) => <MotionPressable key={u.commune} testID="palais-commune-chip" accessibilityRole="button"
             accessibilityLabel={t("betaProgression.commune.chip", { commune: u.commune, total: u.total })} onPress={() => router.push({pathname:"/(tabs)/carte",params:{commune:u.commune}} as never)}
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md,
               borderRadius: radius.full, borderWidth: 1, borderColor: colors.border.subtle, backgroundColor: pressed ? colors.surface.subtle : colors.surface.raised })}>
             <Ico name="pin" size={16} color={colors.brand.deep} />
             <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("betaProgression.commune.chip", { commune: u.commune, total: u.total })}</Text>
-          </Pressable>)}
+          </MotionPressable>)}
         </View>
       </View> : null}
     </View> : null}

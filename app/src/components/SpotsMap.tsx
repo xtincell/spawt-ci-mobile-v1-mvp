@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, FlatList, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { AppState, FlatList, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { MotionPressable } from "../motion";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -29,7 +30,7 @@ import {
   NO_CRITERIA, readMapScope, readSearchFilters, savedAddresses,
   type DishPin, type MapBounds, type MapFrame, type MapSearchParams, type MapZone,
 } from "../lib/spots-map";
-import { useReducedMotion } from "./GoutSheet";
+import { useReducedMotion } from "../motion";
 import { FilterSheet } from "./FilterSheet";
 import { SearchBar } from "./SearchBar";
 import { SpotsMapSurface } from "./SpotsMapSurface";
@@ -234,16 +235,16 @@ export function SpotsMap({ embedded = false, focusId, initialSearch = {} }: {
   const textStyle = { ...preset.small, fontFamily: "Gotham-Medium", color: ink };
   const showMap = failure !== "module";
   const areaAction = (label: string, onPress: () => void, id: string) =>
-    <Pressable key={id} testID={id} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    <MotionPressable key={id} testID={id} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", paddingHorizontal: 5, opacity: pressed ? 0.65 : 1 })}>
       <Text style={{ ...textStyle, textDecorationLine: "underline" }}>{label}</Text>
-    </Pressable>;
+    </MotionPressable>;
   const filterCount = filters.budgetTiers.length + filters.cuisines.length + Number(filters.distanceKm !== null) + Number(filters.minRating !== null);
 
   const controls = <View style={{ backgroundColor: colors.surface.base, borderBottomColor: colors.border.hairline,
     borderBottomWidth: 1, paddingTop: 5, paddingBottom: 4, gap: 5 }}>
     <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, gap: spacing.sm }}>
-      <Pressable testID="carte-zone-picker" accessibilityRole="button" accessibilityLabel={t("cartePlus.changeZone", { zone: zoneLabel })}
+      <MotionPressable testID="carte-zone-picker" accessibilityRole="button" accessibilityLabel={t("cartePlus.changeZone", { zone: zoneLabel })}
         onPress={() => setSheet("zone")} style={{ flex: 1, minHeight: 54, flexDirection: "row", alignItems: "center", gap: 8 }}>
         <CatMark pose="carte" size={50} />
         <View style={{ flex: 1 }}>
@@ -260,27 +261,27 @@ export function SpotsMap({ embedded = false, focusId, initialSearch = {} }: {
                 : t("cartePlus.count", { count: results.length })}
             </Text>}
         </View>
-      </Pressable>
-      {showMap && <Pressable testID="carte-view-toggle" accessibilityRole="button"
+      </MotionPressable>
+      {showMap && <MotionPressable testID="carte-view-toggle" accessibilityRole="button"
         accessibilityLabel={t(showList ? "carte.show_map" : "carte.show_list")} onPress={toggleView}
         style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.full,
           paddingHorizontal: 14, backgroundColor: pressed ? colors.brand.accent : ink })}>
         <Ico name={showList ? "map" : "doc"} color={colors.text.inverse} size={17}/>
         <Text style={{ ...textStyle, color: colors.text.inverse }}>{t(showList ? "carte.show_map" : "carte.show_list")}</Text>
-      </Pressable>}
+      </MotionPressable>}
     </View>
     <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 14 }}>
       <View style={{ flex: 1 }}>
         <SearchBar value={scope?.label || query} placeholder={t("cartePlus.placeholder")} onSubmit={submit}
           onChange={value => { setScope(null); setQuery(value); select(null); }} />
       </View>
-      <Pressable testID="carte-filters" accessibilityRole="button" accessibilityLabel={t("search.filters_open")}
+      <MotionPressable testID="carte-filters" accessibilityRole="button" accessibilityLabel={t("search.filters_open")}
         onPress={() => setSheet("filters")}
         style={{ minWidth: 44, paddingHorizontal: 10, borderRadius: radius.full, flexDirection: "row", gap: 4,
           alignItems: "center", justifyContent: "center", backgroundColor: advanced ? colors.brand.honey : colors.surface.paper }}>
         <Ico name="sliders" size={19} color={ink} />
         {advanced && <Text style={textStyle}>{filterCount}</Text>}
-      </Pressable>
+      </MotionPressable>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
       style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
@@ -356,20 +357,20 @@ export function SpotsMap({ embedded = false, focusId, initialSearch = {} }: {
           onGroup={center => { select(null); fly({ center, zoom: Math.min(14, (frame.current?.zoom ?? 11) + 2) }); }}
           onSelect={id => { const place = located.find(p => p.id === id); if (place) pick(place, Math.max(13, frame.current?.zoom ?? 0)); }} />}
         {pending && <View style={{ position: "absolute", top: 12, alignSelf: "center" }}>
-          <MapReveal><Pressable testID="carte-search-here" accessibilityRole="button" onPress={searchHere}
+          <MapReveal><MotionPressable testID="carte-search-here" accessibilityRole="button" onPress={searchHere}
             style={{ ...elevation.md, minHeight: 44, paddingHorizontal: 18, gap: 7, borderRadius: radius.full,
               flexDirection: "row", alignItems: "center", backgroundColor: colors.brand.honey }}>
             <Ico name="search" color={ink} size={17} />
             <Text style={{ ...textStyle, fontFamily: "Gotham-Bold" }}>{t("cartePlus.here")}</Text>
-          </Pressable></MapReveal>
+          </MotionPressable></MapReveal>
         </View>}
-        {visible && !selected && <Pressable testID="carte-position" onPress={locate}
+        {visible && !selected && <MotionPressable testID="carte-position" onPress={locate}
           accessibilityRole="button" accessibilityLabel={t(gps ? "cartePlus.locateMe" : "cartePlus.where")}
           style={({ pressed }) => ({ ...elevation.md, position: "absolute", right: 14, bottom: 56,
             backgroundColor: pressed ? colors.brand.honey : colors.surface.raised, width: 48, height: 48,
             borderRadius: radius.full, alignItems: "center", justifyContent: "center" })}>
           <Ico name={gps ? "compass" : "pin"} color={ink} size={23} />
-        </Pressable>}
+        </MotionPressable>}
         {visible && selected && hasPlaceCoordinates(selected) && <View style={{ position: "absolute", bottom: 34,
           width: "94%", maxWidth: 476, alignSelf: "center", maxHeight: pending ? "69%" : "88%" }}>
           <ScrollView style={{ borderRadius: radius.card }} keyboardShouldPersistTaps="handled">

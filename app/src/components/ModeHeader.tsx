@@ -1,4 +1,5 @@
 import { editorialColors } from "../theme/tokens";
+import type { ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
@@ -20,7 +21,8 @@ export const MODE_POSES: Record<ModeKey, MokaPose> = {
  * En-tête d'un mode de l'accueil : titre vert à point doré, phrase d'accompagnement,
  * Moka à droite. Un titre qui est déjà une question garde son point d'interrogation seul.
  */
-export function ModeHeader({ mode, title, subtitle, tight = false, city }: {
+export function ModeHeader({ mode, title, subtitle, tight = false, city, trailing }: {
+  trailing?: ReactNode;
   city?: string | undefined;
   mode: ModeKey;
   title: string;
@@ -34,14 +36,14 @@ export function ModeHeader({ mode, title, subtitle, tight = false, city }: {
   const dotted = !/[?!.…]$/.test(title.trim());
   const {t}=useTranslation();
   if (mode==="suggestions" && city) {
-    const size=narrow?82:96;
+    const size=trailing?40:narrow?58:68;
     return <View testID="home-mode-header-suggestions" style={{backgroundColor:editorialColors.paper,paddingHorizontal:16,
-      flexDirection:"row",gap:6,alignItems:"center",paddingTop:10,paddingBottom:2}}>
+      flexDirection:"row",gap:6,alignItems:"center",minHeight:44,paddingTop:trailing?0:6,paddingBottom:trailing?0:2}}>
       <View style={{flex:1,alignItems:"flex-start",minWidth:0}}>
-        <Text accessibilityRole="header" accessibilityLabel={title} style={{fontFamily:"KlinsmanTypefaceBold",fontSize:narrow?27:33,lineHeight:narrow?30:36,color:editorialColors.ink,letterSpacing:-.8}}>
-          {t("home.where")}{"\n"}<Text style={{fontFamily:"Fraunces-BoldItalic",fontSize:narrow?31:37,lineHeight:narrow?36:43,color:editorialColors.forest,letterSpacing:-1.1}}>{t("home.in_city",{city})}</Text>
+        <Text accessibilityRole="header" accessibilityLabel={title} style={{fontFamily:"KlinsmanTypefaceBold",fontSize:trailing?17:26,lineHeight:trailing?18:28,color:editorialColors.ink,letterSpacing:-.8}}>
+          {t("home.where")}{"\n"}<Text style={{fontFamily:"Fraunces-BoldItalic",fontSize:trailing?19:30,lineHeight:trailing?21:33,color:editorialColors.forest,letterSpacing:-1.1}}>{t("home.in_city",{city})}</Text>
         </Text>
-        <Svg width={narrow?130:156} height={9} viewBox="0 0 156 9" style={{marginLeft:8,marginTop:-4}} accessible={false}>
+        <Svg width={trailing?84:130} height={trailing?5:9} viewBox="0 0 156 9" style={{marginLeft:8,marginTop:trailing?-2:-4}} accessible={false}>
           <Path d="M1 6Q77 -4 154 4Q158 6 153 7Q90 3 3 9Z" fill={editorialColors.mokaSun}/>
         </Svg>
       </View>
@@ -55,6 +57,7 @@ export function ModeHeader({ mode, title, subtitle, tight = false, city }: {
         </View>
         <CatMark pose="regale" size={size+2} testID="home-mode-moka-suggestions"/>
       </View>
+      {trailing}
     </View>;
   }
   return (

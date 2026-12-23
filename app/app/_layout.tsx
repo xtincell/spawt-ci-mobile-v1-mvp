@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Stack, useRouter, useSegments } from "expo-router";
+import { useReducedMotion } from "../src/motion";
+import { screenTransition } from "../src/motion/navigation";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -92,6 +94,7 @@ function RouteGuard({ onReady }: { onReady: (ready: boolean) => void }) {
 }
 
 export default function RootLayout() {
+  const reducedMotion = useReducedMotion();
   // Tous les hooks doivent rester au-dessus du early-return `null` (rules of
   // hooks) — ne pas insérer d'effet side-effect ici sans déplacer le guard.
   const hydrate = useSpawterStore((s) => s.hydrate);
@@ -373,11 +376,11 @@ export default function RootLayout() {
           <AppStatusBar light={lightStatusIcons} />
           <RouteGuard onReady={setRouteReady} />
           <Stack
-            screenOptions={{
+            screenOptions={({ route }) => ({
               headerShown: false,
               contentStyle: { backgroundColor: palette.black },
-              animation: "fade",
-            }}
+              animation: screenTransition(route.name, reducedMotion),
+            })}
           >
             <Stack.Screen name="index" />
             <Stack.Screen name="(onboarding)" />

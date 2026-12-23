@@ -8,8 +8,9 @@
 // ⚠️ Contrat SPAWT (PRD §19/§20.1) : progression PERSONNELLE, défis
 // COLLECTIFS — cet écran ne compare jamais deux spawters.
 
+import { MotionPressable } from "../src/motion";
 import { useEffect } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -91,7 +92,7 @@ export default function ProgressionScreen() {
           gap: theme.spacing.base,
         }}
       >
-        <Pressable
+        <MotionPressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
@@ -99,7 +100,7 @@ export default function ProgressionScreen() {
           style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
         >
           <Ico name="arrow-left" size={22} />
-        </Pressable>
+        </MotionPressable>
         <Text
           style={{
             ...theme.typography.preset.h1,

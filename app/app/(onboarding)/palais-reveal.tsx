@@ -14,13 +14,13 @@
 // (FadeInDown reanimated), texte du Chat selon le stade via chat-voice
 // (`post_calibration`), mention « Pionnier n°X » si héritage.
 
+import { MotionPressable, MotionView } from "../../src/motion";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Stack, useRouter } from "expo-router";
-import { BackHandler, Pressable, ScrollView, Text, View, StyleSheet } from "react-native";
+import { BackHandler, ScrollView, Text, View, StyleSheet } from "react-native";
 import type { View as RNView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { gradient } from "../../src/theme/tokens";
@@ -172,19 +172,19 @@ export default function PalaisRevealScreen() {
 
         {/* R8 + chantier 13 archétypes — la révélation passe par la carte
             visuelle (radar interne). Animation sobre, pas de confettis. */}
-        <Animated.View
-          entering={FadeInDown.duration(600)}
+        <MotionView
+          preset="rise"
           style={{ marginTop: theme.spacing.lg }}
         >
           <ArchetypeCard archetypeKey={archetypeKey} pionnierSeq={pionnierSeq} />
-        </Animated.View>
+        </MotionView>
 
         {hasMeuteCalibration(draft) ? (
           <View style={{ marginTop: theme.spacing.base }}>
             <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.inverseSecondary, textAlign: "center" }}>
               {t("palais_reveal.quiz_axes_received")}
             </Text>
-            <Pressable
+            <MotionPressable
               disabled={submitting}
               accessibilityRole="button"
               accessibilityState={{ disabled: submitting }}
@@ -198,7 +198,7 @@ export default function PalaisRevealScreen() {
               <Text style={{ ...theme.typography.preset.small, color: theme.colors.brand.primary, textAlign: "center", textDecorationLine: "underline" }}>
                 {t("palais_reveal.recalibrate")}
               </Text>
-            </Pressable>
+            </MotionPressable>
           </View>
         ) : null}
 
@@ -227,7 +227,7 @@ export default function PalaisRevealScreen() {
 
         {/* Wrapped/share — partage de la carte d'archétype (lien sobre,
             jamais bloquant : échec silencieux, l'onboarding continue). */}
-        <Pressable
+        <MotionPressable
           onPress={() => {
             track({
               name: "share_initiated",
@@ -265,7 +265,7 @@ export default function PalaisRevealScreen() {
           >
             {t("palais_reveal.share_cta")}
           </Text>
-        </Pressable>
+        </MotionPressable>
 
         {/* Carte 9:16 rendue hors-écran, capturée par le bouton ci-dessus. */}
         <View
@@ -301,7 +301,7 @@ export default function PalaisRevealScreen() {
       </ScrollView>
 
       <View style={[styles.cta, { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.xl }]}>
-        <Pressable
+        <MotionPressable
           accessibilityRole="button"
           accessibilityState={{ disabled: submitting }}
           disabled={submitting}
@@ -324,7 +324,7 @@ export default function PalaisRevealScreen() {
           >
             {t("palais_reveal.continue")}
           </Text>
-        </Pressable>
+        </MotionPressable>
       </View>
     </LinearGradient>
   );

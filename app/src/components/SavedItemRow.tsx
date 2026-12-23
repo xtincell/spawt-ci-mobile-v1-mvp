@@ -1,6 +1,7 @@
+import { MotionPressable } from "../motion";
 import { editorialColors } from "../theme/tokens";
 import { useState, type ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { Ico } from "./primitives/Ico";
 import { DishVisualImage } from "./DishVisual";
 import type { DishVisual } from "../lib/dish-visual";
@@ -28,7 +29,7 @@ export function SavedItemRow({ testID, kind, title, context, photo, visual, pric
   const dish=kind==="dish";
   const icon=dish?"serving":kind==="event"?"holiday":"pin";
   return <View testID={testID} style={s.paper}>
-    <Pressable accessibilityRole="button" accessibilityLabel={[title,context,price,note].filter(Boolean).join(". ")}
+    <MotionPressable scaleTo={0.988} accessibilityRole="button" accessibilityLabel={[title,context,price,note].filter(Boolean).join(". ")}
       onPress={open} style={({pressed})=>({opacity:pressed?.78:1})}>
       {illustrated ? <View style={s.cover}>
         {visual ? <DishVisualImage image={visual} style={StyleSheet.absoluteFillObject} onFailure={()=>setBroken(key)}/> :
@@ -51,7 +52,7 @@ export function SavedItemRow({ testID, kind, title, context, photo, visual, pric
         </View>
         {(illustrated||!bookmark)&&<View style={s.go}><Ico name="arrow-right" size={16} color={editorialColors.forest}/></View>}
       </View>
-    </Pressable>
+    </MotionPressable>
     {bookmark?<View style={{position:"absolute",top:10,right:10}}>{bookmark}</View>:null}
     <View style={s.actions}>{children}</View>
   </View>;

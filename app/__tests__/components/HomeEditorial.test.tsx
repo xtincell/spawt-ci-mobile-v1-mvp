@@ -102,6 +102,41 @@ it("uses official covers, falls back inside the same card, and gates the communi
   expect(tree.root.findAllByType(EditorialArtwork)).toHaveLength(2);
 });
 
+it.each([
+  // largeur, hauteur, marges haute/basse, modes, titre et filtres, résumé mesuré
+  [360, 640, 24, 48, 57, 48, 165],
+  [393, 852, 47, 34, 75, 124, 208],
+])("place les informations éditoriales au-dessus de la barre à %i × %i", async (width,height,top,bottom,modes,filters,summary) => {
+  const { Dimensions } = jest.requireActual("react-native") as typeof import("react-native");
+  const size = jest.spyOn(Dimensions, "get").mockReturnValue({width,height,scale:2,fontScale:1});
+  const place = SEED_PLACES[0]!;
+  const item = {place,adn:place.adn,raw_score:0.7,match_score:80,distance_km:1};
+  const short = height < 760;
+  const bar = height - bottom - 78;
+  const start = top + 52 + modes + filters;
+  try {
+    await act(async () => {
+      tree = TestRenderer.create(<ThemeProvider><HomeEditorial mode="suggestions" productsEnabled
+        ranked={[item,{...item,place:{...place,id:"autre"}}]} onPlacePress={jest.fn()}
+        availableHeight={bar-start} inlineCity={short ? "Abidjan" : undefined}/></ThemeProvider>);
+    });
+    const cell = () => tree.root.findByType(FlatList).props.renderItem({item,index:0}).props;
+    const rail = tree.root.findByProps({testID:"home-suggestions-rail"});
+    act(() => {
+      rail.props.onLayout({nativeEvent:{layout:{y:44}}});
+      cell().onRestLayout(summary);
+    });
+    expect(cell().edition).toBe(true);
+    expect(cell().photoHeight).toBeGreaterThanOrEqual(104);
+    expect(cell().photoHeight).toBeLessThan(190);
+    const cardTop = start + 44 + tree.root.findByType(FlatList).props.contentContainerStyle.paddingTop;
+    expect(cardTop + cell().photoHeight + summary).toBeLessThanOrEqual(bar - 18);
+    expect(tree.root.findByProps({testID:"carousel-nav"})).toBeTruthy();
+  } finally {
+    size.mockRestore();
+  }
+});
+
 it("loads collections in place, opens only the selected published carnet", async () => {
   mockList.mockResolvedValue([carnet]);
   await act(async () => {

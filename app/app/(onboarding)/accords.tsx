@@ -1,10 +1,11 @@
 // Onboarding v2, étape 1 sur 4 : deux accords en tuiles (règles de la bande, infos et position).
 // Remplace le mur de texte de `consent` quand le drapeau `onboarding-v2` est allumé ; le texte complet
 // s'ouvre dans une feuille, avec les pages légales du site. Mêmes consentements enregistrés que `consent`.
+import { MotionModal, MotionPressable, MotionView } from "../../src/motion";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { Linking, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { useOnboardingDraft } from "../../src/store/onboarding-draft";
@@ -70,21 +71,21 @@ export default function AccordsScreen() {
         <BoutonV2 label={t("onboardingV2.accords_cta")} onPress={continuer} disabled={!regles || !donnees} testID="accords-continuer" />
       </ScrollView>
 
-      <Modal visible={lecture !== null} transparent animationType="slide" onRequestClose={() => setLecture(null)}>
+      <MotionModal visible={lecture !== null} transparent animationType="fade" onRequestClose={() => setLecture(null)}>
         <Pressable accessibilityLabel={t("common.close")} style={{ flex: 1, backgroundColor: theme.colors.overlay.modal }} onPress={() => setLecture(null)} />
-        <View style={{ backgroundColor: theme.colors.surface.base, borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card, padding: theme.spacing.base, gap: theme.spacing.md, paddingBottom: theme.spacing.xl }}>
+        <MotionView preset="rise" style={{ backgroundColor: theme.colors.surface.base, borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card, padding: theme.spacing.base, gap: theme.spacing.md, paddingBottom: theme.spacing.xl }}>
           <Text style={{ ...theme.typography.preset.h2, color: theme.colors.text.primary }}>
             {lecture === "regles" ? t("onboardingV2.accord_regles_titre") : t("onboardingV2.accord_donnees_titre")}
           </Text>
           <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{texteComplet}</Text>
-          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(lien)} style={{ minHeight: 44, justifyContent: "center" }}>
+          <MotionPressable accessibilityRole="link" onPress={() => void Linking.openURL(lien)} style={{ minHeight: 44, justifyContent: "center" }}>
             <Text style={{ fontFamily: "Gotham-Medium", fontSize: 14, color: theme.colors.brand.deep, textDecorationLine: "underline" }}>
               {lecture === "regles" ? t("consent.terms_link") : t("consent.policy_link")}
             </Text>
-          </Pressable>
+          </MotionPressable>
           <BoutonV2 label={t("common.close")} onPress={() => setLecture(null)} variante="contour" />
-        </View>
-      </Modal>
+        </MotionView>
+      </MotionModal>
     </SafeAreaView>
   );
 }

@@ -10,8 +10,9 @@
 // mais grisés — visibles, pas actionnables. L'écran le dit plutôt que de
 // proposer un bouton qui échouerait.
 
+import { MotionPressable } from "../src/motion";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -82,7 +83,7 @@ export default function CoupsDeCoeurScreen() {
           gap: theme.spacing.base,
         }}
       >
-        <Pressable
+        <MotionPressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
@@ -90,15 +91,15 @@ export default function CoupsDeCoeurScreen() {
           style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
         >
           <Ico name="arrow-left" size={22} />
-        </Pressable>
+        </MotionPressable>
         <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }}>
           {t("cdc.mine_title")}
         </Text>
       </View>
 
-      {error?<Pressable accessibilityRole="button" onPress={()=>void charger()} style={{padding:theme.spacing.base,minHeight:48}}>
+      {error?<MotionPressable accessibilityRole="button" onPress={()=>void charger()} style={{padding:theme.spacing.base,minHeight:48}}>
         <Text style={{...theme.typography.preset.body,color:theme.colors.brand.deep}}>{t("common.load_error_body")} {t("common.retry")}</Text>
-      </Pressable>:null}
+      </MotionPressable>:null}
       {!isSupabaseConfigured ? (
         <EmptyState
           icon="heart"
@@ -140,7 +141,7 @@ export default function CoupsDeCoeurScreen() {
                 backgroundColor: theme.colors.surface.raised,
               }}
             >
-              <Pressable
+              <MotionPressable
                 accessibilityRole="button"
                 accessibilityLabel={item.place_name}
                 onPress={() =>
@@ -168,11 +169,11 @@ export default function CoupsDeCoeurScreen() {
                 >
                   {item.neighborhood ?? t("profile.neighborhood_unknown")} · {item.month_key}
                 </Text>
-              </Pressable>
+              </MotionPressable>
 
               {item.is_current_month ? (
                 <View style={{gap:4,maxWidth:"48%"}}>
-                <Pressable
+                <MotionPressable
                   testID={`cdc-remove-${item.place_id}`}
                   accessibilityRole="button"
                   accessibilityLabel={t("cdc.remove_aria")}
@@ -196,11 +197,11 @@ export default function CoupsDeCoeurScreen() {
                   >
                     {t(confirm===item.place_id?"cdc.confirm_remove":"cdc.remove_action")}
                   </Text>
-                </Pressable>
-                {confirm===item.place_id?<Pressable testID="cdc-cancel" accessibilityRole="button" onPress={()=>setConfirm(null)}
+                </MotionPressable>
+                {confirm===item.place_id?<MotionPressable testID="cdc-cancel" accessibilityRole="button" onPress={()=>setConfirm(null)}
                   style={{minHeight:44,alignItems:"center",justifyContent:"center"}}>
                   <Text style={{...theme.typography.preset.small,color:theme.colors.brand.deep}}>{t("common.cancel")}</Text>
-                </Pressable>:null}
+                </MotionPressable>:null}
                 </View>
               ) : (
                 // Mois clos : on explique pourquoi il n'y a pas de bouton,

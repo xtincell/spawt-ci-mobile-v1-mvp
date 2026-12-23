@@ -1,3 +1,4 @@
+import { MotionPressable } from "../src/motion";
 import { isGuetAvailableForBuild } from "../src/lib/guet/guet-availability";
 // Phase 2 — Écran Paramètres (exigence Play Store + ARTCI).
 // Suppression de compte in-app (obligatoire : app avec comptes + localisation
@@ -6,7 +7,7 @@ import { isGuetAvailableForBuild } from "../src/lib/guet/guet-availability";
 // HUMAN_TODO).
 
 import { useEffect, useState } from "react";
-import { Alert, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Alert, Linking, Platform, ScrollView, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -213,7 +214,7 @@ export default function SettingsScreen() {
           <LinkRow theme={theme} label={t("onboardingV2.connexion_titre")} onPress={() => router.push("/connexion" as never)} />
         ) : null}
         <LinkRow theme={theme} label={t("settings.logout")} onPress={onLogout} />
-        <Pressable
+        <MotionPressable
           testID="settings-delete-account"
           accessibilityRole="button"
           disabled={deleting}
@@ -237,7 +238,7 @@ export default function SettingsScreen() {
           >
             {deleting ? t("settings.delete_in_progress") : t("settings.delete_title")}
           </Text>
-        </Pressable>
+        </MotionPressable>
         <Text
           style={{
             ...theme.typography.preset.small,
@@ -293,7 +294,7 @@ function LinkRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
@@ -306,6 +307,6 @@ function LinkRow({
       <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }

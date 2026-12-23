@@ -19,7 +19,7 @@ import { supabase } from "./supabase";
 
 type ModuleGoogle = typeof import("@react-native-google-signin/google-signin");
 
-/** Pourquoi la connexion Google n'a pas abouti. Chaque raison a son message, et chacun propose le numéro. */
+/** Pourquoi la connexion Google n'a pas abouti. Chaque raison a son message. */
 export type RaisonGoogle =
   | "services" // services Google absents ou trop anciens sur le téléphone
   | "reseau" // pas de réseau, vers Google ou vers SPAWT
@@ -97,6 +97,8 @@ export function classerErreurGoogle(erreur: unknown, codesModule?: { PLAY_SERVIC
   const message = messageDe(erreur);
   const nom = erreur && typeof erreur === "object" && "name" in erreur ? String((erreur as { name?: unknown }).name) : "";
   if (code === "PLAY_SERVICES_NOT_AVAILABLE" || (codesModule?.PLAY_SERVICES_NOT_AVAILABLE && code === codesModule.PLAY_SERVICES_NOT_AVAILABLE)) return "services";
+  if (erreur && typeof erreur === "object" && "status" in erreur &&
+      typeof erreur.status === "number" && erreur.status >= 500) return "fermee";
   if (code === "7" || nom === "AuthRetryableFetchError" || /network request failed|failed to fetch|network ?error|timeout|timed out/i.test(message)) return "reseau";
   if (code === "provider_disabled" || code === "signup_disabled" || /provider.*not enabled|unsupported provider|signups? not allowed/i.test(message)) return "fermee";
   if (code === "10" || code === "12500" || /developer_error|audience|bad_jwt|invalid.*id.?token/i.test(`${code} ${message}`)) return "config";
@@ -118,11 +120,11 @@ export async function obtenirJetonGoogle(webClientId: string): Promise<{ kind: "
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const reponse = await GoogleSignin.signIn();
     if (reponse.type === "cancelled") return { kind: "annule" };
-    const idToken = reponse.data.idToken;
+    const idToken = reponse.data?.idToken;
     // La session Google du téléphone ne sert qu'à obtenir ce jeton : on la referme pour que la
     // prochaine connexion propose à nouveau le choix du compte.
     void GoogleSignin.signOut().catch(() => undefined);
-    if (!idToken) return { kind: "erreur", raison: "config", detail: "SANS_JETON" };
+    if (typeof idToken !== "string" || !idToken.trim()) return { kind: "erreur", raison: "config", detail: "SANS_JETON" };
     return { kind: "jeton", idToken };
   } catch (erreur) {
     const code = codeDe(erreur);
@@ -137,12 +139,15 @@ export async function connecterAvecGoogle(webClientId: string): Promise<IssueGoo
   if (jeton.kind !== "jeton") return jeton;
   try {
     const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token: jeton.idToken });
-    if (error) return { kind: "erreur", raison: classerErreurGoogle(error), detail: detailDe(error) };
-    const owner = data.user?.id ?? data.session?.user.id;
-    if (!owner) return { kind: "erreur", raison: "inconnue", detail: "SANS_SESSION" };
+    if (error) return { kind: "erreur", raison: classerErreurGoogle(error), detail: "ECHANGE_REFUSE" };
+    // Une identité sans session ne permet pas de charger le compte.
+    const owner = data?.session?.user?.id;
+    if (!owner || (data.user?.id && data.user.id !== owner)) {
+      return { kind: "erreur", raison: "inconnue", detail: "SANS_SESSION" };
+    }
     return { kind: "connecte", owner };
   } catch (erreur) {
-    return { kind: "erreur", raison: classerErreurGoogle(erreur), detail: detailDe(erreur) };
+    return { kind: "erreur", raison: classerErreurGoogle(erreur), detail: "ECHANGE_REFUSE" };
   }
 }
 

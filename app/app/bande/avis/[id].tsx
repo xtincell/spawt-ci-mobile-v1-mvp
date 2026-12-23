@@ -6,8 +6,9 @@
 // (`is_seed = false`). Le statut du passage et « Utile » attendent la migration 0106 : sans elle, ils
 // se cachent, le reste de l'avis s'affiche.
 
+import { MotionPressable } from "../../../src/motion";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -77,7 +78,7 @@ function BandeAvis() {
   return (
     <BandePage testID="bande-avis">
       <BandeTop title={t("betaSocial.avis.title", { name: review.display_name })} />
-      <Pressable
+      <MotionPressable
         testID="bande-avis-place"
         accessibilityRole="button"
         accessibilityLabel={t("betaSocial.fil.fiche_aria", { place: review.place.name })}
@@ -93,11 +94,11 @@ function BandeAvis() {
           <Ico name="chevron-right" size={20} color={colors.brand.deep} />
           <PressVeil pressed={pressed} radius={radius.lg} />
         </>}
-      </Pressable>
+      </MotionPressable>
 
       <View style={{ marginHorizontal: spacing.base, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.xs, gap: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.hairline }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <Pressable
+          <MotionPressable
             testID="bande-avis-who"
             accessibilityRole="button"
             accessibilityLabel={t("betaSocial.fil.who_aria", { name: review.display_name, stade: stade || t("betaSocial.fil.spawter") })}
@@ -112,7 +113,7 @@ function BandeAvis() {
               </View>
               <PressVeil pressed={pressed} radius={radius.md} />
             </>}
-          </Pressable>
+          </MotionPressable>
           {note ? <BandeNote big value={note} label={t("betaSocial.fil.note_aria", { note })} /> : null}
         </View>
 
@@ -143,7 +144,7 @@ function BandeAvis() {
         {!own ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border.hairline }}>
             {useful.available ? (
-              <Pressable
+              <MotionPressable
                 testID="bande-avis-useful"
                 accessibilityRole="button"
                 accessibilityLabel={t("betaSocial.useful_aria", { name: review.display_name })}
@@ -154,18 +155,18 @@ function BandeAvis() {
                   borderRadius: radius.full, borderWidth: 1,
                   borderColor: useful.isOn(review.id) ? colors.brand.accent : colors.border.hairline,
                   backgroundColor: useful.isOn(review.id) ? colors.surface.subtle : colors.surface.raised,
-                  transform: [{ scale: pressed ? 0.98 : 1 }],
+                  opacity: pressed ? 0.88 : 1,
                 })}
               >
                 <BandeIco name="ampoule" size={20} color={useful.isOn(review.id) ? colors.brand.accent : colors.brand.deep} filled={useful.isOn(review.id)} />
                 <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("betaSocial.useful")}</Text>
-              </Pressable>
+              </MotionPressable>
             ) : <View />}
             {me ? (
-              <Pressable testID="bande-avis-report" accessibilityRole="button" onPress={() => setReporting(true)}
+              <MotionPressable testID="bande-avis-report" accessibilityRole="button" onPress={() => setReporting(true)}
                 style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm }}>
                 <Text style={{ ...preset.body, fontFamily: "Gotham-Medium", color: colors.text.secondary }}>{t("betaSocial.avis.report")}</Text>
-              </Pressable>
+              </MotionPressable>
             ) : null}
           </View>
         ) : <View style={{ height: spacing.sm }} />}

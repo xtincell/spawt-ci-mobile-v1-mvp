@@ -7,7 +7,8 @@
 // utilisateur (réservé exploitation interne) : le verso rend les axes en
 // barres horizontales (AxisBar) pour tous les tiers.
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useReducedMotion } from "../motion";
 import { Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
@@ -43,7 +44,7 @@ interface Props {
   onAvatarPress?: () => void;
 }
 
-const FLIP_DURATION_MS = 600;
+const FLIP_DURATION_MS = 390;
 
 function CardFlipTarget({
   children,
@@ -109,6 +110,8 @@ export function SpawterCard({
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
   const flipProgress = useSharedValue(0);
+  const reduced = useReducedMotion();
+  const face = useRef<0 | 1>(0);
 
   // Quelle face est devant. Ce n'est PAS un doublon de `flipProgress` : il
   // sert au test de contact, qui vit côté React, pas côté animation.
@@ -125,9 +128,11 @@ export function SpawterCard({
   const [versoDevant, setVersoDevant] = useState(false);
 
   const handleFlip = useCallback(() => {
-    const target = flipProgress.value > 0.5 ? 0 : 1;
+    // Reverse the intended face even if the first turn is still in progress.
+    const target = face.current === 1 ? 0 : 1;
+    face.current = target;
     setVersoDevant(target === 1);
-    flipProgress.value = withTiming(target, {
+    flipProgress.value = reduced ? target : withTiming(target, {
       duration: FLIP_DURATION_MS,
       easing: Easing.inOut(Easing.cubic),
     });
@@ -135,7 +140,11 @@ export function SpawterCard({
       name: "spawter_card_flipped",
       properties: { to: target === 0 ? "recto" : "verso" },
     });
-  }, [flipProgress]);
+  }, [flipProgress, reduced]);
+
+  useEffect(() => {
+    if (reduced) flipProgress.value = face.current;
+  }, [reduced, flipProgress]);
 
   // CR finding m2 — cleanup au unmount pour éviter "writing to shared value of
   // unmounted component" si navigation rapide pendant mid-flip.
@@ -183,6 +192,8 @@ export function SpawterCard({
         // La face cachée ne doit rien intercepter — sinon elle vole les taps
         // destinés aux boutons de la face visible.
         pointerEvents={versoDevant ? "none" : "auto"}
+        accessibilityElementsHidden={versoDevant}
+        importantForAccessibility={versoDevant ? "no-hide-descendants" : "auto"}
         style={[
           { position: "absolute", inset: 0, borderRadius: theme.radius.card, overflow: "hidden" },
           rectoStyle,
@@ -294,6 +305,8 @@ export function SpawterCard({
 
       <Animated.View
         pointerEvents={versoDevant ? "auto" : "none"}
+        accessibilityElementsHidden={!versoDevant}
+        importantForAccessibility={versoDevant ? "auto" : "no-hide-descendants"}
         style={[
           { position: "absolute", inset: 0, borderRadius: theme.radius.card, overflow: "hidden" },
           versoStyle,

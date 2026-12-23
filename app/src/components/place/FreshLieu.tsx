@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { Image, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Image, Text, View, useWindowDimensions } from "react-native";
+import { MotionPressable } from "../../motion";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -155,7 +156,7 @@ export function FreshLieu({ place, name, onHours, onCall, onWhatsApp }: Props) {
       </View>
 
       {hasPublishedHours(place.hours) ? (
-        <Pressable testID="fiche-horaires" accessibilityRole="button" onPress={onHours}
+        <MotionPressable scaleTo={1} testID="fiche-horaires" accessibilityRole="button" onPress={onHours}
           accessibilityLabel={[`${words.main} ${words.sub}`.trim() + ".", closedDays.length ? t("betaFiche.hours.closed_days", { days: closedDays.join(", ") }) : "",
             seen ?? "", t("betaFiche.hours.see_week")].filter(Boolean).join(" ")}
           style={{ minHeight: 56, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, gap: spacing.xs, borderRadius: radius.md, overflow: "hidden",
@@ -177,21 +178,21 @@ export function FreshLieu({ place, name, onHours, onCall, onWhatsApp }: Props) {
           </View>
           {seen ? <Text testID="fiche-horaires-vus" style={{ ...preset.small, color: colors.text.secondary }}>{seen}</Text> : null}
           </>}
-        </Pressable>
+        </MotionPressable>
       ) : null}
 
       {tiles.length ? <>
         <Text accessibilityRole="header" style={{ ...strong, color: colors.text.primary }}>{t("betaFiche.invite_heading")}</Text>
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           {tiles.map((tile) => (
-            <Pressable key={tile} testID={`fiche-tuile-${tile}`} accessibilityRole="button" accessibilityLabel={t(`betaFiche.tile_aria.${tile}`, { name })}
+            <MotionPressable key={tile} testID={`fiche-tuile-${tile}`} accessibilityRole="button" accessibilityLabel={t(`betaFiche.tile_aria.${tile}`, { name })}
               onPress={() => onTile(tile)}
               style={({ pressed }) => ({ width: tileWidth, minHeight: 72, alignItems: "center", justifyContent: "center", gap: spacing.xs,
                 paddingVertical: spacing.sm, paddingHorizontal: 2, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed",
-                borderColor: colors.brand.deep, backgroundColor: colors.surface.raised, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                borderColor: colors.brand.deep, backgroundColor: colors.surface.raised, opacity: pressed ? 0.82 : 1 })}>
               {TILE_ICON[tile](colors.brand.deep)}
               <Text numberOfLines={2} style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.brand.deep, textAlign: "center" }}>{t(`betaFiche.tile.${tile}`)}</Text>
-            </Pressable>
+            </MotionPressable>
           ))}
         </View>
       </> : null}

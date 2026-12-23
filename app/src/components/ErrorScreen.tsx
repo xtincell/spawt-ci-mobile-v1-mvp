@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import { MotionPressable } from "../motion";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -57,7 +58,7 @@ export function ErrorScreen({ title, body, onRetry, onBack, supportContext }: {
       ) : null}
       <View style={{ alignSelf: "stretch", gap: theme.spacing.sm, marginTop: theme.spacing.base }}>
         {onRetry ? (
-          <Pressable
+          <MotionPressable
             testID="error-screen-retry"
             accessibilityRole="button"
             accessibilityLabel={t("common.retry")}
@@ -74,10 +75,10 @@ export function ErrorScreen({ title, body, onRetry, onBack, supportContext }: {
             <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.inverse }}>
               {t("common.retry")}
             </Text>
-          </Pressable>
+          </MotionPressable>
         ) : null}
         {onBack ? (
-          <Pressable
+          <MotionPressable
             testID="error-screen-back"
             accessibilityRole="button"
             accessibilityLabel={t("common.back")}
@@ -95,13 +96,13 @@ export function ErrorScreen({ title, body, onRetry, onBack, supportContext }: {
             <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>
               {t("common.back")}
             </Text>
-          </Pressable>
+          </MotionPressable>
         ) : null}
         {betaBug ? (
           <BugReportButton variant="link" align="center" testID="error-screen-bug"
             {...(supportContext === "data_load" ? { context: "data_load" as const } : {})} />
         ) : supportContext ? (
-          <Pressable
+          <MotionPressable
             accessibilityRole="button"
             onPress={() => router.push(`/support?context=${supportContext}` as never)}
             style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}
@@ -109,7 +110,7 @@ export function ErrorScreen({ title, body, onRetry, onBack, supportContext }: {
             <Text style={{ ...theme.typography.preset.small, color: theme.colors.brand.accent }}>
               {t("support.error_link")}
             </Text>
-          </Pressable>
+          </MotionPressable>
         ) : null}
       </View>
     </View>

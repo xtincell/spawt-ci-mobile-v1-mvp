@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
-import { Animated, Platform, View } from "react-native";
+import { Animated, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
+import { useIndicatorPulse } from "./useIndicatorPulse";
 
 /**
  * Gabarits d'attente de l'accueil : la forme des cartes s'affiche tout de suite,
@@ -8,17 +8,7 @@ import { useTheme } from "../theme/ThemeProvider";
  */
 export function FeedSkeleton({ count = 3 }: { count?: number }) {
   const theme = useTheme();
-  const pulse = useRef(new Animated.Value(0.55)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: Platform.OS !== "web" }),
-        Animated.timing(pulse, { toValue: 0.55, duration: 650, useNativeDriver: Platform.OS !== "web" }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
+  const pulse = useIndicatorPulse(count > 0 ? "feed" : undefined);
   const block = theme.colors.surface.subtle;
   return (
     <Animated.View

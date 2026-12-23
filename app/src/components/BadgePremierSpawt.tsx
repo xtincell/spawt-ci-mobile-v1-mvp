@@ -2,14 +2,8 @@
 // PRD §3.1 Feature 13 + cahier §5.5 — moment quasi-rituel, **pas** Duolingo
 // (PRD §9.3, project-context §Voix du Chat). Pas de confettis, pas de son ding.
 
-import { useEffect } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import { MotionModal, MotionPressable, MotionView } from "../motion";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -23,41 +17,22 @@ interface Props {
 export function BadgePremierSpawt({ visible, place_name, onDismiss }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const opacity = useSharedValue(0);
-
-  useEffect(() => {
-    if (visible) {
-      opacity.value = withTiming(1, {
-        duration: 300,
-        easing: Easing.out(Easing.ease),
-      });
-    } else {
-      opacity.value = 0;
-    }
-  }, [visible, opacity]);
-
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <Modal
+    <MotionModal
       visible={visible}
       animationType="fade"
       transparent
       onRequestClose={onDismiss}
     >
-      <Animated.View
-        style={[
-          {
-            flex: 1,
-            backgroundColor: theme.colors.surface.inverse,
-            alignItems: "center",
-            justifyContent: "center",
-            padding: theme.spacing.xl,
-          },
-          fadeStyle,
-        ]}
-      >
-        <View
+      <View accessibilityViewIsModal style={{
+          flex: 1,
+          backgroundColor: theme.colors.surface.inverse,
+          alignItems: "center",
+          justifyContent: "center",
+          padding: theme.spacing.xl,
+        }}>
+        <MotionView preset="pop"
           style={{
             width: 96,
             height: 96,
@@ -76,7 +51,7 @@ export function BadgePremierSpawt({ visible, place_name, onDismiss }: Props) {
           >
             ✦
           </Text>
-        </View>
+        </MotionView>
 
         <Text
           style={{
@@ -102,7 +77,7 @@ export function BadgePremierSpawt({ visible, place_name, onDismiss }: Props) {
           })}
         </Text>
 
-        <Pressable
+        <MotionPressable
           onPress={onDismiss}
           accessibilityRole="button"
           accessibilityLabel={t("badge.premier_spawt_cta")}
@@ -125,8 +100,8 @@ export function BadgePremierSpawt({ visible, place_name, onDismiss }: Props) {
           >
             {t("badge.premier_spawt_cta")}
           </Text>
-        </Pressable>
-      </Animated.View>
-    </Modal>
+        </MotionPressable>
+      </View>
+    </MotionModal>
   );
 }

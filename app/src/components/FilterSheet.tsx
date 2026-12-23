@@ -2,8 +2,9 @@
 // Multi-select chips Cuisine + Budget, single-select Distance + Note minimale,
 // CTA "Voir N spots" live count.
 
+import { MotionPressable, MotionModal } from "../motion";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getBudgetTierLabel, PLACE_BUDGET_TIERS, type PlaceBudgetTier } from "../lib/format-price";
 import { useTranslation } from "react-i18next";
@@ -103,7 +104,7 @@ export function FilterSheet({
         : t("search.filters_cta_see", { count });
 
   return (
-    <Modal
+    <MotionModal
       visible={visible}
       transparent
       animationType="slide"
@@ -142,7 +143,7 @@ export function FilterSheet({
             >
               {t("search.filters_open")}
             </Text>
-            <Pressable
+            <MotionPressable
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t("common.cancel")}
@@ -150,7 +151,7 @@ export function FilterSheet({
               style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "flex-end" }}
             >
               <Ico name="close" size={22} />
-            </Pressable>
+            </MotionPressable>
           </View>
 
           <ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.lg }}>
@@ -287,7 +288,7 @@ export function FilterSheet({
               borderTopColor: theme.colors.border.subtle,
             }}
           >
-            <Pressable
+            <MotionPressable
               onPress={clearAll}
               accessibilityRole="button"
               accessibilityLabel={t("search.filters_clear_all")}
@@ -308,8 +309,8 @@ export function FilterSheet({
               >
                 {t("search.filters_clear_all")}
               </Text>
-            </Pressable>
-            <Pressable
+            </MotionPressable>
+            <MotionPressable
               onPress={() => onApply(draft)}
               accessibilityRole="button"
               accessibilityLabel={ctaLabel}
@@ -333,10 +334,10 @@ export function FilterSheet({
               >
                 {ctaLabel}
               </Text>
-            </Pressable>
+            </MotionPressable>
           </View>
         </SafeAreaView>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }

@@ -3,9 +3,10 @@
 // Root ne rejouent aucune séquence ; un tap passe directement à la sortie.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { useMotionPreference } from "../../motion";
 import { palette } from "../../theme/tokens";
 import { WindowOpeningMark } from "./WindowOpeningMark";
 import { WINDOW_EXIT_MS } from "./window-opening-motion";
@@ -25,59 +26,48 @@ interface Props {
 
 export function AppOpening({ onFinished, onArtworkReady, start = true, ready = true, testID }: Props) {
   const { t } = useTranslation();
-  const overlayOpacity = useRef(new Animated.Value(1)).current;
-  const artworkOpacity = useRef(new Animated.Value(1)).current;
-  // Sortie en zoom : la marque avance vers l'écran pendant qu'elle laisse place à l'accueil.
-  const artworkScale = useRef(artworkOpacity.interpolate({ inputRange: [0, 1], outputRange: [1.5, 1] })).current;
+  const [overlayOpacity] = useState(() => new Animated.Value(1));
+  const [artworkOpacity] = useState(() => new Animated.Value(1));
+  const [artworkScale] = useState(() => artworkOpacity.interpolate({ inputRange: [0, 1], outputRange: [1.055, 1] }));
   const onFinishedRef = useRef(onFinished);
   onFinishedRef.current = onFinished;
   const completedRef = useRef(false);
-  const [sequenceDone, setSequenceDone] = useState(false);
+  const [sequenceDone, setSequenceDone] = useState<"animated" | "still" | null>(null);
   const [skipped, setSkipped] = useState(false);
   // Attendre la préférence évite de lancer un mouvement avant sa lecture.
-  const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
-  const onMotionDone = useCallback(() => setSequenceDone(true), []);
+  const reduceMotion = useMotionPreference();
+  const onMotionDone = useCallback(() => setSequenceDone(current => current ?? "animated"), []);
+  const staticPose = reduceMotion === true || skipped || sequenceDone === "still";
 
   useEffect(() => {
-    let active = true;
-    let changed = false;
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
-      changed = true;
-      if (active) setReduceMotion(value);
-    });
-    void AccessibilityInfo.isReduceMotionEnabled().then(
-      (value) => { if (active && !changed) setReduceMotion(value); },
-      () => { if (active && !changed) setReduceMotion(false); },
-    );
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reduceMotion || skipped) setSequenceDone(true);
+    if (reduceMotion || skipped) setSequenceDone("still");
   }, [reduceMotion, skipped]);
 
   useEffect(() => {
-    if (!start || !sequenceDone || !ready) return;
-    const duration = reduceMotion ? 0 : skipped ? SKIP_FADE_MS : WINDOW_EXIT_MS;
+    if (!start || !sequenceDone || !ready || completedRef.current) return;
+    const finish = () => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      onFinishedRef.current();
+    };
+    if (reduceMotion !== false) {
+      finish();
+      return;
+    }
+    const duration = skipped ? SKIP_FADE_MS : WINDOW_EXIT_MS;
     // L'accueil contient aussi Moka, à une autre échelle et position. Retirer
     // d'abord l'illustration évite deux mascottes superposées pendant le fondu.
     const fade = Animated.sequence([
       Animated.timing(artworkOpacity, {
-        toValue: 0, duration: duration / 2, useNativeDriver: USE_NATIVE_DRIVER,
+        toValue: 0, duration: duration * 0.44, easing: Easing.in(Easing.quad), useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(overlayOpacity, {
-        toValue: 0, duration: duration / 2, useNativeDriver: USE_NATIVE_DRIVER,
+        toValue: 0, duration: duration * 0.56, easing: Easing.out(Easing.cubic), useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]);
     fade.start(({ finished }) => {
       // stop() appelle aussi le callback, avec finished=false.
-      if (finished && !completedRef.current) {
-        completedRef.current = true;
-        onFinishedRef.current();
-      }
+      if (finished) finish();
     });
     return () => fade.stop();
   }, [start, sequenceDone, ready, reduceMotion, skipped, overlayOpacity, artworkOpacity]);
@@ -98,10 +88,11 @@ export function AppOpening({ onFinished, onArtworkReady, start = true, ready = t
         testID="app-opening-skip"
       >
         <View style={styles.root}>
-          <Animated.View style={[styles.artwork, { opacity: artworkOpacity, transform: [{ scale: artworkScale }] }]}>
+          <Animated.View style={[styles.artwork, { opacity: artworkOpacity }, !staticPose && reduceMotion === false && { transform: [{ scale: artworkScale }] }]}>
             <WindowOpeningMark
-              animate={start && reduceMotion === false && !skipped}
-              staticPose={reduceMotion === true || skipped}
+              animate={start && reduceMotion === false && !skipped && !sequenceDone}
+              preload={reduceMotion === false}
+              staticPose={staticPose}
               onDone={onMotionDone}
               onReady={onArtworkReady}
             />

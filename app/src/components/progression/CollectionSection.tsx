@@ -3,8 +3,9 @@
 // rotateY interpolé, backfaceVisibility hidden). Mémoire d'identité, pas un
 // trophée — les cartes ne se comparent pas, elles se collectionnent.
 
-import { useCallback, useEffect, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { MotionPressable, useReducedMotion } from "../../motion";
+import { useEffect, useRef, useState } from "react";
+import { Image, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   cancelAnimation,
@@ -23,7 +24,7 @@ import { isArchetypeKey } from "../../lib/archetype-engine";
 import { groupCardsByRarity } from "../../lib/progression-engine";
 import type { OwnedCard } from "../../types/progression";
 
-const FLIP_DURATION_MS = 500;
+const FLIP_DURATION_MS = 320;
 
 interface Props {
   cards: readonly OwnedCard[];
@@ -91,22 +92,21 @@ function CollectibleCardTile({ card }: { card: OwnedCard }) {
   const flipProgress = useSharedValue(0);
   const [imageFailed, setImageFailed] = useState(false);
 
-  const handleFlip = useCallback(() => {
-    const target = flipProgress.value > 0.5 ? 0 : 1;
-    flipProgress.value = withTiming(target, {
-      duration: FLIP_DURATION_MS,
-      easing: Easing.inOut(Easing.cubic),
-    });
-  }, [flipProgress]);
+  const reduced = useReducedMotion();
+  const [back, setBack] = useState(false);
+  const lastFace = useRef(back);
 
-  // Cleanup au unmount (même garde m2 que SpawterCard) : navigation rapide
-  // mid-flip ne doit pas écrire sur une shared value démontée.
-  useEffect(
-    () => () => {
-      cancelAnimation(flipProgress);
-    },
-    [flipProgress],
-  );
+  // Chaque toucher inverse la face demandée, même au début du retournement.
+  useEffect(() => {
+    const target = back ? 1 : 0;
+    const changed = lastFace.current !== back;
+    lastFace.current = back;
+    if (reduced || !changed) { flipProgress.value = target; return; }
+    flipProgress.value = withTiming(target, {
+      duration: FLIP_DURATION_MS, easing: Easing.inOut(Easing.cubic),
+    });
+    return () => cancelAnimation(flipProgress);
+  }, [back, reduced, flipProgress]);
 
   const rectoStyle = useAnimatedStyle(() => {
     const rotateY = `${interpolate(flipProgress.value, [0, 1], [0, 180])}deg`;
@@ -120,7 +120,7 @@ function CollectibleCardTile({ card }: { card: OwnedCard }) {
     const rotateY = `${interpolate(flipProgress.value, [0, 1], [180, 360])}deg`;
     return {
       transform: [{ perspective: 1000 }, { rotateY }],
-      opacity: flipProgress.value > 0.5 ? 1 : 0,
+      opacity: flipProgress.value >= 0.5 ? 1 : 0,
       backfaceVisibility: "hidden" as const,
     };
   });
@@ -131,8 +131,9 @@ function CollectibleCardTile({ card }: { card: OwnedCard }) {
       : null;
 
   return (
-    <Pressable
-      onPress={handleFlip}
+    <MotionPressable
+      onPress={() => setBack(previous => !previous)}
+      accessibilityValue={{ text: back ? (card.verso_text ?? card.title) : card.title }}
       accessibilityRole="button"
       accessibilityLabel={t("progression.card_flip_aria", { title: card.title })}
       testID={`collectible-card-${card.code}`}
@@ -229,7 +230,7 @@ function CollectibleCardTile({ card }: { card: OwnedCard }) {
           </Text>
         </View>
       </Animated.View>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

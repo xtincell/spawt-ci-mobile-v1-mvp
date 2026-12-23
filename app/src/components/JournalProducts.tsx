@@ -1,6 +1,7 @@
+import { MotionPressable } from "../motion";
 import { editorialColors } from "../theme/tokens";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { SpawtCheckin } from "../types/spawt";
@@ -91,7 +92,7 @@ export function JournalProducts({ item, menu, canOpen }: {
         <Text style={{fontFamily:"KlinsmanTypefaceBold",fontSize:18,lineHeight:22,color:editorialColors.white}}>{product.name}</Text>
         {price ? <Text style={{fontFamily:"Gotham-Bold",fontSize:12,lineHeight:17,color:editorialColors.sun}}>{price}</Text> : null}
       </>;
-      return <Pressable key={productKey(product)} disabled={!link} accessibilityRole={link?"button":undefined}
+      return <MotionPressable key={productKey(product)} disabled={!link} accessibilityRole={link?"button":undefined}
         testID={"journal-product-"+item.id+"-"+index}
         onPress={() => { if (link) router.push({pathname:"/place/[id]",params:{id:item.place_id,tab:"menu",dish:link}}); }}
         style={({pressed})=>({...(duo?{flex:1,minWidth:0}:{}),opacity:pressed?.86:1})}>
@@ -99,7 +100,7 @@ export function JournalProducts({ item, menu, canOpen }: {
           badge={link?<Ico name="arrow-right" size={17} color={editorialColors.white}/>:null}>
           {contents}
         </ProductArt>
-      </Pressable>;
+      </MotionPressable>;
     })}
   </View>;
 }

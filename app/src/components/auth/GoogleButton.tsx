@@ -12,10 +12,11 @@
 //
 // Mode démo / config absente : graceful no-op + toast — pas de crash.
 
+import { MotionPressable } from "../../motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as Google from "expo-auth-session/providers/google";
@@ -87,12 +88,8 @@ export function GoogleButton(props: Props) {
  * ne pas annoncer « Ou continue avec » au-dessus de rien.
  */
 export function googleSignInAvailable(): boolean {
-  const identifiantPresent = Boolean(
-    readClientId("googleClientId") ||
-      readClientId("googleIosClientId") ||
-      readClientId("googleAndroidClientId"),
-  );
-  return isSupabaseConfigured && identifiantPresent;
+  const plateforme = Platform.OS === "ios" ? "googleIosClientId" : Platform.OS === "android" ? "googleAndroidClientId" : null;
+  return isSupabaseConfigured && Boolean(readClientId("googleClientId") || (plateforme && readClientId(plateforme)));
 }
 
 function GoogleButtonConfigure({ onError }: Props) {
@@ -171,7 +168,7 @@ function GoogleButtonConfigure({ onError }: Props) {
     }
     const idToken =
       typeof response.params?.id_token === "string" ? response.params.id_token : null;
-    if (!idToken || !rawNonce) {
+    if (!idToken?.trim() || !rawNonce) {
       setBusy(false);
       onError?.("auth.error_google_unavailable");
       return;
@@ -181,13 +178,13 @@ function GoogleButtonConfigure({ onError }: Props) {
     processedTokenRef.current = idToken;
     void (async () => {
       try {
-        const { error: signInErr } = await supabase.auth.signInWithIdToken({
+        const { data, error: signInErr } = await supabase.auth.signInWithIdToken({
           provider: "google",
           token: idToken,
           nonce: rawNonce,
         });
-        if (signInErr) {
-          if (__DEV__) console.warn("[google-button] signInWithIdToken failed", signInErr);
+        const owner = data?.session?.user?.id;
+        if (signInErr || !owner || (data.user?.id && data.user.id !== owner)) {
           onError?.("auth.error_google_unavailable");
           return;
         }
@@ -196,6 +193,8 @@ function GoogleButtonConfigure({ onError }: Props) {
           properties: { method: "google", demo: !isSupabaseConfigured },
         });
         router.push("/(onboarding)/profile");
+      } catch {
+        onError?.("auth.error_google_unavailable");
       } finally {
         setBusy(false);
       }
@@ -246,7 +245,7 @@ function GoogleButtonConfigure({ onError }: Props) {
   }, [busy, configured, cryptoReady, nonceReady, onError, promptAsync, request]);
 
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
       disabled={disabled}
       testID="auth-google-button"
@@ -276,6 +275,6 @@ function GoogleButtonConfigure({ onError }: Props) {
           {t("auth.google")}
         </Text>
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }

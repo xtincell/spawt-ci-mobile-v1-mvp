@@ -1,3 +1,4 @@
+import { MotionPressable } from "../../src/motion";
 import { FeatureLoading } from "../../src/components/FeatureLoading";
 import { useContentRevision } from "../../src/lib/content-sync";
 import { DataLoadNotice } from "../../src/components/DataLoadNotice";
@@ -18,7 +19,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   Text,
   View,
 } from "react-native";
@@ -163,7 +163,7 @@ export default function ExploreCollectionScreen() {
           gap: theme.spacing.base,
         }}
       >
-        <Pressable
+        <MotionPressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
@@ -171,7 +171,7 @@ export default function ExploreCollectionScreen() {
           style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
         >
           <Ico name="arrow-left" size={22} />
-        </Pressable>
+        </MotionPressable>
         {detail ? (
           <View style={{ flex: 1 }}>
             <Text

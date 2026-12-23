@@ -9,8 +9,9 @@
 // Les envies des autres attendent la migration 0106 (`crew_envies`) : sans elle, seules les tiennes
 // s'affichent. Un code reçu de vive voix se saisit ici (« J'ai un code »).
 
+import { MotionPressable, MotionView } from "../../src/motion";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -170,16 +171,16 @@ function Decider() {
   const choice = (id: string, who: string[] | null, index: number) => {
     const place: PlaceWithAdn | undefined = byId.get(id);
     if (!place) return selected.includes(id) ? (
-      <Pressable key={id} testID={`bande-remove-${id}`} accessibilityRole="button" disabled={sending}
+      <MotionPressable key={id} testID={`bande-remove-${id}`} accessibilityRole="button" disabled={sending}
         onPress={() => choose(id)} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.md }}>
         <Text style={{ ...preset.body, color: colors.state.danger }}>{t("betaSocial.decider.remove", { place: chosenNames.current.get(id) ?? id })}</Text>
-      </Pressable>
+      </MotionPressable>
     ) : null;
     const on = selected.includes(id);
     const note = noteOf ? noteOf(place.adn) : { rating: place.adn.total_reviews > 0 ? place.adn.weighted_rating : null, count: place.adn.total_reviews, pending: false };
     const value = formatNote(note.rating);
     return (
-      <Pressable
+      <MotionPressable scaleTo={0.988}
         key={id}
         testID={`bande-choice-${id}`}
         accessibilityRole="checkbox"
@@ -214,7 +215,7 @@ function Decider() {
           <BandeCheck on={on} />
           <PressVeil pressed={pressed} />
         </>}
-      </Pressable>
+      </MotionPressable>
     );
   };
   const group = (key: string, title: string, rows: (ReactElement | null)[]) => rows.some(Boolean) ? (
@@ -252,16 +253,16 @@ function Decider() {
             {mates.map((m) => {
               const on = withIds.includes(m.spawter_id);
               return (
-                <Pressable key={m.spawter_id} testID={`bande-mate-${m.spawter_id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                <MotionPressable key={m.spawter_id} testID={`bande-mate-${m.spawter_id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
                   accessibilityLabel={t("betaSocial.decider.mate_aria", { name: m.display_name })}
                   onPress={() => setWithIds((prev) => (on ? prev.filter((x) => x !== m.spawter_id) : [...prev, m.spawter_id]))}
-                  style={({ pressed }) => ({ width: 64, alignItems: "center", gap: spacing.xs, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+                  style={({ pressed }) => ({ width: 64, alignItems: "center", gap: spacing.xs, opacity: pressed ? 0.88 : 1 })}>
                   <View style={{ borderRadius: radius.full, borderWidth: 2, borderColor: on ? colors.brand.primary : "transparent", padding: 2 }}>
                     <SpawterAvatar url={m.avatar_url} size={48} />
-                    {on ? <View style={{ position: "absolute", right: -2, bottom: -2 }}><BandeCheck on /></View> : null}
+                    {on ? <MotionView preset="pop" style={{ position: "absolute", right: -2, bottom: -2 }}><BandeCheck on /></MotionView> : null}
                   </View>
                   <Text numberOfLines={1} style={{ ...preset.small, fontFamily: "Gotham-Medium", color: colors.text.primary }}>{m.display_name}</Text>
-                </Pressable>
+                </MotionPressable>
               );
             })}
           </View>

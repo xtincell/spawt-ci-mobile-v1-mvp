@@ -7,8 +7,9 @@
 // l'a lu ») et ce qui l'a fait bouger, relu dans les vraies données (palais-traces.ts).
 // Maquette : Beta 1/captures/palais-v2, palais-gout, palais-axe.
 
+import { MotionPressable } from "../../motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Ico } from "../primitives/Ico";
@@ -121,7 +122,7 @@ export function PalaisGoutSection({ palais, spawterId, nettete }: {
       {PALAIS_AXIS_ORDER.map((axis, i) => {
         const value = palaisAxisValue(palais, axis);
         const w = words(axis, value);
-        return <Pressable key={axis} testID={`palais-axe-${axis}`} accessibilityRole="button"
+        return <MotionPressable key={axis} testID={`palais-axe-${axis}`} accessibilityRole="button"
           accessibilityLabel={t("betaGout.palais.axis_aria", { question: w.question, answer: w.answer })}
           onPress={() => { setEverOpened(true); setOpen(axis); }}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72, paddingHorizontal: spacing.base,
@@ -134,7 +135,7 @@ export function PalaisGoutSection({ palais, spawterId, nettete }: {
             <View style={{ marginTop: spacing.xs }}><AxisSlider value={value} label={t("betaGout.palais.slider_aria", { neg: w.negName, pos: w.posName })} /></View>
           </View>
           <Ico name="chevron-right" size={20} color={colors.brand.deep} />
-        </Pressable>;
+        </MotionPressable>;
       })}
     </View>
     {open ? <PalaisAxisSheet axis={open} value={palaisAxisValue(palais, open)} traces={traces} loaded={loaded} onClose={() => setOpen(null)} /> : null}

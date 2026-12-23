@@ -1,5 +1,6 @@
+import { MotionPressable } from "../src/motion";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Share, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, Share, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -87,7 +88,7 @@ export default function SupportScreen() {
     } catch { if (currentKey.current === draftKey) setSendFailed(true); } finally { if (currentKey.current === draftKey) setSending(false); }
   };
   const body = { ...theme.typography.preset.body, color: theme.colors.text.primary };
-  const button = (label: string, onPress: () => void, id: string, disabled = false) => <Pressable testID={id} accessibilityRole="button" disabled={disabled} onPress={onPress} style={{ minHeight: 44, justifyContent: "center", opacity: disabled ? 0.5 : 1 }}><Text style={{ ...body, color: theme.colors.brand.accent }}>{label}</Text></Pressable>;
+  const button = (label: string, onPress: () => void, id: string, disabled = false) => <MotionPressable testID={id} accessibilityRole="button" disabled={disabled} onPress={onPress} style={{ minHeight: 44, justifyContent: "center", opacity: disabled ? 0.5 : 1 }}><Text style={{ ...body, color: theme.colors.brand.accent }}>{label}</Text></MotionPressable>;
   if (!ready) return <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}><ActivityIndicator accessibilityLabel={t("common.loading")} /></SafeAreaView>;
   const version = t("support.version", { version: diagnostic.version, build: diagnostic.build });
   const verified = diagnostic.checkedAt ? t("support.checked_at", { date: new Date(diagnostic.checkedAt).toLocaleString("fr-FR") }) : "";
@@ -119,7 +120,7 @@ export default function SupportScreen() {
     {bugFirst && fromScreen ? <Text testID="support-from-screen" style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{t("betaBug.from_screen", { screen: t(`betaBug.screens.${screenLabel(fromScreen)}`) })}</Text> : null}
     <Text style={body}>{t("support.private")}</Text>
     <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.base }}>
-      {(["bug", "content", "idea"] as const).map(kind => <Pressable key={kind} accessibilityRole="radio" accessibilityState={{ checked: draft.kind === kind }} disabled={sending} onPress={() => setDraft(d => ({ ...d, id: Crypto.randomUUID(), kind }))} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...body, textDecorationLine: draft.kind === kind ? "underline" : "none" }}>{t(`support.kinds.${kind}`)}</Text></Pressable>)}
+      {(["bug", "content", "idea"] as const).map(kind => <MotionPressable key={kind} accessibilityRole="radio" accessibilityState={{ checked: draft.kind === kind }} disabled={sending} onPress={() => setDraft(d => ({ ...d, id: Crypto.randomUUID(), kind }))} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...body, textDecorationLine: draft.kind === kind ? "underline" : "none" }}>{t(`support.kinds.${kind}`)}</Text></MotionPressable>)}
     </View>
     <TextInput testID="support-message" accessibilityLabel={t("support.message")} placeholder={t("support.message")} placeholderTextColor={theme.colors.text.secondary} multiline maxLength={4000} editable={ready && !sending} value={draft.message} onChangeText={message => { setReceipt(""); setDraft(d => ({ ...d, id: Crypto.randomUUID(), message })); }} style={{ ...body, minHeight: 120, textAlignVertical: "top", borderWidth: 1, borderColor: theme.colors.text.tertiary, borderRadius: theme.radius.md, padding: theme.spacing.base }} />
     {betaBug ? <BugCapturePicker previous={previousCapture} attachment={attachment} disabled={sending || picking}

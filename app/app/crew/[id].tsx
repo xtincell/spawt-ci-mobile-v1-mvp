@@ -9,10 +9,10 @@
 // automatique, invisible ici). Compteurs de votes ANONYMES — qui a voté ne
 // s'affiche jamais (sobriété sociale). Cleanup rigoureux à l'unmount (detach).
 
+import { MotionPressable } from "../../src/motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -396,14 +396,14 @@ export default function CrewSessionScreen() {
             justifyContent: "space-between",
           }}
         >
-          <Pressable
+          <MotionPressable
             accessibilityRole="button"
             accessibilityLabel={t("common.back")}
             onPress={() => router.back()}
             hitSlop={12}
           >
             <Ico name="arrow-left" size={22} color={theme.colors.text.primary} />
-          </Pressable>
+          </MotionPressable>
           <Text
             style={{
               ...theme.typography.preset.h2,
@@ -438,7 +438,7 @@ export default function CrewSessionScreen() {
             >
               {t("crew.offline_banner")}
             </Text>
-            <Pressable
+            <MotionPressable
               accessibilityRole="button"
               onPress={() => void useCrewStore.getState().refresh()}
             >
@@ -450,7 +450,7 @@ export default function CrewSessionScreen() {
               >
                 {t("crew.cta_retry")}
               </Text>
-            </Pressable>
+            </MotionPressable>
           </View>
         ) : null}
 
@@ -640,7 +640,7 @@ export default function CrewSessionScreen() {
                     </Text>
                   </View>
                 ) : (
-                  <Pressable
+                  <MotionPressable
                     accessibilityRole="button"
                     onPress={() => void onVote(p.id)}
                     style={({ pressed }) => ({
@@ -659,7 +659,7 @@ export default function CrewSessionScreen() {
                     >
                       {t("crew.cta_vote")}
                     </Text>
-                  </Pressable>
+                  </MotionPressable>
                 )}
               </View>
             ))

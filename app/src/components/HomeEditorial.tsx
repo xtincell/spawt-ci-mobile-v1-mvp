@@ -18,7 +18,8 @@ import type { PlaceWithScore } from "../lib/matching";
 import type { ModeKey } from "./ModeStories";
 import type { PlaceActivityMap } from "../lib/place-activity";
 import { CarouselNav } from "./CarouselNav";
-import { useReducedMotion } from "./GoutSheet";
+import { ModeHeader } from "./ModeHeader";
+import { useReducedMotion } from "../motion";
 import { HomePlaceCard, homeCardPhotoHeight } from "./HomePlaceCard";
 import { DEFAULT_BAND_PLACEMENT, type BandPlacement } from "./PracticalBand";
 
@@ -38,7 +39,8 @@ export function HomeEditorial({
   refreshKey = 0,
   hasGps = false,
   placement = DEFAULT_BAND_PLACEMENT,
-  viewportBottom,
+  availableHeight,
+  inlineCity,
   buttonOnly = false,
   productsEnabled = false,
 }: {
@@ -54,8 +56,9 @@ export function HomeEditorial({
   hasGps?: boolean;
   /** Où vit le bandeau pratique des cartes : sur la photo (par défaut) ou sous l'adresse. */
   placement?: BandPlacement;
-  /** Bas de la zone visible de l'accueil (au-dessus de la barre du bas), en coordonnées d'écran. */
-  viewportBottom?: number | undefined;
+  /** Espace visible entre le haut de la section et la barre de navigation. */
+  availableHeight?: number | undefined;
+  inlineCity?: string | undefined;
   buttonOnly?: boolean;
   productsEnabled?: boolean;
 }) {
@@ -96,8 +99,7 @@ export function HomeEditorial({
   const [legendHeight, setLegendHeight] = useState(0);
   // La carte entière tient à l'écran (règle d'Alexandre, 29/11/2026) : entre le haut du carrousel
   // et la barre du bas, c'est la photo qui cède la place, sans plancher autre que celui du bandeau.
-  const railBox = useRef<View>(null);
-  const [railTop, setRailTop] = useState<number | null>(null);
+  const [railTop, setRailTop] = useState(0);
   const [rest, setRest] = useState(0);
   const ids = places.map((item) => item.place.id).join("|");
   const products = useHomeProducts(productsEnabled ? ids : "", refreshKey);
@@ -105,9 +107,8 @@ export function HomeEditorial({
     setCurrent(0);
     setLegendHeight(0);
     setRest(0);
-    setRailTop(null);
     rail.current?.scrollToOffset?.({offset:0,animated:false});
-  }, [ids, placement,width]);
+  }, [ids, placement, width, inlineCity, productsEnabled]);
 
   if (mode === "selections")
     return <ExploreCollections refreshKey={refreshKey} />;
@@ -116,16 +117,14 @@ export function HomeEditorial({
   const cardWidth = Math.min(width - (productsEnabled ? (places.length===1?32:44) : theme.spacing.base + theme.spacing.md + theme.spacing.lg), 440);
   const step = cardWidth + theme.spacing.md;
   const natural = homeCardPhotoHeight(cardWidth);
-  const room = viewportBottom !== undefined && railTop !== null && rest > 0
-    ? Math.floor(viewportBottom - railTop - theme.spacing.xs * 2 - rest - theme.spacing.sm)
-    : null;
-  const photoHeight = room === null ? natural : Math.max(MIN_FITTED_PHOTO, Math.min(natural, room));
-  const measureRail = () => {
-    if (railTop !== null) return;
-    railBox.current?.measureInWindow((_x, y) => {
-      if (Number.isFinite(y) && y > 0) setRailTop(y);
-    });
-  };
+  const paddingTop = productsEnabled ? (inlineCity ? 2 : 7) : theme.spacing.xs;
+  const minimum = productsEnabled ? 104 : MIN_FITTED_PHOTO;
+  // La patte centrale dépasse de la barre. Le repère de trajet reste au-dessus.
+  const room = availableHeight === undefined ? natural
+    : availableHeight > 0 && railTop > 0 && rest > 0
+      ? Math.floor(availableHeight - railTop - paddingTop - rest - 18)
+      : minimum;
+  const photoHeight = Math.max(minimum, Math.min(natural, room));
   const onRailScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = Math.min(places.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / step)));
     setCurrent((previous) => (previous === next ? previous : next));
@@ -135,6 +134,9 @@ export function HomeEditorial({
     rail.current?.scrollToOffset({ offset: next * step, animated: !reduced });
     setCurrent(next);
   };
+  const controls = <CarouselNav editorial={productsEnabled} index={current} count={places.length}
+    onPrevious={() => go(-1)} onNext={() => go(1)}
+    previousLabel={t("home.carousel_previous")} nextLabel={t("home.carousel_next")}/>;
 
   return (
     <View
@@ -146,7 +148,7 @@ export function HomeEditorial({
     >
       {places.length > 0 ? (
         <>
-          <View
+          {inlineCity ? <ModeHeader mode={mode} tight city={inlineCity} title={t("home.discover_city",{city:inlineCity})} trailing={controls}/> : <View
             style={{
               flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.md,
               minHeight: 44, paddingHorizontal: theme.spacing.base, marginBottom: productsEnabled?0:theme.spacing.sm,
@@ -157,20 +159,12 @@ export function HomeEditorial({
               : { ...theme.typography.preset.body, fontSize: 15, lineHeight: 22, flexShrink: 1, color: theme.colors.text.secondary }}>
               {productsEnabled?t(places.length===1?"home.picked":"home.picks"):t("home.suggestions_count", { count: places.length })}
             </Text>
-            <CarouselNav
-              editorial={productsEnabled}
-              index={current}
-              count={places.length}
-              onPrevious={() => go(-1)}
-              onNext={() => go(1)}
-              previousLabel={t("home.carousel_previous")}
-              nextLabel={t("home.carousel_next")}
-            />
-          </View>
-          <View ref={railBox} onLayout={measureRail} collapsable={false}>
+            {controls}
+          </View>}
+          <View testID="home-suggestions-rail" onLayout={e=>setRailTop(Math.ceil(e.nativeEvent.layout.y))}>
           <FlatList
             ref={rail}
-            key={mode}
+            key={`${mode}/${width}/${placement}/${ids}/${!!inlineCity}/${productsEnabled}`}
             data={places}
             extraData={`${legendHeight}/${current}/${placement}/${photoHeight}`}
             keyExtractor={(item) => item.place.id}
@@ -179,7 +173,7 @@ export function HomeEditorial({
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.base,
               paddingVertical: theme.spacing.xs,
-              ...(productsEnabled?{paddingTop:7,paddingBottom:18,paddingRight:Math.max(16,width-cardWidth-theme.spacing.base)}:{}),
+              ...(productsEnabled?{paddingTop,paddingBottom:18,paddingRight:Math.max(16,width-cardWidth-theme.spacing.base)}:{}),
               gap: theme.spacing.md,
             }}
             snapToInterval={step}

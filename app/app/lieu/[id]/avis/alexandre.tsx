@@ -1,5 +1,6 @@
+import { MotionPressable } from "../../../../src/motion";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Ico } from "../../../../src/components/primitives/Ico";
@@ -31,12 +32,12 @@ export default function LeChaReviewScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.base }}>
       <ScrollView contentContainerStyle={{ alignItems: "center", paddingVertical: spacing.sm }}>
         <View style={{ width: bodyWidth, gap: spacing.base, paddingBottom: spacing.xl }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={backLabel}
+          <MotionPressable accessibilityRole="button" accessibilityLabel={backLabel}
             onPress={() => hasHistory ? router.back() : router.replace({ pathname: "/place/[id]", params: { id } })}
             style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.sm, alignSelf: "flex-start" }}>
             <Ico name="arrow-left" size={21} />
             <Text style={{ ...preset.small, color: colors.text.secondary }}>{backLabel}</Text>
-          </Pressable>
+          </MotionPressable>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.base }}>
             <View style={{ flex: 1 }}>
               <Text style={{ ...preset.overline, color: colors.brand.accent }}>{review.area} · {review.city}</Text>
@@ -80,11 +81,11 @@ export default function LeChaReviewScreen() {
           <Text testID="le-cha-review-comment" style={{ ...preset.body, lineHeight: 25, color: colors.text.primary }}>
             {review.quote}
           </Text>
-          {hasHistory && <Pressable onPress={visitPlace} accessibilityRole="link"
+          {hasHistory && <MotionPressable onPress={visitPlace} accessibilityRole="link"
             style={{ minHeight: 48, flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.sm }}>
             <Ico name="pin" color={colors.brand.accent} size={18} />
             <Text style={{ ...preset.small, color: colors.brand.accent, textDecorationLine: "underline" }}>{t("pilot.open_place")}</Text>
-          </Pressable>}
+          </MotionPressable>}
         </View>
       </ScrollView>
     </SafeAreaView>

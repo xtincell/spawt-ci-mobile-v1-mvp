@@ -16,12 +16,12 @@
 //   R4 — le champ date de naissance affiche le gabarit jj/mm/aaaa (vide) et la
 //        date au format jj/mm/aaaa (remplie), avec texte d'aide dédié.
 
+import { MotionPressable } from "../../src/motion";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { hasMeuteCalibration } from "../../src/lib/meute-heritage";
 import {
-  Pressable,
   ScrollView,
   Text,
   TextInput,
@@ -411,7 +411,7 @@ export default function ProfileScreen() {
               }}
             />
           ) : (
-            <Pressable
+            <MotionPressable
               onPress={() => setShowDobPicker(true)}
               testID="profile-dob-trigger"
               accessibilityRole="button"
@@ -448,7 +448,7 @@ export default function ProfileScreen() {
                   ? formatDob(draft.date_of_birth)
                   : t("onboarding.dob_placeholder")}
               </Text>
-            </Pressable>
+            </MotionPressable>
           )}
           {dobTooYoung ? (
             <Text
@@ -515,7 +515,7 @@ export default function ProfileScreen() {
           </View>
         ) : null}
 
-        <Pressable
+        <MotionPressable
           disabled={!valid}
           onPress={onContinue}
           testID="profile-continue"
@@ -541,7 +541,7 @@ export default function ProfileScreen() {
           >
             {t("common.continue")}
           </Text>
-        </Pressable>
+        </MotionPressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -598,7 +598,7 @@ function Choice({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
       testID={testID}
       accessibilityRole="radio"
@@ -627,7 +627,7 @@ function Choice({
       >
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

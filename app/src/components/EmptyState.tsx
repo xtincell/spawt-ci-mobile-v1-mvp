@@ -2,7 +2,8 @@
 // Composant dumb : pas de logique métier, pas d'appel i18n interne — le caller
 // passe les strings déjà résolues via t().
 
-import { View, Text, Pressable } from "react-native";
+import { MotionPressable } from "../motion";
+import { View, Text,} from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { Ico, type IconName } from "./primitives/Ico";
 import { CatMark } from "./brand/CatMark";
@@ -63,7 +64,7 @@ export function EmptyState({ icon, title, body, cta }: EmptyStateProps) {
         {body}
       </Text>
       {cta ? (
-        <Pressable
+        <MotionPressable
           onPress={cta.onPress}
           accessibilityRole="button"
           accessibilityLabel={cta.label}
@@ -82,7 +83,7 @@ export function EmptyState({ icon, title, body, cta }: EmptyStateProps) {
           <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>
             {cta.label}
           </Text>
-        </Pressable>
+        </MotionPressable>
       ) : null}
     </View>
   );

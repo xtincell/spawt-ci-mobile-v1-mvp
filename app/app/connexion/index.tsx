@@ -3,10 +3,11 @@
 //   Absent : une invitation à l'ajouter, jamais un constat.
 // - Google : lié, ou une tuile en pointillé « Ajoute ton compte Google ». Un toucher ouvre le choix du
 //   compte Google puis le relie au compte existant (`linkIdentity`) : même Palais, mêmes avis.
+import { MotionPressable, MotionView } from "../../src/motion";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { useSpawterStore } from "../../src/store/spawter-store";
@@ -55,7 +56,7 @@ export default function ConnexionScreen() {
         </Text>
 
         {etat === null ? <ActivityIndicator color={theme.colors.brand.accent} /> : (
-          <>
+          <MotionView preset="rise" style={{ gap: theme.spacing.base }}>
             {etat.numero ? (
               <Ligne
                 icone={<Ico name="send" size={20} color={theme.colors.text.primary} />}
@@ -77,7 +78,7 @@ export default function ConnexionScreen() {
                 icone={<LogoGoogle size={20} />}
                 titre={t("onboardingV2.connexion_google")}
                 texte={t("onboardingV2.connexion_google_lie", { email: masquerEmail(etat.google.email) })}
-                fin={<Ico name="check" size={20} color={theme.colors.brand.accent} />}
+                fin={<MotionView preset="pop"><Ico name="check" size={20} color={theme.colors.brand.accent} /></MotionView>}
               />
             ) : (
               <Invitation
@@ -95,7 +96,7 @@ export default function ConnexionScreen() {
                 <Text testID="connexion-erreur" style={{ ...theme.typography.preset.small, color: theme.colors.state.danger }}>{message.texte}</Text>
               )
             ) : !etat.google ? <VoixDuChat texte={t("onboardingV2.lier_chat")} /> : null}
-          </>
+          </MotionView>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -121,7 +122,8 @@ function Ligne({ icone, titre, texte, fin }: { icone: React.ReactNode; titre: st
 function Invitation({ icone, titre, texte, onPress, occupe = false, testID }: { icone: React.ReactNode; titre: string; texte: string; onPress: () => void; occupe?: boolean; testID?: string }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      scaleTo={0.985}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={titre}
@@ -131,7 +133,7 @@ function Invitation({ icone, titre, texte, onPress, occupe = false, testID }: { 
       style={({ pressed }) => ({
         minHeight: 64, borderRadius: theme.radius.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: theme.colors.border.strong,
         padding: theme.spacing.md, flexDirection: "row", alignItems: "center", gap: theme.spacing.md,
-        transform: [{ scale: pressed && !occupe ? 0.98 : 1 }],
+        opacity: pressed && !occupe ? 0.88 : 1,
       })}
     >
       <Rond>{icone}</Rond>
@@ -140,7 +142,7 @@ function Invitation({ icone, titre, texte, onPress, occupe = false, testID }: { 
         <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{texte}</Text>
       </View>
       <Ico name="chevron-right" size={20} color={theme.colors.text.secondary} />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

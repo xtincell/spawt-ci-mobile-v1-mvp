@@ -10,8 +10,9 @@
 //   - Sur l'accueil, elle vient APRÈS les suggestions du jour : au-dessus, elle obligeait la carte
 //     du jour à rétrécir pour tenir à l'écran (photo au plancher, carte coupée par la barre).
 
+import { MotionPressable } from "../../motion";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTranslation } from "react-i18next";
@@ -44,7 +45,7 @@ export function WrappedBanner({ year, tables, places, onPress, onClose, flush = 
   const title = told ? t("wrapped.banner_title") : t("wrapped.banner_empty_title");
 
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={told
@@ -103,7 +104,7 @@ export function WrappedBanner({ year, tables, places, onPress, onClose, flush = 
       </View>
 
       {onClose ? (
-        <Pressable
+        <MotionPressable
           testID={`${testID}-close`}
           onPress={onClose}
           accessibilityRole="button"
@@ -117,9 +118,9 @@ export function WrappedBanner({ year, tables, places, onPress, onClose, flush = 
           <View style={{ width: 32, height: 32, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" }}>
             <Ico name="close" size={16} color={colors.text.inverse} />
           </View>
-        </Pressable>
+        </MotionPressable>
       ) : null}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

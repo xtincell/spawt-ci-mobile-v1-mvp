@@ -10,11 +10,12 @@ import { editorialColors } from "../theme/tokens";
 //   Mouvement réduit : fondus courts (120 ms), rien ne glisse ni ne rétrécit.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { miniShadow } from "../theme/cardShadow";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
+import { useReducedMotion } from "../motion";
 import { CatMark } from "./brand/CatMark";
 import { Ico } from "./primitives/Ico";
 import {
@@ -28,23 +29,6 @@ import {
 /** Les durées de la grammaire (§3 bis). Elles n'existent pas encore dans tokens.ts. */
 const MOTION = { appui: 120, geste: 160, transition: 220 } as const;
 const EASE = Easing.bezier(0.4, 0.2, 0.2, 1);
-
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
-    void AccessibilityInfo.isReduceMotionEnabled().then(
-      (value) => { if (alive) setReduce(value); },
-      () => undefined,
-    );
-    return () => {
-      alive = false;
-      subscription.remove();
-    };
-  }, []);
-  return reduce;
-}
 
 /** Libellé d'une puce : « Ouvert maintenant », ou le libellé commun de l'ambiance. */
 export function useChipLabel(): (chip: HomeChip, short?: boolean) => string {
@@ -61,16 +45,23 @@ function AmbianceChip({ chip, label, selected, onPress }: {
 }) {
   const { colors, spacing, radius, typography: { preset } } = useTheme();
   const { t } = useTranslation();
-  const reduce = useReduceMotion();
-  const on = useRef(new Animated.Value(selected ? 1 : 0)).current;
+  const reduce = useReducedMotion();
+  const [on] = useState(() => new Animated.Value(selected ? 1 : 0));
   const narrow=useWindowDimensions().width<360;
+  const lastSelected = useRef(selected);
   useEffect(() => {
-    Animated.timing(on, {
-      toValue: selected ? 1 : 0,
+    const target = selected ? 1 : 0;
+    if (lastSelected.current === selected) { on.setValue(target); return; }
+    lastSelected.current = selected;
+    const transition = Animated.timing(on, {
+      toValue: target,
       duration: reduce ? MOTION.appui : MOTION.geste,
       easing: EASE,
-      useNativeDriver: true,
-    }).start();
+      useNativeDriver: Platform.OS !== "web",
+      isInteraction: false,
+    });
+    transition.start();
+    return () => transition.stop();
   }, [selected, reduce, on]);
   const rest = on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   const shift = reduce ? 0 : on.interpolate({ inputRange: [0, 1], outputRange: [-4, 0] });
@@ -83,7 +74,7 @@ function AmbianceChip({ chip, label, selected, onPress }: {
       accessibilityLabel={label}
       accessibilityHint={t("betaAmbiances.chip_hint")}
       accessibilityState={{ selected }}
-      style={({ pressed }) => ({minHeight:44,justifyContent:"center",transform:[{scale:pressed&&!reduce?.97:1}]})}
+      style={({ pressed }) => ({minHeight:44,justifyContent:"center",opacity:pressed?.78:1})}
     >
       <View
         style={{
@@ -147,8 +138,8 @@ export function AmbianceChipRow({ chips, active, onToggle }: {
       contentContainerStyle={{
         gap: spacing.sm,
         paddingHorizontal: spacing.base,
-        paddingTop: 3,
-        paddingBottom: 5,
+        paddingTop: 2,
+        paddingBottom: 2,
       }}
     >
       {chips.map((chip) => (
@@ -238,7 +229,7 @@ export function AmbianceZeroState({ analysis, activeCount, onRemove, onClear }: 
                 borderWidth: 1,
                 borderColor: colors.border.hairline,
                 backgroundColor: colors.surface.raised,
-                transform: [{ scale: pressed ? 0.98 : 1 }],
+                opacity: pressed ? 0.78 : 1,
               })}
             >
               <Ico name="close" size={24} color={colors.brand.deep} />
@@ -258,22 +249,24 @@ export function AmbianceZeroState({ analysis, activeCount, onRemove, onClear }: 
 
 /** Le contenu qui suit les puces se recalcule en fondu, sans glisser, à chaque changement de `token`. */
 export function RecalcFade({ token, children }: { token: string; children: ReactNode }) {
-  const reduce = useReduceMotion();
-  const opacity = useRef(new Animated.Value(1)).current;
-  const first = useRef(true);
+  const reduce = useReducedMotion();
+  const [opacity] = useState(() => new Animated.Value(1));
+  const lastToken = useRef(token);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
+    if (token === lastToken.current || reduce) {
+      lastToken.current = token;
+      opacity.setValue(1);
       return;
     }
-    opacity.setValue(0);
-    Animated.timing(opacity, {
-      toValue: 1,
-      duration: reduce ? MOTION.appui : MOTION.transition,
-      easing: EASE,
-      useNativeDriver: true,
-    }).start();
-    // `reduce` ne relance pas le fondu : seul un changement de puces le fait.
-  }, [token]);
+    lastToken.current = token;
+    // Les changements rapides ne font jamais disparaître les résultats.
+    opacity.setValue(0.65);
+    const transition = Animated.timing(opacity, {
+      toValue: 1, duration: MOTION.transition, easing: EASE,
+      useNativeDriver: Platform.OS !== "web", isInteraction: false,
+    });
+    transition.start();
+    return () => transition.stop();
+  }, [token, reduce, opacity]);
   return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 }

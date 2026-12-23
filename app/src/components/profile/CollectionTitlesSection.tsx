@@ -2,7 +2,8 @@
 // Pas d'animation gamifiée (anti-Duolingo). Pastilles à toggle simple.
 // CR Chunk A D5 — pastille "Titre par défaut" pour désélectionner un custom.
 
-import { View, Text, Pressable } from "react-native";
+import { MotionPressable } from "../../motion";
+import { View, Text,} from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../theme/ThemeProvider";
@@ -74,7 +75,7 @@ export function CollectionTitlesSection({
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>
         {/* Pastille "Titre par défaut" (CR D5) — désélectionne le custom. */}
-        <Pressable
+        <MotionPressable
           key="__default__"
           onPress={() => {
             if (!isDefaultActive) onClearDisplayed();
@@ -106,12 +107,12 @@ export function CollectionTitlesSection({
           >
             {t("profile.title_default_label")}
           </Text>
-        </Pressable>
+        </MotionPressable>
 
         {sorted.map((row) => {
           const isDisplayed = row.title_key === displayedTitleKey && !isDefaultActive;
           return (
-            <Pressable
+            <MotionPressable
               key={row.id}
               onPress={() => {
                 if (!isDisplayed) onSetDisplayed(row.title_key);
@@ -143,7 +144,7 @@ export function CollectionTitlesSection({
               >
                 {t(row.title_key)}
               </Text>
-            </Pressable>
+            </MotionPressable>
           );
         })}
       </View>

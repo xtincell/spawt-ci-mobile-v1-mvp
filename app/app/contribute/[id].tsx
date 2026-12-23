@@ -1,5 +1,6 @@
+import { MotionPressable } from "../../src/motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -99,7 +100,7 @@ export default function ContributeScreen() {
     } finally { setBusy(false); }
   };
   const body = { ...theme.typography.preset.body, color: theme.colors.text.primary };
-  const button = (label: string, action: () => void, testID: string, disabled = false) => <Pressable testID={testID} accessibilityRole="button" onPress={action} disabled={disabled} style={{ minHeight: 44, justifyContent: "center", opacity: disabled ? 0.45 : 1 }}><Text style={{ ...body, color: theme.colors.brand.accent }}>{label}</Text></Pressable>;
+  const button = (label: string, action: () => void, testID: string, disabled = false) => <MotionPressable testID={testID} accessibilityRole="button" onPress={action} disabled={disabled} style={{ minHeight: 44, justifyContent: "center", opacity: disabled ? 0.45 : 1 }}><Text style={{ ...body, color: theme.colors.brand.accent }}>{label}</Text></MotionPressable>;
   const inputStyle = { ...body, borderWidth: 1, borderColor: theme.colors.text.tertiary, borderRadius: theme.radius.md, padding: theme.spacing.base };
   if (!ready) return <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}><ActivityIndicator accessibilityLabel={t("common.loading")} /></SafeAreaView>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface.base }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.sm }}>
@@ -107,7 +108,7 @@ export default function ContributeScreen() {
     <Text accessibilityRole="header" style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }}>{t("contribution.title")}</Text>
     {name ? <Text style={body}>{name}</Text> : null}
     <Text style={body}>{t("contribution.intro")}</Text>
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.base }}>{(["menu", "location"] as const).map(kind => <Pressable key={kind} testID={`contribution-kind-${kind}`} accessibilityRole="radio" accessibilityState={{ checked: draft.kind === kind }} disabled={busy} onPress={() => change({ kind })} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...body, textDecorationLine: draft.kind === kind ? "underline" : "none" }}>{t(`contribution.kind.${kind}`)}</Text></Pressable>)}</View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.base }}>{(["menu", "location"] as const).map(kind => <MotionPressable key={kind} testID={`contribution-kind-${kind}`} accessibilityRole="radio" accessibilityState={{ checked: draft.kind === kind }} disabled={busy} onPress={() => change({ kind })} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...body, textDecorationLine: draft.kind === kind ? "underline" : "none" }}>{t(`contribution.kind.${kind}`)}</Text></MotionPressable>)}</View>
     {rewards ? <Text style={body}>{t("contribution.reward", { count: rewards[draft.kind] })}</Text> : null}
     {draft.kind === "menu" ? <>
       <Text style={body}>{t("contribution.menu_help")}</Text>
@@ -116,7 +117,7 @@ export default function ContributeScreen() {
       {draft.photos.map((uri, index) => <View key={uri}><Image source={{ uri }} resizeMode="contain" style={{ width: "100%", height: 200 }} />{button(t("contribution.remove_photo", { number: index + 1 }), () => change({ photos: draft.photos.filter((_, i) => i !== index) }), `contribution-remove-${index}`, busy)}</View>)}
       <Text style={body}>{t("contribution.price")}</Text><TextInput testID="contribution-price" accessibilityLabel={t("contribution.price")} keyboardType="number-pad" maxLength={7} value={draft.price} onChangeText={price => change({ price })} editable={ready && !busy} style={inputStyle} />
       <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{t("contribution.price_help")}</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.base }}>{["", "1", "2", "3"].map(tier => <Pressable key={tier} accessibilityRole="radio" accessibilityState={{ checked: draft.tier === tier }} disabled={busy} onPress={() => change({ tier })} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...body, textDecorationLine: draft.tier === tier ? "underline" : "none" }}>{t(`contribution.tier.${tier || "unknown"}`)}</Text></Pressable>)}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.base }}>{["", "1", "2", "3"].map(tier => <MotionPressable key={tier} accessibilityRole="radio" accessibilityState={{ checked: draft.tier === tier }} disabled={busy} onPress={() => change({ tier })} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...body, textDecorationLine: draft.tier === tier ? "underline" : "none" }}>{t(`contribution.tier.${tier || "unknown"}`)}</Text></MotionPressable>)}</View>
     </> : <>
       <Text style={body}>{t("contribution.gps_help")}</Text>
       {button(t("contribution.locate"), () => void locate(), "contribution-locate", busy)}

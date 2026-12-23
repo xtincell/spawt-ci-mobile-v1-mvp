@@ -7,13 +7,13 @@
 // Grammaire : bouton plein de 48 aux coins pleins, bouton à contour de 2, cibles de 44 au moins,
 // pression à 0,98 (mouvement réduit : le fond fonce, sans échelle), une action = un libellé.
 
+import { MotionPressable, MotionView } from "../../motion";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useTheme } from "../../theme/ThemeProvider";
-import { useReducedMotion } from "../GoutSheet";
 import { track } from "../../lib/analytics";
 import {
   compteSansNumeroPossible,
@@ -44,7 +44,7 @@ export type ConnexionGoogle = {
  * Le parcours après le toucher : choix du compte, session, puis la suite exacte de l'OTP
  * (`recoverAuthenticatedAccount`) : compte retrouvé → l'app ; compte neuf ou incomplet → le profil.
  * Onboarding v2 (`v2`) : compte neuf → les deux accords ; profil sans Palais → la carte de Spawter.
- * Annuler ne fait rien. Chaque erreur dit quoi faire, et propose le numéro.
+ * Annuler ne fait rien. Les messages ne supposent pas que le SMS est ouvert.
  */
 export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): ConnexionGoogle {
   const { t } = useTranslation();
@@ -71,7 +71,10 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
   const lancer = useCallback(async () => {
     if (enCoursRef.current) return;
     const webClientId = googleWebClientId();
-    if (!webClientId) return;
+    if (!webClientId) {
+      setErreur(t("betaGoogle.error_closed"));
+      return;
+    }
     enCoursRef.current = true;
     setBusy(true);
     setErreur(null);
@@ -138,10 +141,10 @@ type BoutonProps = {
 /** Bouton plein (vert de l'action principale) ou à contour, 48 de haut, coins pleins. */
 export function BoutonConnexion({ variante, label, onPress, disabled = false, testID }: BoutonProps) {
   const { colors, spacing, radius, typography: { preset } } = useTheme();
-  const reduit = useReducedMotion();
   const plein = variante === "plein";
   return (
-    <Pressable
+    <MotionPressable
+      scaleTo={0.98}
       testID={testID}
       onPress={onPress}
       disabled={disabled}
@@ -157,10 +160,9 @@ export function BoutonConnexion({ variante, label, onPress, disabled = false, te
         borderWidth: plein ? 0 : 2,
         borderColor: colors.brand.accent,
         backgroundColor: plein
-          ? pressed && reduit ? colors.brand.deep : colors.brand.accent
-          : pressed && reduit ? colors.surface.subtle : colors.surface.raised,
+          ? pressed && !disabled ? colors.brand.deep : colors.brand.accent
+          : pressed && !disabled ? colors.surface.subtle : colors.surface.raised,
         opacity: disabled ? 0.6 : 1,
-        transform: [{ scale: pressed && !reduit && !disabled ? 0.98 : 1 }],
       })}
     >
       <Text
@@ -169,7 +171,7 @@ export function BoutonConnexion({ variante, label, onPress, disabled = false, te
       >
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -178,11 +180,11 @@ export function ErreurConnexion({ erreur }: { erreur: string | null }) {
   const { colors, spacing, typography: { preset } } = useTheme();
   if (!erreur) return null;
   return (
-    <View style={{ marginTop: spacing.md, gap: spacing.xs }}>
+    <MotionView preset="fade" replayKey={erreur} style={{ marginTop: spacing.md, gap: spacing.xs }}>
       <Text testID="phone-google-error" style={{ ...preset.body, color: colors.state.danger, textAlign: "center" }}>
         {erreur}
       </Text>
-    </View>
+    </MotionView>
   );
 }
 
@@ -205,7 +207,7 @@ export function ChoixConnexion({ google, onNumero, apple }: ChoixProps) {
       <Text style={{ ...preset.body, color: colors.text.secondary, marginBottom: spacing.xl }}>
         {t("betaGoogle.body")}
       </Text>
-      <View style={{ gap: spacing.md }}>
+      <MotionView preset="rise" style={{ gap: spacing.md }}>
         <BoutonConnexion
           variante="plein"
           testID="phone-google"
@@ -223,7 +225,7 @@ export function ChoixConnexion({ google, onNumero, apple }: ChoixProps) {
             onNumero();
           }}
         />
-      </View>
+      </MotionView>
       <Text style={{ ...preset.small, color: colors.text.secondary, textAlign: "center", marginTop: spacing.sm }}>
         {t("betaGoogle.phone_hint")}
       </Text>

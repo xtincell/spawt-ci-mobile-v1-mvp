@@ -1,6 +1,7 @@
 // Horaires souhaités uniquement. La disponibilité est confirmée par le lieu.
 import { useEffect, useRef, useState } from "react";
-import { Image, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Platform, ScrollView, Text, View } from "react-native";
+import { MotionPressable, MotionModal } from "../../motion";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -75,13 +76,13 @@ export function ReservationSheet({ visible, placeName, coverUrl, neighborhood, o
   const dates=Array.from({length:7},(_,i)=>plusDays(now,i));
   const slotText=slot?slot.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):t("resa.slot_unset");
   const action=(id:string,label:string,selected:boolean,press:()=>void,disabled=false)=>(
-    <Pressable key={id} accessibilityRole="button" accessibilityState={{selected,disabled}} disabled={disabled}
+    <MotionPressable key={id} accessibilityRole="button" accessibilityState={{selected,disabled}} disabled={disabled}
       testID={id} onPress={press} style={{minHeight:44,flex:1,borderRadius:radius.full,alignItems:"center",justifyContent:"center",
         backgroundColor:selected?ink:colors.surface.subtle,opacity:disabled?.4:1}}>
       <Text style={{...text,color:selected?colors.text.inverse:ink}}>{label}</Text>
-    </Pressable>
+    </MotionPressable>
   );
-  return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+  return <MotionModal visible transparent animationType="slide" onRequestClose={onClose}>
     <View style={{flex:1,justifyContent:"flex-end",backgroundColor:colors.overlay.modal}}>
       <SafeAreaView edges={["bottom"]} style={{backgroundColor:colors.surface.raised,maxHeight:"94%",overflow:"hidden",borderTopLeftRadius:radius.xl,borderTopRightRadius:radius.xl}}>
         <ScrollView contentContainerStyle={{paddingBottom:12}}>
@@ -91,7 +92,7 @@ export function ReservationSheet({ visible, placeName, coverUrl, neighborhood, o
             <LinearGradient colors={["rgba(0,0,0,.38)","transparent","rgba(0,27,21,.95)"]} style={{position:"absolute",inset:0}}/>
             <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
               <Text numberOfLines={2} style={{...text,color:colors.text.inverse,flex:1}}>{[neighborhood,t("resa.button")].filter(Boolean).join(" · ")}</Text>
-              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.cancel")} style={{width:44,height:44,alignItems:"center",justifyContent:"center",backgroundColor:colors.overlay.glass,borderRadius:22}}><Ico name="close" color={colors.text.inverse} size={20}/></Pressable>
+              <MotionPressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.cancel")} style={{width:44,height:44,alignItems:"center",justifyContent:"center",backgroundColor:colors.overlay.glass,borderRadius:22}}><Ico name="close" color={colors.text.inverse} size={20}/></MotionPressable>
             </View>
             <Text accessibilityRole="header" style={{...preset.h1,color:colors.text.inverse}}>{placeName}</Text>
           </View>
@@ -100,12 +101,12 @@ export function ReservationSheet({ visible, placeName, coverUrl, neighborhood, o
             <View style={{flexDirection:"row",gap:3}}>
               {dates.map((day,i)=>{
                 const selected=day.toDateString()===date.toDateString();
-                return <Pressable key={day.toDateString()} testID={"resa-date-"+i} onPress={()=>chooseDate(day)}
+                return <MotionPressable key={day.toDateString()} testID={"resa-date-"+i} onPress={()=>chooseDate(day)}
                   accessibilityLabel={day.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}
                   accessibilityRole="button" accessibilityState={{selected}} style={{backgroundColor:selected?colors.brand.honey:colors.surface.subtle,alignItems:"center",justifyContent:"center",minHeight:54,flex:1,borderRadius:radius.sm}}>
                   <Text style={{...text,fontSize:10}}>{day.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")}</Text>
                   <Text style={title}>{day.getDate()}</Text>
-                </Pressable>;
+                </MotionPressable>;
               })}
             </View>
             <Text style={title}>{t("resa.slot_label")}</Text>
@@ -115,9 +116,9 @@ export function ReservationSheet({ visible, placeName, coverUrl, neighborhood, o
                 return action("resa-hour-"+hour,at.getHours()+" h"+(at.getMinutes()?" 30":""),slot?.getTime()===at.getTime(),()=>setSlot(at),at<=now);
               })}
             </View>
-            {Platform.OS!=="web"&&<Pressable testID="resa-slot-field" accessibilityRole="button" onPress={()=>setPicker(picker?null:"date")} style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:44}}>
+            {Platform.OS!=="web"&&<MotionPressable testID="resa-slot-field" accessibilityRole="button" onPress={()=>setPicker(picker?null:"date")} style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:44}}>
               <Ico name="clock" size={17} color={ink}/><Text style={text}>{t("resa.slot_aria")}</Text><Ico name="chevron-right" size={16} color={ink}/>
-            </Pressable>}
+            </MotionPressable>}
             {picker&&<DateTimePicker testID="resa-slot-picker" value={slot??date} mode={Platform.OS==="ios"?"datetime":picker} display={Platform.OS==="ios"?"spinner":"default"} minimumDate={now} onChange={pick}/>}
             <Text style={title}>{t("resa.party_label")}</Text>
             <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
@@ -125,20 +126,20 @@ export function ReservationSheet({ visible, placeName, coverUrl, neighborhood, o
             </View>
             <View style={{flexDirection:"row",alignItems:"center",gap:7,backgroundColor:colors.surface.subtle,borderRadius:radius.md,paddingHorizontal:6}}>
               <Text testID="resa-slot-summary" style={{...text,flex:1,padding:7,color:expired?colors.state.danger:ink}}>{slotText}</Text>
-              {slot&&<Pressable accessibilityRole="button" accessibilityLabel={t("resa.slot_unset")} onPress={()=>setSlot(null)} style={{minHeight:44,minWidth:34,justifyContent:"center"}}><Ico name="close" size={16} color={ink}/></Pressable>}
+              {slot&&<MotionPressable accessibilityRole="button" accessibilityLabel={t("resa.slot_unset")} onPress={()=>setSlot(null)} style={{minHeight:44,minWidth:34,justifyContent:"center"}}><Ico name="close" size={16} color={ink}/></MotionPressable>}
               <StepperButton icon="arrow-down" onPress={()=>setPartySize(clampPartySize(partySize-1))} disabled={partySize<=PARTY_SIZE_MIN} aria={t("resa.party_minus_aria")} testID="resa-party-minus"/>
               <Text testID="resa-party-size" style={title}>{partySize}</Text>
               <StepperButton icon="arrow-up" onPress={()=>setPartySize(clampPartySize(partySize+1))} disabled={partySize>=PARTY_SIZE_MAX} aria={t("resa.party_plus_aria")} testID="resa-party-plus"/>
             </View>
             <Text style={{...preset.small,color:colors.text.secondary}}>{t("resa.slot_hint")}</Text>
-            <Pressable testID="resa-confirm" accessibilityRole="button" disabled={expired||busy} accessibilityState={{disabled:expired||busy}} onPress={()=>void submit()} style={{flexDirection:"row",minHeight:50,borderRadius:radius.full,paddingHorizontal:20,backgroundColor:ink,opacity:expired||busy?.5:1,alignItems:"center",justifyContent:"space-between"}}>
+            <MotionPressable testID="resa-confirm" accessibilityRole="button" disabled={expired||busy} accessibilityState={{disabled:expired||busy}} onPress={()=>void submit()} style={{flexDirection:"row",minHeight:50,borderRadius:radius.full,paddingHorizontal:20,backgroundColor:ink,opacity:expired||busy?.5:1,alignItems:"center",justifyContent:"space-between"}}>
               <Text style={{...title,color:colors.text.inverse}}>{t("resa.cta")}</Text><Ico name="arrow-right" color={colors.brand.honey} size={20}/>
-            </Pressable>
+            </MotionPressable>
           </View>
         </ScrollView>
       </SafeAreaView>
     </View>
-  </Modal>;
+  </MotionModal>;
 }
 
 function StepperButton({
@@ -156,7 +157,7 @@ function StepperButton({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -179,6 +180,6 @@ function StepperButton({
         size={20}
         color={disabled ? theme.colors.text.tertiary : theme.colors.text.primary}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }

@@ -1,6 +1,7 @@
 import { editorialColors } from "../../theme/tokens";
 import { useState, type ReactNode } from "react";
-import { Image, Pressable, Text, View, StyleSheet, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { Image, Text, View, StyleSheet, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { MotionPressable } from "../../motion";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
 import type { Place } from "../../types/place";
@@ -29,7 +30,7 @@ export function InkPrice({ amount, small = false }: { amount: number | null | un
   </View>;
 }
 
-export function PlaceSignature({place,onOpen,compact=false,testID}:{place:Place;testID?:string;onOpen?: (()=>void)|undefined;compact?:boolean}) {
+export function PlaceSignature({place,onOpen,compact=false,testID,dense=false}:{place:Place;testID?:string;onOpen?: (()=>void)|undefined;compact?:boolean;dense?:boolean}) {
   const {t}=useTranslation();
   const address=place.location.descriptive_address?.trim()||[place.location.neighborhood,place.location.city].filter(Boolean).join(" · ");
   const cuisine=place.cuisine.filter(k=>k!=="autre").slice(0,2).map(k=>t("cuisine."+k,{defaultValue:k.replace(/_/g," ")})).join(" · ");
@@ -39,25 +40,25 @@ export function PlaceSignature({place,onOpen,compact=false,testID}:{place:Place;
     {cuisine?<Text style={s.kind}>{cuisine}</Text>:null}
     {signal?<View style={s.badge}><Ico name={signal==="institution"?"crown":"gold-circle"} size={13} color={print.ink}/><Text style={s.award}>{t("place.signal_"+signal)}</Text></View>:null}
   </View>;
-  return <View style={{gap:8}}>
-    <Pressable testID={testID||"signature-"+place.id} disabled={!onOpen} accessibilityLabel={name} accessibilityRole={onOpen?"button":"header"} onPress={onOpen}
-      style={({pressed})=>({flexDirection:compact?"column":"row",alignItems:"center",gap:compact?4:11,opacity:pressed?.8:1})}>
-      <PlaceMacaron key={place.id+"/"+place.logo_url+"/"+place.signage_url} place={place} size={compact?54:47}/>
-      <View style={{...(!compact?{flex:1}:{}),gap:4,alignItems:compact?"center":"flex-start"}}>
-        <Text testID="home-card-name" style={[s.name,{fontSize:compact?28:22,lineHeight:compact?33:25,textAlign:compact?"center":"left"}]}>{name}</Text>
+  return <View style={{gap:dense?1:8}}>
+    <MotionPressable testID={testID||"signature-"+place.id} disabled={!onOpen} accessibilityLabel={name} accessibilityRole={onOpen?"button":"header"} onPress={onOpen}
+      style={({pressed})=>({flexDirection:compact?"column":"row",alignItems:"center",minHeight:44,gap:dense?7:compact?4:11,opacity:pressed?.8:1})}>
+      <PlaceMacaron key={place.id+"/"+place.logo_url+"/"+place.signage_url} place={place} size={dense?40:compact?54:47}/>
+      <View style={{...(!compact?{flex:1}:{}),gap:dense?1:4,alignItems:compact?"center":"flex-start"}}>
+        <Text testID="home-card-name" style={[s.name,{fontSize:dense?20:compact?28:22,lineHeight:dense?22:compact?33:25,textAlign:compact?"center":"left"}]}>{name}</Text>
         {kind}
       </View>
       {!compact&&onOpen?<View style={s.forward}><Ico name="arrow-right" color={print.forest} size={19}/></View>:null}
-    </Pressable>
+    </MotionPressable>
     {address?<View style={{flexDirection:"row",justifyContent:compact?"center":"flex-start",alignItems:"flex-start",gap:5}}>
       <Ico name="pin" size={15} color={print.forest}/><Text style={s.address}>{address}</Text>
     </View>:null}
   </View>
 }
 
-export type FactsProps={place:Place;score:number|null;count:number;distanceKm:number|null;
+export type FactsProps={place:Place;score:number|null;count:number;distanceKm:number|null;dense?:boolean;
   onReviews:()=>void;onDetails:()=>void;onTrip?:(()=>void)|undefined;onContribute?:(()=>void)|undefined};
-export function PlaceFacts({place,score,count,distanceKm,onReviews,onDetails,onTrip,onContribute}:FactsProps){
+export function PlaceFacts({place,score,count,distanceKm,onReviews,onDetails,onTrip,onContribute,dense=false}:FactsProps){
   const {t}=useTranslation(),instant=useMinuteClock();
   const tier=getPlaceBudgetTier(place.price);
   const hours=bandHours(place,instant,t);
@@ -67,13 +68,13 @@ export function PlaceFacts({place,score,count,distanceKm,onReviews,onDetails,onT
   const rated=score!=null&&Number.isFinite(score)&&score>=1&&score<=5&&Number.isInteger(count)&&count>0;
   const star=rated?String(Math.round(score*10)/10).replace(".",","):"—";
   const cell=(key:string,icon:ReactNode,title:string,label:string,action:()=>void,alt?:string)=>
-    <Pressable accessibilityRole="button" accessibilityLabel={alt||[title,label].join(" ")} onPress={action} testID={"repere-"+key} style={({pressed})=>[s.stat,{backgroundColor:pressed?editorialColors.softPaper:"transparent"}]}>
-      <View style={{height:21,justifyContent:"center"}}>{icon}</View>
+    <MotionPressable accessibilityRole="button" accessibilityLabel={alt||[title,label].join(" ")} onPress={action} testID={"repere-"+key} style={({pressed})=>[s.stat,dense&&{paddingVertical:0,gap:1},{backgroundColor:pressed?editorialColors.softPaper:"transparent"}]}>
+      <View style={{height:dense?19:21,justifyContent:"center"}}>{icon}</View>
       <Text style={[s.value,{color:key==="hours"&&hours?.open?editorialColors.ticketAction:print.ink}]}>{title}</Text>
       <Text style={s.sub}>{label}</Text>
-    </Pressable>;
+    </MotionPressable>;
   const travel=route?(route.mode==="direct"?distanceLabel(route.km):t("place.band_trip_minutes",{minutes:route.minutes})):"—";
-  return <View testID="place-essentials"><View style={s.facts}>
+  return <View testID="place-essentials"><View style={[s.facts,dense&&{paddingVertical:2}]}>
     {cell("reviews",<Ico name="star" size={18} color={rated?editorialColors.ticketGold:print.forest} filled={rated}/>,star,rated?t("planches.count",{count}):t("planches.note"),onReviews)}
     <View style={s.rule}/>
     {cell("budget",<BudgetBills level={tier} height={15}/>,tier?t("planches.tier_"+tier):"—",t("planches.budget"),
@@ -83,10 +84,10 @@ export function PlaceFacts({place,score,count,distanceKm,onReviews,onDetails,onT
     <View style={s.rule}/>
     {cell("trip",<Ico name={route?.mode==="drive"?"car":route?.mode==="walk"?"walk":"compass"} size={18} color={print.forest}/>,travel,km===null?t("planches.location"):route?.mode==="direct"?t("place.fact_trip_direct"):distanceLabel(km),onTrip||onDetails)}
     </View>
-    {!tier&&onContribute?<Pressable accessibilityRole="button" onPress={onContribute} testID="place-contribute-budget"
+    {!tier&&onContribute?<MotionPressable accessibilityRole="button" onPress={onContribute} testID="place-contribute-budget"
       style={{minHeight:44,justifyContent:"center",alignItems:"center"}}>
       <Text style={s.kind}>{t("place.budget_soon_note")}</Text>
-    </Pressable>:null}
+    </MotionPressable>:null}
   </View>
 }
 
@@ -118,7 +119,7 @@ export function MenuTicket({placeId,place,name,location,dishes,open,info,childre
     <Tear/>
     <View style={{paddingHorizontal:16,paddingTop:12,paddingBottom:3,backgroundColor:print.cream,gap:8}}>
       {place?<><PlaceSignature compact place={place}/><View style={{position:"absolute",left:13,top:12}}><MacaronHeart placeId={place.id} name={placeDisplayName(place)}/></View></>:<View style={{alignItems:"center"}}><Text style={s.name}>{name||t("menu_detail.preview")}</Text>{location?<Text style={s.address}>{location}</Text>:null}</View>}
-      <Pressable accessibilityRole="button" accessibilityLabel={t("menu_detail.info")} testID="menu-information" onPress={info} style={s.info}><Ico name="doc" color={print.forest} size={19}/></Pressable>
+      <MotionPressable accessibilityRole="button" accessibilityLabel={t("menu_detail.info")} testID="menu-information" onPress={info} style={s.info}><Ico name="doc" color={print.forest} size={19}/></MotionPressable>
       {date?<Text style={[s.address,{textAlign:"center"}]}>{t("planches.source",{date})}</Text>:null}
       {children}
       {dishes.length>0?<><View style={{flexDirection:"row",alignItems:"center",gap:9,paddingVertical:6}}>
@@ -126,8 +127,8 @@ export function MenuTicket({placeId,place,name,location,dishes,open,info,childre
         <Text accessibilityRole="header" style={{fontFamily:font,color:print.forest,fontSize:12,letterSpacing:1.4,textTransform:"uppercase"}}>{dishes.length} {t("planches.ticket")}</Text>
         <View style={s.dash}/><View style={[s.notch,{backgroundColor:colors.surface.base,right:-27}]}/>
       </View>
-      {dishes.map(d=><Pressable key={d.key} testID={"menu-dish-"+d.key} accessibilityRole="button" onPress={()=>open(d.key)}
-        style={({pressed})=>({flexDirection:"row",alignItems:"center",gap:11,opacity:pressed?.75:1,transform:[{scale:pressed?.985:1}]})}>
+      {dishes.map(d=><MotionPressable key={d.key} testID={"menu-dish-"+d.key} accessibilityRole="button" onPress={()=>open(d.key)}
+        style={({pressed})=>({flexDirection:"row",alignItems:"center",gap:11,opacity:pressed?.75:1})}>
         <TicketPhoto dish={d} source={menuDishPhoto(placeId,d)} placeId={placeId}/>
         <View style={{flex:1,gap:5,alignItems:"flex-end",paddingVertical:8}}>
           <View style={{flexDirection:"row",alignItems:"center",gap:3}}>
@@ -136,10 +137,10 @@ export function MenuTicket({placeId,place,name,location,dishes,open,info,childre
           </View>
           <View style={{maxWidth:"100%"}}>{d.variants.length&&d.price==null?d.variants.map(v=><Text key={v.label} style={[s.kind,{textAlign:"right"}]}>{v.label} · {t("planches.currency",{price:formatXofAmount(v.price_xof)})}</Text>):<InkPrice small amount={d.price}/>}</View>
         </View>
-      </Pressable>)}
-      <Pressable testID="open-full-menu" accessibilityRole="button" onPress={full} style={({pressed})=>[s.full,{opacity:pressed?.82:1}]}>
+      </MotionPressable>)}
+      <MotionPressable testID="open-full-menu" accessibilityRole="button" onPress={full} style={({pressed})=>[s.full,{opacity:pressed?.82:1}]}>
         <Ico name="cookbook" size={19} color={print.gold}/><Text style={{fontFamily:font,color:editorialColors.white,fontSize:14,flexShrink:1}}>{t("planches.see")}</Text><Ico name="arrow-right" size={18} color={print.gold}/>
-      </Pressable></>:null}
+      </MotionPressable></>:null}
       {facts?<PlaceFacts {...facts}/>:null}
     </View>
     <Tear down/>

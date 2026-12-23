@@ -1,3 +1,4 @@
+import { MotionView } from "../../motion";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -15,9 +16,9 @@ export function BadgeMoment({ earned, open, close }: {
   const { colors, typography: { preset }, spacing } = useTheme();
   const { t } = useTranslation();
   return <GoutSheet visible onClose={close} testID="trip-reward">
-    <Rise>
+    <View style={{ gap: 12 }}>
       <View style={{ alignItems: "center", gap: spacing.sm }}>
-        <CatMark pose="celebration" size={126} />
+        <MotionView preset="pop" delay={55}><CatMark pose="celebration" size={126} /></MotionView>
         <Text style={{ ...preset.overline, color: colors.brand.deep }}>{t("vacancesPlus.edition", { year: HOLIDAY_YEAR })}</Text>
         {earned.map(b => <Text key={b.id} accessibilityRole="header" accessibilityLiveRegion="polite"
           style={{ ...preset.h1, textAlign: "center", color: colors.text.primary }}>
@@ -26,7 +27,7 @@ export function BadgeMoment({ earned, open, close }: {
       </View>
       <Action primary icon="badges" label={t("vacancesPlus.festive")} onPress={open} />
       <Action plain label={t("vacancesPlus.returnPlan")} onPress={close} />
-    </Rise>
+    </View>
   </GoutSheet>;
 }
 

@@ -1,4 +1,5 @@
-import { Platform, Pressable, Share, Text } from "react-native";
+import { MotionPressable } from "../../motion";
+import { Platform, Share, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import * as Application from "expo-application";
 import { channel } from "expo-updates";
@@ -8,8 +9,8 @@ import { useTheme } from "../../theme/ThemeProvider";
 // Le numéro Android concerne l'installation. La révision suit le code JS livré.
 // Un aperçu ou un APK autonome ne doit pas se présenter comme une version Play.
 const playReleases = [
-  { channel: "production", version: "1.2.0", code: "64", patch: 1, label: "profile.build_public" },
-  { channel: "beta", version: "1.2.0-beta.6", code: "106", patch: 1, label: "profile.build_closed_beta" },
+  { channel: "production", version: "1.2.0", code: "64", patch: 2, label: "profile.build_public" },
+  { channel: "beta", version: "1.2.0-beta.6", code: "106", patch: 2, label: "profile.build_closed_beta" },
 ] as const;
 
 export function BuildBadge({ onCopied }: { onCopied?: () => void }) {
@@ -39,7 +40,7 @@ export function BuildBadge({ onCopied }: { onCopied?: () => void }) {
   };
 
   return (
-    <Pressable
+    <MotionPressable
       onPress={onCopy}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -67,6 +68,6 @@ export function BuildBadge({ onCopied }: { onCopied?: () => void }) {
       >
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }

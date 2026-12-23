@@ -17,8 +17,9 @@
 //    l'écran non. L'état est maintenant lu au montage (`my_coup_de_coeur_state`),
 //    en un seul aller-retour qui rapporte aussi le quota restant.
 
+import { MotionPressable } from "../motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -141,7 +142,7 @@ export function CoupDeCoeurButton({ place_id, onChange }: Props) {
           gap: theme.spacing.sm,
         }}
       >
-        <Pressable
+        <MotionPressable
           testID="cdc-button"
           accessibilityRole="button"
           accessibilityState={{ selected: given, busy }}
@@ -175,7 +176,7 @@ export function CoupDeCoeurButton({ place_id, onChange }: Props) {
           >
             {libelle}
           </Text>
-        </Pressable>
+        </MotionPressable>
         {count > 0 ? (
           <Text
             style={{

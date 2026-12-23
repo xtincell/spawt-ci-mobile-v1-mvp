@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Animated, Platform, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useReducedMotion } from "../motion";
 import { useTheme } from "../theme/ThemeProvider";
 import { useRouter } from "expo-router";
 import { useFlag } from "../store/feature-flags";
@@ -136,27 +137,39 @@ function ClassicPlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, 
   const distanceKm = hasGps && Number.isFinite(item.distance_km) ? item.distance_km : null;
 
   // Les avis montent l'un après l'autre (le plus bas d'abord), puis restent posés : aucune boucle.
-  const rise = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
+  const reduced = useReducedMotion();
+  const [rise] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
   useEffect(() => {
-    if (!open) { rise.forEach((value) => value.setValue(0)); return; }
-    // Une animation par avis : si la photo ne peut pas porter le plus ancien, le retirer
-    // n'arrête pas la montée des autres (une animation groupée les aurait figés, invisibles).
-    rise.forEach((value, k) => Animated.spring(value, {
-      toValue: 1, friction: 6, tension: 80, delay: (rise.length - 1 - k) * 70, useNativeDriver: true,
-    }).start());
-  }, [open, rise]);
+    if (!open || reduced) {
+      rise.forEach(value => value.setValue(open ? 1 : 0));
+      return;
+    }
+    const transitions = rise.map((value, k) => Animated.spring(value, {
+      toValue: 1, damping: 22, stiffness: 300, mass: 0.9,
+      delay: Math.max(0, shown.length - 1 - k) * 40,
+      isInteraction: false, useNativeDriver: Platform.OS !== "web",
+    }));
+    transitions.forEach(animation => animation.start());
+    return () => transitions.forEach(animation => animation.stop());
+  }, [open, reduced, rise, shown.length]);
 
   // Un seul petit salut des visages, la première fois que la carte est regardée.
-  const wave = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
+  const [wave] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
   const greeted = useRef(false);
   useEffect(() => {
-    if (!active || greeted.current || shown.length === 0) return;
+    if (!active || reduced || greeted.current || shown.length === 0) return;
     greeted.current = true;
-    Animated.stagger(90, wave.slice(0, shown.length).map((value) => Animated.sequence([
-      Animated.timing(value, { toValue: 1, duration: 220, useNativeDriver: true }),
-      Animated.spring(value, { toValue: 0, friction: 4, useNativeDriver: true }),
-    ]))).start();
-  }, [active, shown.length, wave]);
+    const config = { useNativeDriver: Platform.OS !== "web", isInteraction: false };
+    const greeting = Animated.stagger(55, wave.slice(0, shown.length).map(value => Animated.sequence([
+      Animated.timing(value, { toValue: 1, duration: 135, ...config }),
+      Animated.spring(value, { toValue: 0, damping: 18, stiffness: 270, ...config }),
+    ])));
+    greeting.start();
+    return () => {
+      greeting.stop();
+      wave.forEach(value => value.setValue(0));
+    };
+  }, [active, reduced, shown.length, wave]);
 
   const score = rated ? formatScore(rating) : null;
   const label = [
@@ -221,8 +234,8 @@ function ClassicPlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, 
                       style={{
                         paddingLeft: k % 2 ? spacing.md : 0, paddingRight: k % 2 ? 0 : spacing.md, opacity: lift,
                         transform: [
-                          { translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [34, 0] }) },
-                          { scale: lift.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+                          { translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [13, 0] }) },
+                          { scale: lift.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
                           { rotate: TILTS[k % 3]! },
                         ],
                       }}

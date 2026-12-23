@@ -2,6 +2,7 @@
 // dit quand tu l'as spawté, et devant ou derrière qui son dernier duel l'a mis. Puis tes duels en
 // image : le lieu choisi porte la sélection (liseré or). Maquette : `palais-top`.
 
+import { MotionView } from "../../motion";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -32,7 +33,7 @@ export function PalaisTopScreen() {
   const recent = [...duels].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, DUELS_SHOWN);
 
   return <ProgressionScreen testID="palais-top" title={t("betaProgression.top.title")} lead={t("betaProgression.top.lead")}>
-    {shown.length ? <View testID="palais-top-list" style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.hairline,
+    {shown.length ? <MotionView preset="rise" testID="palais-top-list" style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.hairline,
       backgroundColor: colors.surface.paper, paddingHorizontal: spacing.md }}>
       {shown.map((e, i) => {
         const note = notes[e.place_id];
@@ -51,7 +52,7 @@ export function PalaisTopScreen() {
             ]} />
         </View>;
       })}
-    </View> : loaded ? <Invite testID="palais-top-empty" text={t("betaProgression.top.empty")} /> : null}
+    </MotionView> : loaded ? <Invite testID="palais-top-empty" text={t("betaProgression.top.empty")} /> : null}
 
     {recent.length ? <View style={{ gap: spacing.sm }}>
       <BlockTitle title={t("betaProgression.top.duels_title", { count: duels.length })} />

@@ -4,7 +4,9 @@
 // Bouton central : pastille dorée à patte (maquette validée le 27/11/2026),
 // 56 px de doré dans un anneau de 4 px, débord de 24 px au-dessus de la barre.
 
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { MotionPressable } from "../../motion";
+import { useAnimatedTarget } from "../../motion/useAnimatedTarget";
+import { Animated, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Ico, type IconName } from "./Ico";
@@ -40,6 +42,20 @@ const TABS: readonly TabSpecWithFallback[] = [
   { id: "profile", labelKey: "palais", icon: "user", fallback: fr.nav.palais },
 ];
 
+function TabIcon({ icon, selected }: { icon: IconName; selected: boolean }) {
+  const { colors } = useTheme();
+  const active = useAnimatedTarget(selected ? 1 : 0);
+  // Le libellé reste aligné sur ses voisins pendant le changement d’onglet.
+  return (
+    <Animated.View style={{ transform: [
+      { translateY: active.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] }) },
+      { scale: active.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
+    ] }}>
+      <Ico name={icon} size={22} filled={selected} color={selected ? colors.text.primary : colors.text.tertiary} />
+    </Animated.View>
+  );
+}
+
 export function TabBar({ active, onTabPress, fabLabel }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -67,13 +83,17 @@ export function TabBar({ active, onTabPress, fabLabel }: Props) {
         const label = t(`nav.${tab.labelKey}`, { defaultValue: tab.fallback });
         if (tab.id === "fab") {
           return (
-            <Pressable
+            <MotionPressable
               key={tab.id}
+              scaleTo={0.92}
               onPress={() => onTabPress("fab")}
               accessibilityRole="button"
               accessibilityLabel={fabLabel ?? label}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={{ flex: fabLabel ? 1.1 : 0.8, minHeight: 48, alignItems: "center", justifyContent: "center" }}
+              style={({ pressed }) => ({
+                flex: fabLabel ? 1.1 : 0.8, minHeight: 48, alignItems: "center", justifyContent: "center",
+                opacity: pressed ? 0.84 : 1,
+              })}
             >
               {/* Pastille dorée à patte de la maquette : le même « Spawt le ! » que sur la fiche,
                   détouré de la couleur de la barre pour se lire au-dessus de son filet. */}
@@ -99,32 +119,29 @@ export function TabBar({ active, onTabPress, fabLabel }: Props) {
                   {fabLabel}
                 </Text>
               ) : null}
-            </Pressable>
+            </MotionPressable>
           );
         }
         const isActive = active === tab.id;
         return (
-          <Pressable
+          <MotionPressable
             key={tab.id}
+            scaleTo={0.96}
             onPress={() => onTabPress(tab.id)}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
             accessibilityLabel={label}
             hitSlop={{ top: 8, bottom: 8 }}
-            style={{
+            style={({ pressed }) => ({
               flex: tab.id === "home" ? 1.2 : 1,
               alignItems: "center",
               justifyContent: "center",
               gap: 2,
               minHeight: 44,
-            }}
+              opacity: pressed ? 0.8 : 1,
+            })}
           >
-            <Ico
-              name={tab.icon}
-              size={22}
-              filled={isActive}
-              color={isActive ? theme.colors.text.primary : theme.colors.text.tertiary}
-            />
+            <TabIcon icon={tab.icon} selected={isActive} />
             <Text
               style={{
                 ...theme.typography.preset.overline,
@@ -136,7 +153,7 @@ export function TabBar({ active, onTabPress, fabLabel }: Props) {
             >
               {label}
             </Text>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>

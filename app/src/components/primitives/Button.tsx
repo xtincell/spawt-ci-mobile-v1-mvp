@@ -3,8 +3,9 @@
 // Cible tactile ≥ 44pt (paddingVertical 13 + label ~18 ≈ 44).
 // `gold-grad` utilise expo-linear-gradient (installé Task 0 de Story 1.3).
 
+import { MotionPressable } from "../../motion";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 
 export type ButtonVariant = "primary" | "gold" | "gold-grad" | "secondary" | "ghost";
@@ -89,8 +90,9 @@ export function Button({
 
   if (v.useGradient) {
     return (
-      <Pressable
+      <MotionPressable
         onPress={onPress}
+        scaleTo={0.98}
         disabled={disabled}
         style={({ pressed }) => [
           { borderRadius: theme.radius.md },
@@ -109,13 +111,14 @@ export function Button({
         >
           {innerLabel}
         </LinearGradient>
-      </Pressable>
+      </MotionPressable>
     );
   }
 
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
+      scaleTo={0.98}
       disabled={disabled}
       style={({ pressed }) => [
         base,
@@ -129,6 +132,6 @@ export function Button({
       {...a11yProps}
     >
       <View>{innerLabel}</View>
-    </Pressable>
+    </MotionPressable>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Image, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { MotionPressable } from "../../motion";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { portalSelection } from "../../data/portal-selection";
@@ -57,7 +58,7 @@ export function PlaceRecognition({ placeId, name, signals }: {placeId: string; n
         <Text style={{...preset.overline, color:colors.chat.djidji}}>{t("place.spawt_signal")}</Text>
         <Text style={{...preset.h2, color:colors.text.primary}}>{t("place.signal_" + signal)}</Text>
       </View>)}
-      {showEditorial ? <Pressable accessibilityRole="button" accessibilityLabel={portalTitle} onPress={()=>setShowPortal(true)}
+      {showEditorial ? <MotionPressable accessibilityRole="button" accessibilityLabel={portalTitle} onPress={()=>setShowPortal(true)}
         style={{width:size,borderRadius:radius.lg,overflow:"hidden",backgroundColor:colors.chat.djidji}}>
         <View style={{flexDirection:"row",height:83,gap:2}}>
           {portalSelection.map(row=><Image key={row.id} accessible={false} source={row.photo} resizeMode={row.name==="DipnDip"?"contain":"cover"}
@@ -67,8 +68,8 @@ export function PlaceRecognition({ placeId, name, signals }: {placeId: string; n
           <Text style={{...preset.overline,color:colors.surface.recommendation}}>{t("place.in_selection")}</Text>
           <Text style={{...preset.h2,color:colors.text.inverse}}>{portalTitle} ›</Text>
         </View>
-      </Pressable> : null}
-      {enabled && lists.map(list => <Pressable key={list.id} accessibilityRole="button" accessibilityLabel={t("explore.collection_open_aria", {title:t(list.title_key)})}
+      </MotionPressable> : null}
+      {enabled && lists.map(list => <MotionPressable key={list.id} accessibilityRole="button" accessibilityLabel={t("explore.collection_open_aria", {title:t(list.title_key)})}
         onPress={() => router.push({pathname:"/explore/[slug]",params:{slug:list.slug}})}
         style={{width:size, borderRadius:radius.lg, overflow:"hidden", backgroundColor:colors.chat.djidji}}>
         {list.cover_url ? <Image source={{uri:list.cover_url}} resizeMode="cover" style={{width:"100%",height:85}}/> : null}
@@ -77,20 +78,20 @@ export function PlaceRecognition({ placeId, name, signals }: {placeId: string; n
           <Text style={{...preset.overline,color:colors.surface.recommendation}}>{list.author_label ?? t("place.in_selection")}</Text>
           <Text style={{...preset.h2,color:colors.text.inverse}}>{t(list.title_key)} ›</Text>
         </View>
-      </Pressable>)}
+      </MotionPressable>)}
     </ScrollView>
     {showPortal ? <FullScreenModal animationType="slide" onRequestClose={()=>setShowPortal(false)}>
       <ScrollView contentContainerStyle={{padding:spacing.lg,paddingTop:spacing.sm,gap:spacing.base}}>
-        <Pressable accessibilityRole="button" onPress={()=>setShowPortal(false)} style={{minHeight:44,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...preset.body,color:colors.brand.accent}}>{t("common.close")}</Text></Pressable>
+        <MotionPressable accessibilityRole="button" onPress={()=>setShowPortal(false)} style={{minHeight:44,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...preset.body,color:colors.brand.accent}}>{t("common.close")}</Text></MotionPressable>
         <PlaceSectionHeader icon="map" title={portalTitle} eyebrow={t("place.in_selection")} meta={t("place.portal_selection_area")}/>
-        {portalSelection.map(row=><Pressable key={row.id} accessibilityRole="button" onPress={()=>{
+        {portalSelection.map(row=><MotionPressable key={row.id} accessibilityRole="button" onPress={()=>{
           setShowPortal(false);
           if(row.id!==placeId) router.push({pathname:"/place/[id]",params:{id:row.id}});
         }} style={{flexDirection:"row",minHeight:80,gap:spacing.base,alignItems:"center",borderBottomWidth:1,borderColor:colors.border.subtle,paddingVertical:spacing.sm}}>
           <Image accessible={false} source={row.photo} resizeMode={row.name==="DipnDip"?"contain":"cover"} style={{width:72,height:66,borderRadius:radius.md}}/>
           <View style={{flex:1}}><Text style={{...preset.h2,color:colors.text.primary}}>{row.name}</Text><Text style={{...preset.small,color:colors.text.secondary}}>{row.area}</Text></View>
           <Ico name="chevron-right" color={colors.brand.accent}/>
-        </Pressable>)}
+        </MotionPressable>)}
       </ScrollView>
     </FullScreenModal> : null}
     {failed ? <DataLoadNotice loading={false} failed onRetry={() => setRetry(n => n + 1)}/> : null}

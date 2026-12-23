@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import { MotionPressable } from "../../motion";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { bandeNote, useBandeNote } from "../../lib/bande-note";
 import type { HolidayEvent } from "../../lib/holiday-season";
@@ -24,7 +25,7 @@ export function EventPlace({ event, open, reviews, directions }: {
   const position = useSpawterPosition();
   const address = [...new Set([event.places.neighborhood, event.commune, event.places.city].filter(Boolean))].join(" · ");
   if (!place) return (
-    <Pressable accessibilityRole="button" onPress={open} accessibilityLabel={t("holidays.place") + " · " + event.places.name}
+    <MotionPressable accessibilityRole="button" onPress={open} accessibilityLabel={t("holidays.place") + " · " + event.places.name}
       style={({ pressed }) => ({ padding: 16, gap: 10, flexDirection: "row", alignItems: "center", opacity: pressed ? .7 : 1 })}>
       <Ico name="pin" color={print.forest} />
       <View style={{ flex: 1 }}>
@@ -32,7 +33,7 @@ export function EventPlace({ event, open, reviews, directions }: {
         {address ? <Text style={{ ...preset.small, color: print.muted }}>{address}</Text> : null}
       </View>
       <Ico name="arrow-right" color={print.forest} />
-    </Pressable>
+    </MotionPressable>
   );
   const note = rating ?? bandeNote(place.adn);
   const distance = position.source === "gps" ? haversineKm(

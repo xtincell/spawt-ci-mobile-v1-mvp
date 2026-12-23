@@ -4,7 +4,9 @@
 // le plus proche pour une lecture fidèle (4.7 → 4.5 affiché).
 
 import { useId } from "react";
-import { Platform, View } from "react-native";
+import { Animated, Platform } from "react-native";
+import { motion } from "../../motion";
+import { useAnimatedTarget } from "../../motion/useAnimatedTarget";
 import Svg, { Defs, ClipPath, Rect, Path } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -49,10 +51,18 @@ export function Stars({ value, max = 5, size = "sm", color, accessibilityLabel }
   // Arrondi au demi-point : 4.2 → 4.0, 4.3 → 4.5, 4.7 → 4.5, 4.8 → 5.0.
   const rounded = Math.max(0, Math.min(Math.round(safe * 2) / 2, max));
   const pxSize = typeof size === "number" ? size : STARS_SIZE_PX[size];
+  // Pas d’apparition à chaque défilement. La rangée réagit uniquement à une
+  // nouvelle note et le lecteur d’écran dispose tout de suite de sa valeur.
+  const rating = useAnimatedTarget(rounded, motion.rise);
+  const scale = rating.interpolate({
+    inputRange: [rounded - 0.5, rounded - 0.25, rounded, rounded + 0.25, rounded + 0.5],
+    outputRange: [1, 1.055, 1, 1.055, 1],
+    extrapolate: "clamp",
+  });
 
   return (
-    <View
-      style={{ flexDirection: "row", gap: 1 }}
+    <Animated.View
+      style={{ flexDirection: "row", gap: 1, transform: [{ scale }] }}
       accessibilityRole="text"
       accessibilityLabel={accessibilityLabel ?? t("a11y.stars", { count: rounded, max })}
       importantForAccessibility="yes"
@@ -83,6 +93,6 @@ export function Stars({ value, max = 5, size = "sm", color, accessibilityLabel }
           </Svg>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }

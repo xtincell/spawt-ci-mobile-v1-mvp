@@ -1,4 +1,5 @@
 import { editorialColors } from "../../theme/tokens";
+import { MotionPressable } from "../../motion";
 import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -28,13 +29,13 @@ function Grade({ label, name, value, onRate, disabled, testID }: {
     <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.text.primary, flexShrink: 1 }}>{label}</Text>
     <View accessibilityRole="radiogroup" accessibilityLabel={name}
       style={{ flexDirection: "row", flex: narrow ? undefined : 1, justifyContent: narrow ? "space-between" : "flex-end" }}>
-      {([1, 2, 3, 4, 5] as const).map(n => <Pressable key={n} testID={`review-${testID}-${n}`} disabled={disabled}
+      {([1, 2, 3, 4, 5] as const).map(n => <MotionPressable scaleTo={0.91} key={n} testID={`review-${testID}-${n}`} disabled={disabled}
         accessibilityRole="radio" accessibilityState={{ checked: n === value, disabled }}
         accessibilityLabel={t("review.rate_label", { criterion: name, count: n })} onPress={() => onRate(n)}
         style={({ pressed }) => ({ width: 44, minHeight: 48, alignItems: "center", justifyContent: "center",
-          transform: [{ scale: pressed ? .9 : 1 }] })}>
+          opacity: pressed ? .8 : 1 })}>
         <Ico name="star" size={24} color={value && n <= value ? colors.text.score : colors.text.tertiary} filled={!!value && n <= value} />
-      </Pressable>)}
+      </MotionPressable>)}
     </View>
   </View>;
 }

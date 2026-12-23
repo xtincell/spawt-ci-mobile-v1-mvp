@@ -1,6 +1,7 @@
+import { MotionPressable, MotionView } from "../motion";
 import { editorialColors } from "../theme/tokens";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { Announcement } from "../lib/announcements";
@@ -21,7 +22,7 @@ const PAGE_SIZE = 12;
 export function DirectoryCard({ id, count }: { id: string; count: number }) {
   const { t } = useTranslation();
   const router = useRouter();
-  return <Pressable testID={"article-open-"+id} accessibilityRole="button"
+  return <MotionPressable testID={"article-open-"+id} accessibilityRole="button"
     onPress={()=>router.push(("/actualites/"+id) as Href)}
     style={({pressed})=>[s.intro, miniShadow, pressed && s.pressed]}>
     <View style={s.row}>
@@ -39,7 +40,7 @@ export function DirectoryCard({ id, count }: { id: string; count: number }) {
         <Ico name="arrow-right" size={16} color={editorialColors.white}/>
       </View>
     </View>
-  </Pressable>;
+  </MotionPressable>;
 }
 
 function DirectoryLine({ item, loading, onChoose }: { item: DirectoryEntry; loading: boolean; onChoose: (item: DirectoryEntry) => void }) {
@@ -62,14 +63,14 @@ function DirectoryLine({ item, loading, onChoose }: { item: DirectoryEntry; load
     </View> : null}
   </View>;
   // Sans spawt relié, la ligne garde son seul geste : l'ajouter au plan de sortie.
-  if (!loading && !spawts.length) return <Pressable testID={"directory-plan-"+item.name} accessibilityRole="button"
+  if (!loading && !spawts.length) return <MotionPressable scaleTo={0.988} testID={"directory-plan-"+item.name} accessibilityRole="button"
     accessibilityLabel={t("announcements.plan")+" · "+item.title+" · "+t("announcements.caution")}
     onPress={plan} style={({pressed})=>[s.row,s.entry,pressed&&s.pressed]}>
     {details}
     <View style={s.add}><Ico name="plus" size={19} color={forest}/></View>
-  </Pressable>;
+  </MotionPressable>;
   return <View style={[s.row,s.entry]}>
-    {loading ? details : <Pressable testID={"directory-spawt-"+item.name} accessibilityRole="link"
+    {loading ? details : <MotionPressable testID={"directory-spawt-"+item.name} accessibilityRole="link"
       accessibilityLabel={(spawts.length===1 ? t("announcements.openSpawt") : t("announcements.openSpawts",{count:spawts.length}))+" · "+item.title}
       onPress={()=>{
         Keyboard.dismiss();
@@ -79,12 +80,12 @@ function DirectoryLine({ item, loading, onChoose }: { item: DirectoryEntry; load
       }}
       style={({pressed})=>[{flex:1,minHeight:44,justifyContent:"center"},pressed&&s.pressed]}>
       {details}
-    </Pressable>}
-    <Pressable testID={"directory-plan-"+item.name} accessibilityRole="button"
+    </MotionPressable>}
+    <MotionPressable testID={"directory-plan-"+item.name} accessibilityRole="button"
       accessibilityLabel={t("announcements.plan")+" · "+item.title+" · "+t("announcements.caution")}
       onPress={plan} hitSlop={6} style={({pressed})=>[s.add,pressed&&s.pressed]}>
       <Ico name="plus" size={19} color={forest}/>
-    </Pressable>
+    </MotionPressable>
   </View>;
 }
 
@@ -157,19 +158,19 @@ export function DirectoryReader({ article, entries: rows }: { article: Announcem
       <TextInput testID="directory-search" value={search} onChangeText={update} returnKeyType="search" maxLength={180}
         autoCorrect={false} placeholderTextColor={editorialColors.hint} accessibilityLabel={t("vacancesPlus.search")}
         placeholder={t("announcements.search_hint")} style={s.input}/>
-      {search.length ? <Pressable accessibilityRole="button" accessibilityLabel={t("common.clear")}
+      {search.length ? <MotionPressable accessibilityRole="button" accessibilityLabel={t("common.clear")}
         testID="directory-clear" onPress={()=>update("")} style={s.icon}>
         <Ico name="close" size={18} color={forest}/>
-      </Pressable> : null}
+      </MotionPressable> : null}
     </View>
     <View style={[s.row,{justifyContent:"space-between"}]}>
-      <Pressable testID="directory-zone" accessibilityRole="button" accessibilityState={{expanded:picker}} onPress={()=>{
+      <MotionPressable testID="directory-zone" accessibilityRole="button" accessibilityState={{expanded:picker}} onPress={()=>{
         Keyboard.dismiss();setPicker(true);
       }} style={({pressed})=>[s.filter,pressed&&s.pressed]}>
         <Ico name="pin" size={17} color={forest}/>
         <Text style={[s.strong,{flexShrink:1}]}>{areaName(zone)}</Text>
         <Ico name="chevron-down" size={15} color={forest}/>
-      </Pressable>
+      </MotionPressable>
       {!current && <ActivityIndicator testID="directory-loading" accessibilityLabel={t("common.loading")} color={forest}/>}
       <Text style={[s.strong,{flexShrink:1,textAlign:"right"}]} testID="directory-count" accessibilityLiveRegion="polite">
         {t("holidays.ideas",{count:found.length})}
@@ -177,58 +178,58 @@ export function DirectoryReader({ article, entries: rows }: { article: Announcem
     </View>
     {current && snapshot.failed ? <View style={[s.notice,s.row]}>
       <Text style={[s.caution,{flex:1}]}>{t("announcements.linksUnavailable")}</Text>
-      <Pressable testID="directory-retry" accessibilityRole="button" style={{minHeight:44,justifyContent:"center"}}
+      <MotionPressable testID="directory-retry" accessibilityRole="button" style={{minHeight:44,justifyContent:"center"}}
         onPress={()=>setRetry(n=>n+1)}>
         <Text style={s.strong}>{t("common.retry")}</Text>
-      </Pressable>
+      </MotionPressable>
     </View> : null}
     {picker ? <GoutSheet testID="directory-zones" visible onClose={()=>setPicker(false)}>
       <Text style={[s.title,{paddingRight:40}]} accessibilityRole="header">{t("announcements.allZones")}</Text>
       <View>
-        {zoneOptions.map(([area,count])=><Pressable key={area??"*"} testID={"directory-zone-"+(area??"*")}
+        {zoneOptions.map(([area,count])=><MotionPressable key={area??"*"} testID={"directory-zone-"+(area??"*")}
           accessibilityRole="button" accessibilityState={{selected:area===zone}} onPress={()=>choose(area)}
           style={({pressed})=>[s.row,s.option,pressed&&s.pressed]}>
           <Text style={[s.strong,{flex:1}]}>{areaName(area)}</Text>
           <Text style={s.sub}>{count}</Text>
           {area===zone && <Ico name="check" size={18} color={forest}/>}
-        </Pressable>)}
+        </MotionPressable>)}
       </View>
     </GoutSheet> : null}
     {chosen ? <GoutSheet testID="directory-spawts" visible onClose={()=>setChosen(null)}>
       <Text style={[s.title,{paddingRight:40}]} accessibilityRole="header">{t("announcements.chooseSpawt")}</Text>
       <Text style={s.summary}>{chosen.title}</Text>
       <View>
-        {(chosen.spawts ?? []).map(spawt=><Pressable key={spawt.id} testID={"directory-spawt-open-"+spawt.id}
+        {(chosen.spawts ?? []).map(spawt=><MotionPressable key={spawt.id} testID={"directory-spawt-open-"+spawt.id}
           accessibilityRole="link" onPress={()=>open(spawt)} style={({pressed})=>[s.row,s.option,pressed&&s.pressed]}>
           <Text style={[s.strong,{flex:1}]}>{spawt.name}</Text>
           <Ico name="arrow-right" size={17} color={forest}/>
-        </Pressable>)}
+        </MotionPressable>)}
       </View>
     </GoutSheet> : null}
-    {found.length ? <View style={[s.list,miniShadow]}>
+    {found.length ? <MotionView preset="fade" replayKey={zone ?? "*"} style={[s.list,miniShadow]}>
       {found.slice(0,limit).map((item,index)=><View key={item.title}>
         {index>0?<View style={s.divider}/> : null}
         <DirectoryLine item={item} loading={!item.spawts?.length && (!current || snapshot.failed)} onChoose={setChosen}/>
       </View>)}
-    </View> : <View style={s.row}>
+    </MotionView> : <View style={s.row}>
       <CatMark pose="cherche" size={60}/>
       <Text style={[s.summary,{flex:1}]}>{t("vacancesPlus.emptySearch")}</Text>
     </View>}
-    {found.length>limit && <Pressable testID="directory-more" accessibilityRole="button"
+    {found.length>limit && <MotionPressable testID="directory-more" accessibilityRole="button"
       style={({pressed})=>[s.cta,pressed&&s.pressed]} onPress={()=>setLimit(n=>n+PAGE_SIZE)}>
       <Text style={[s.strong,{color:editorialColors.white}]}>{t("vacancesPlus.next")}</Text>
       <Ico name="chevron-down" color={gold} size={16}/>
-    </Pressable>}
-    {filtered && <Pressable testID="directory-reset" accessibilityRole="button" onPress={reset} style={s.action}>
+    </MotionPressable>}
+    {filtered && <MotionPressable testID="directory-reset" accessibilityRole="button" onPress={reset} style={s.action}>
       <Text style={s.strong}>{t("announcements.reset")}</Text>
-    </Pressable>}
+    </MotionPressable>}
     {link && link.split(/[?#]/)[0]!=="/actualites/"+article.id ?
-      <Pressable accessibilityRole="button" testID={"article-link-"+article.id}
+      <MotionPressable accessibilityRole="button" testID={"article-link-"+article.id}
         style={s.action} onPress={()=>router.push(link as Href)}>
         <Text style={[s.strong,{flexShrink:1}]}>{part?.total===2 && link.startsWith("/actualites/") ?
           t("announcements.sourcePart",{part:3-part.number}):t("announcements.open")}</Text>
         <Ico name="arrow-right" color={forest} size={17}/>
-      </Pressable> : null}
+      </MotionPressable> : null}
   </View>;
 }
 
@@ -249,7 +250,7 @@ const s = StyleSheet.create({
   input:{flex:1,minWidth:0,minHeight:48,color:ink,fontFamily:"Gotham-Book",fontSize:13,lineHeight:18,paddingRight:7},
   icon:{width:44,height:44,alignItems:"center",justifyContent:"center"},
   action:{minHeight:44,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7},
-  pressed:{opacity:.76,transform:[{scale:.989}]},
+  pressed:{opacity:.76},
   filter:{flexDirection:"row",gap:6,alignItems:"center",flexShrink:1,minHeight:44,borderRadius:22,
     backgroundColor:editorialColors.zone,paddingVertical:8,paddingHorizontal:12,maxWidth:"70%"},
   option:{minHeight:49,paddingVertical:10,borderBottomWidth:1,borderBottomColor:editorialColors.directoryRule},

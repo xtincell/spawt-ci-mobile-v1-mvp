@@ -7,8 +7,9 @@
 //   - la fin du fil : « C'est tout pour le moment », puis Inviter et Spawter.
 // Un lien d'invitation au Crew (`?crewCode=`) ou un vote en cours garde le bloc du Crew de la 63.
 
-import { useEffect, useMemo, useRef } from "react";
-import { AccessibilityInfo, Animated, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { MotionPressable, MotionView, motion, useReducedMotion } from "../../motion";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { Animated, Easing, FlatList, Platform, RefreshControl, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -50,8 +51,9 @@ export function BandeSocialScreen() {
   const items = useMemo(() => orderFil(feed.items, feed.filter), [feed.items, feed.filter]);
   const useful = useUseful(items.filter((i) => i.kind === "review").map((i) => i.id));
   const { isSaved, save } = useSaveGesture();
-  const fade = useRef(new Animated.Value(1)).current;
-  const firstFilter = useRef(true);
+  const [fade] = useState(() => new Animated.Value(1));
+  const reduced = useReducedMotion();
+  const hasResults = items.length > 0;
 
   useEffect(() => {
     track({ name: "feed_viewed", properties: { surface: "meute" } });
@@ -59,17 +61,17 @@ export function BandeSocialScreen() {
   useEffect(() => {
     void useCrewStore.getState().hydrateFromStorage?.();
   }, []);
-  // La liste se recalcule en fondu (220 ms ; mouvement réduit : 120 ms), sans glisser.
-  useEffect(() => {
-    if (firstFilter.current) { firstFilter.current = false; return; }
-    let alive = true;
-    void Promise.resolve(AccessibilityInfo.isReduceMotionEnabled?.()).then((reduced) => {
-      if (!alive) return;
-      fade.setValue(0);
-      Animated.timing(fade, { toValue: 1, duration: reduced ? 120 : 220, useNativeDriver: true }).start();
+  // Un seul fondu pour les cartes visibles. Une page ajoutée au défilement ne le relance pas.
+  useLayoutEffect(() => {
+    if (reduced || !hasResults) { fade.setValue(1); return; }
+    fade.setValue(0.65);
+    const transition = Animated.timing(fade, {
+      toValue: 1, duration: motion.fade, easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== "web", isInteraction: false,
     });
-    return () => { alive = false; };
-  }, [feed.filter, fade]);
+    transition.start();
+    return () => transition.stop();
+  }, [feed.filter, hasResults, fade, reduced]);
 
   const showCrew = crewEnabled && Boolean(inviteCode || persistedRef);
   const empty = !feed.loading && !feed.failed && items.length === 0;
@@ -95,7 +97,7 @@ export function BandeSocialScreen() {
         {FILTERS.map((value) => {
           const on = feed.filter === value;
           return (
-            <Pressable
+            <MotionPressable
               key={value}
               testID={`community-filter-${value}`}
               accessibilityRole="radio"
@@ -106,12 +108,12 @@ export function BandeSocialScreen() {
                 borderRadius: radius.full, borderWidth: on ? 2 : 1,
                 borderColor: on ? colors.brand.primary : colors.border.strong,
                 backgroundColor: on ? colors.surface.inverse : colors.surface.raised,
-                transform: [{ scale: pressed ? 0.98 : 1 }],
+                opacity: pressed ? 0.88 : 1,
               })}
             >
-              {on ? <Ico name="check" size={16} color={colors.text.inverse} /> : null}
+              {on ? <MotionView preset="pop"><Ico name="check" size={16} color={colors.text.inverse} /></MotionView> : null}
               <Text style={{ ...preset.body, fontFamily: "Gotham-Medium", color: on ? colors.text.inverse : colors.text.primary }}>{t(`meute.filter_${value}`)}</Text>
-            </Pressable>
+            </MotionPressable>
           );
         })}
       </View>
@@ -135,7 +137,7 @@ export function BandeSocialScreen() {
   const footer = feed.hasMore ? (
     <View>
       {feed.moreFailed ? <DataLoadNotice failed loading={false} onRetry={feed.loadMore} /> : null}
-      <Pressable
+      <MotionPressable
         accessibilityRole="button"
         testID="community-load-more"
         disabled={feed.loading || feed.more}
@@ -144,7 +146,7 @@ export function BandeSocialScreen() {
         style={{ minHeight: 48, justifyContent: "center", alignItems: "center", padding: spacing.sm }}
       >
         <Text style={{ ...preset.body, color: colors.text.primary }}>{t(feed.more ? "meute.loading_more" : "meute.load_more")}</Text>
-      </Pressable>
+      </MotionPressable>
     </View>
   ) : items.length > 0 ? fin : null;
 
@@ -164,7 +166,7 @@ export function BandeSocialScreen() {
           ) : null}
           ListFooterComponent={footer}
           renderItem={({ item }) => (
-            <Animated.View style={{ opacity: fade }}>
+            <Animated.View style={{ opacity: reduced ? 1 : fade }}>
             <BandeFilCard
               item={item}
               words={words}

@@ -7,7 +7,8 @@
 // ou d'un CDN seedé côté admin (Story 6.2/6.3). Aucune migration.
 
 import { useState } from "react";
-import { View, Text, Image, ScrollView, Pressable, type ImageSourcePropType } from "react-native";
+import { View, Text, Image, ScrollView, type ImageSourcePropType } from "react-native";
+import { MotionView, MotionPressable } from "../motion";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -62,8 +63,8 @@ export function PlaceGallery({ urls, pictures = [], minSlots = MIN_SLOTS, title 
       </ScrollView>
       {opened ? <FullScreenModal animationType="fade" background={theme.colors.surface.inverse} onRequestClose={() => setOpened(null)}>
         <View accessibilityViewIsModal style={{flex:1,padding:theme.spacing.lg,paddingTop:theme.spacing.sm}}>
-          <Pressable accessibilityRole="button" onPress={()=>setOpened(null)} style={{minHeight:48,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...theme.typography.preset.body,color:theme.colors.text.inverse}}>{t("common.close")}</Text></Pressable>
-          <Image source={opened.source} resizeMode="contain" style={{flex:1,width:"100%"}}/>
+          <MotionPressable accessibilityRole="button" onPress={()=>setOpened(null)} style={{minHeight:48,alignItems:"flex-end",justifyContent:"center"}}><Text style={{...theme.typography.preset.body,color:theme.colors.text.inverse}}>{t("common.close")}</Text></MotionPressable>
+          <MotionView preset="pop" style={{flex:1}}><Image fadeDuration={0} source={opened.source} resizeMode="contain" style={{flex:1,width:"100%"}}/></MotionView>
           {opened.caption ? <Text style={{...theme.typography.preset.body,color:theme.colors.text.inverse}}>{opened.caption}</Text> : null}
         </View>
       </FullScreenModal> : null}
@@ -77,8 +78,9 @@ function GalleryTile({picture, onOpen}: {picture: GalleryPicture; onOpen:()=>voi
   const [failed, setFailed] = useState(false);
   if (failed) return <GalleryPlaceholder />;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={picture.caption || t("place.open_photo")} onPress={onOpen}>
+    <MotionPressable accessibilityRole="button" accessibilityLabel={picture.caption || t("place.open_photo")} onPress={onOpen}>
     <Image
+      fadeDuration={0}
       source={picture.source}
       onError={() => setFailed(true)}
       resizeMode="cover"
@@ -89,7 +91,7 @@ function GalleryTile({picture, onOpen}: {picture: GalleryPicture; onOpen:()=>voi
         borderRadius: theme.radius.md,
         backgroundColor: theme.colors.surface.subtle,
       }}
-    /></Pressable>
+    /></MotionPressable>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { MotionPressable } from "../motion";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { Ico, type IconName } from "./primitives/Ico";
@@ -16,7 +17,7 @@ export function MapChip({ label, icon, active, testID, onPress }: {
 }) {
   const { colors, radius, typography: { preset } } = useTheme();
   const color = active ? colors.text.inverse : colors.brand.deep;
-  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label}
+  return <MotionPressable testID={testID} accessibilityRole="button" accessibilityLabel={label}
     accessibilityState={{ selected: Boolean(active) }} onPress={onPress}
     style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.65 : 1 })}>
     <View style={{ paddingHorizontal: 11, paddingVertical: 8, flexDirection: "row", gap: 5, alignItems: "center",
@@ -25,7 +26,7 @@ export function MapChip({ label, icon, active, testID, onPress }: {
       <Ico name={icon} size={15} color={color} />
       <Text style={{ ...preset.small, fontFamily: "Gotham-Medium", color }}>{label}</Text>
     </View>
-  </Pressable>;
+  </MotionPressable>;
 }
 
 export function ZonePicker({ city, active, counts, gps, onClose, choose, locate }: {
@@ -46,7 +47,7 @@ export function ZonePicker({ city, active, counts, gps, onClose, choose, locate 
     <View style={{ gap: 4 }}>
       {[null, ...Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, "fr"))].map(zone => {
         const chosen = active === zone;
-        return <Pressable key={zone ?? "all"} testID={"carte-zone-" + (zone ?? "all")}
+        return <MotionPressable key={zone ?? "all"} testID={"carte-zone-" + (zone ?? "all")}
           accessibilityRole="button" accessibilityState={{ selected: chosen }} onPress={() => choose(zone)}
           style={({ pressed }) => ({ flexDirection: "row", minHeight: 50, alignItems: "center", gap: 10,
             backgroundColor: chosen || pressed ? colors.surface.paper : colors.surface.raised,
@@ -55,7 +56,7 @@ export function ZonePicker({ city, active, counts, gps, onClose, choose, locate 
           <Text style={{ ...preset.body, flex: 1, color: colors.brand.deep, fontFamily: "Gotham-Medium" }}>{zone ?? city}</Text>
           {zone && <Text style={{ ...preset.small, color: colors.text.secondary }}>{counts.get(zone)}</Text>}
           <Ico name={chosen ? "check" : "chevron-right"} color={colors.brand.accent} size={17} />
-        </Pressable>;
+        </MotionPressable>;
       })}
     </View>
   </GoutSheet>;

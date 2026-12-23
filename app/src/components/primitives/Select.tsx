@@ -7,8 +7,10 @@
 //   - multi : `values`/`onToggle` — la sheet reste ouverte, CTA `doneLabel`
 //     (ou tap hors sheet / back Android) pour fermer.
 
+import { MotionModal, MotionPressable, MotionView } from "../../motion";
+import { useAnimatedTarget } from "../../motion/useAnimatedTarget";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Ico } from "./Ico";
@@ -60,6 +62,7 @@ export function Select(props: SelectProps) {
   const { label, placeholder, options, testID, accessibilityLabel } = props;
   const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const disclosure = useAnimatedTarget(open ? 1 : 0);
 
   const isSelected = (key: string): boolean =>
     props.multi === true ? props.values.includes(key) : props.value === key;
@@ -95,7 +98,8 @@ export function Select(props: SelectProps) {
         </Text>
       ) : null}
 
-      <Pressable
+      <MotionPressable
+        scaleTo={0.985}
         onPress={() => setOpen(true)}
         testID={testID}
         accessibilityRole="button"
@@ -130,12 +134,12 @@ export function Select(props: SelectProps) {
         >
           {hasValue ? display : placeholder}
         </Text>
-        <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
+        <Animated.View style={{ transform: [{ rotate: disclosure.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
           <Ico name="chevron-down" size={18} color={theme.colors.text.tertiary} />
-        </View>
-      </Pressable>
+        </Animated.View>
+      </MotionPressable>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
+      <MotionModal visible={open} transparent animationType="fade" onRequestClose={close}>
         <View
           style={{
             flex: 1,
@@ -153,8 +157,8 @@ export function Select(props: SelectProps) {
             testID={testID ? `${testID}-backdrop` : undefined}
             style={{ flex: 1 }}
           />
-          <SafeAreaView
-            edges={["bottom"]}
+          <MotionView
+            preset="rise"
             style={{
               backgroundColor: theme.colors.surface.base,
               borderTopLeftRadius: theme.radius.xl,
@@ -162,101 +166,106 @@ export function Select(props: SelectProps) {
               maxHeight: "70%",
             }}
           >
-            <Text
-              style={{
-                ...theme.typography.preset.h2,
-                color: theme.colors.text.primary,
-                paddingHorizontal: theme.spacing.lg,
-                paddingTop: theme.spacing.lg,
-                paddingBottom: theme.spacing.sm,
-              }}
-            >
-              {label ?? placeholder}
-            </Text>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ paddingBottom: theme.spacing.base }}
-            >
-              {options.map((o, idx) => {
-                const selected = isSelected(o.key);
-                return (
-                  <Pressable
-                    key={o.key}
-                    onPress={() => onOptionPress(o.key)}
-                    testID={testID ? `${testID}-option-${o.key}` : undefined}
-                    accessibilityRole={props.multi === true ? "checkbox" : "radio"}
-                    accessibilityState={
-                      props.multi === true ? { checked: selected } : { selected }
-                    }
-                    accessibilityLabel={o.label}
-                    style={({ pressed }) => ({
-                      minHeight: 48,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: theme.spacing.sm,
-                      paddingHorizontal: theme.spacing.lg,
-                      paddingVertical: theme.spacing.sm,
-                      borderTopWidth: idx === 0 ? 0 : 1,
-                      borderTopColor: theme.colors.border.subtle,
-                      backgroundColor: pressed
-                        ? theme.colors.surface.subtle
-                        : theme.colors.surface.base,
-                    })}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        flex: 1,
-                        color: theme.colors.text.primary,
-                        fontSize: theme.typography.size.base,
-                        fontWeight: selected
-                          ? theme.typography.weight.semibold
-                          : theme.typography.weight.regular,
-                      }}
-                    >
-                      {o.label}
-                    </Text>
-                    {selected ? (
-                      <Ico name="check" size={18} color={theme.colors.brand.primary} />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            {props.multi === true ? (
-              <Pressable
-                onPress={close}
-                testID={testID ? `${testID}-done` : undefined}
-                accessibilityRole="button"
-                accessibilityLabel={props.doneLabel}
-                style={({ pressed }) => ({
-                  minHeight: 48,
-                  justifyContent: "center",
-                  alignItems: "center",
-                  marginHorizontal: theme.spacing.lg,
-                  marginTop: theme.spacing.sm,
-                  marginBottom: theme.spacing.base,
-                  backgroundColor: theme.colors.brand.accent,
-                  paddingVertical: theme.spacing.base,
-                  borderRadius: theme.radius.lg,
-                  opacity: pressed ? 0.85 : 1,
-                })}
+            <SafeAreaView edges={["bottom"]} style={{ flexShrink: 1 }}>
+              <Text
+                style={{
+                  ...theme.typography.preset.h2,
+                  color: theme.colors.text.primary,
+                  paddingHorizontal: theme.spacing.lg,
+                  paddingTop: theme.spacing.lg,
+                  paddingBottom: theme.spacing.sm,
+                }}
               >
-                <Text
-                  style={{
-                    color: theme.colors.text.inverse,
-                    fontSize: theme.typography.size.base,
-                    fontWeight: theme.typography.weight.semibold,
-                  }}
+                {label ?? placeholder}
+              </Text>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingBottom: theme.spacing.base }}
+              >
+                {options.map((o, idx) => {
+                  const selected = isSelected(o.key);
+                  return (
+                    <MotionPressable
+                      key={o.key}
+                      scaleTo={0.987}
+                      onPress={() => onOptionPress(o.key)}
+                      testID={testID ? `${testID}-option-${o.key}` : undefined}
+                      accessibilityRole={props.multi === true ? "checkbox" : "radio"}
+                      accessibilityState={
+                        props.multi === true ? { checked: selected } : { selected }
+                      }
+                      accessibilityLabel={o.label}
+                      style={({ pressed }) => ({
+                        minHeight: 48,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: theme.spacing.sm,
+                        paddingHorizontal: theme.spacing.lg,
+                        paddingVertical: theme.spacing.sm,
+                        borderTopWidth: idx === 0 ? 0 : 1,
+                        borderTopColor: theme.colors.border.subtle,
+                        backgroundColor: pressed
+                          ? theme.colors.surface.subtle
+                          : theme.colors.surface.base,
+                      })}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          flex: 1,
+                          color: theme.colors.text.primary,
+                          fontSize: theme.typography.size.base,
+                          fontWeight: selected
+                            ? theme.typography.weight.semibold
+                            : theme.typography.weight.regular,
+                        }}
+                      >
+                        {o.label}
+                      </Text>
+                      {selected ? (
+                        <MotionView preset="pop">
+                          <Ico name="check" size={18} color={theme.colors.brand.primary} />
+                        </MotionView>
+                      ) : null}
+                    </MotionPressable>
+                  );
+                })}
+              </ScrollView>
+              {props.multi === true ? (
+                <MotionPressable
+                  onPress={close}
+                  testID={testID ? `${testID}-done` : undefined}
+                  accessibilityRole="button"
+                  accessibilityLabel={props.doneLabel}
+                  style={({ pressed }) => ({
+                    minHeight: 48,
+                    justifyContent: "center",
+                    alignItems: "center",
+                    marginHorizontal: theme.spacing.lg,
+                    marginTop: theme.spacing.sm,
+                    marginBottom: theme.spacing.base,
+                    backgroundColor: theme.colors.brand.accent,
+                    paddingVertical: theme.spacing.base,
+                    borderRadius: theme.radius.lg,
+                    opacity: pressed ? 0.85 : 1,
+                  })}
                 >
-                  {props.doneLabel}
-                </Text>
-              </Pressable>
-            ) : null}
-          </SafeAreaView>
+                  <Text
+                    style={{
+                      color: theme.colors.text.inverse,
+                      fontSize: theme.typography.size.base,
+                      fontWeight: theme.typography.weight.semibold,
+                    }}
+                  >
+                    {props.doneLabel}
+                  </Text>
+                </MotionPressable>
+              ) : null}
+            </SafeAreaView>
+          </MotionView>
         </View>
-      </Modal>
+      </MotionModal>
     </View>
   );
 }

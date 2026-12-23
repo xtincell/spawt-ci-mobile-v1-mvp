@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { MotionPressable } from "../motion";
+import { ActivityIndicator, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useRouter } from "expo-router";
@@ -28,16 +29,16 @@ export function DataLoadNotice({ loading, failed, onRetry }: {
           <Text accessibilityRole="alert" style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>
             {t("common.data_read_error")}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("common.retry")} onPress={onRetry}
+          <MotionPressable accessibilityRole="button" accessibilityLabel={t("common.retry")} onPress={onRetry}
             style={{ minHeight: 44, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: theme.spacing.lg,
               borderRadius: theme.radius.full, backgroundColor: theme.colors.brand.accent }}>
             <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.inverse }}>{t("common.retry")}</Text>
-          </Pressable>
+          </MotionPressable>
           {betaBug ? <BugReportButton variant="link" context="data_load" testID="data-load-bug" /> : (
-            <Pressable accessibilityRole="button" onPress={() => router.push("/support?context=data_load")}
+            <MotionPressable accessibilityRole="button" onPress={() => router.push("/support?context=data_load")}
               style={{ minHeight: 44, justifyContent: "center" }}>
               <Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("support.error_link")}</Text>
-            </Pressable>
+            </MotionPressable>
           )}
         </>
       )}

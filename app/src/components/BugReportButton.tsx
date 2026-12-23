@@ -4,8 +4,9 @@
 //   - `link` : picto et libellé, à la place du lien d'aide des écrans d'erreur.
 // Le toucher capture l'écran affiché, puis ouvre le formulaire avec la route de cet écran.
 
+import { MotionPressable } from "../motion";
 import { useRef, useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Text } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -45,21 +46,21 @@ export function BugReportButton({ variant, context, align = "start", testID = "b
 
   if (variant === "icon") {
     return (
-      <Pressable testID={testID} onPress={() => void open()} disabled={busy} accessibilityRole="button" accessibilityLabel={label}
+      <MotionPressable testID={testID} onPress={() => void open()} disabled={busy} accessibilityRole="button" accessibilityLabel={label}
         accessibilityState={{ disabled: busy }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         style={({ pressed }) => ({ width: 40, height: 40, borderRadius: radius.full, backgroundColor: colors.text.secondary,
-          alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+          alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
         <Ico name="bug" size={20} color={colors.text.inverse} />
-      </Pressable>
+      </MotionPressable>
     );
   }
   return (
-    <Pressable testID={testID} onPress={() => void open()} disabled={busy} accessibilityRole="button" accessibilityLabel={label}
+    <MotionPressable testID={testID} onPress={() => void open()} disabled={busy} accessibilityRole="button" accessibilityLabel={label}
       accessibilityState={{ disabled: busy }}
       style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
-        alignSelf: align === "center" ? "center" : "flex-start", paddingRight: spacing.md, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        alignSelf: align === "center" ? "center" : "flex-start", paddingRight: spacing.md, opacity: pressed ? 0.8 : 1 })}>
       <Ico name="bug" size={20} color={colors.brand.deep} />
       <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{label}</Text>
-    </Pressable>
+    </MotionPressable>
   );
 }

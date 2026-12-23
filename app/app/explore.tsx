@@ -1,5 +1,6 @@
+import { MotionPressable } from "../src/motion";
 import { FeatureLoading } from "../src/components/FeatureLoading";
-import { ScrollView, Pressable, Text } from "react-native";
+import { ScrollView, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -20,7 +21,7 @@ export default function ExploreScreen() {
       edges={["top"]}
       style={{ flex: 1, backgroundColor: theme.colors.surface.subtle }}
     >
-      <Pressable
+      <MotionPressable
         accessibilityRole="button"
         accessibilityLabel={t("common.back")}
         onPress={() => router.back()}
@@ -38,7 +39,7 @@ export default function ExploreScreen() {
         >
           {t("common.back")}
         </Text>
-      </Pressable>
+      </MotionPressable>
       <ScrollView contentContainerStyle={{ paddingBottom: theme.spacing.lg }}>
         <Text
           accessibilityRole="header"

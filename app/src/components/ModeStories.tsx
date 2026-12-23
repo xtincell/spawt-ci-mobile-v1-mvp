@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
+import { MotionView, useReducedMotion } from "../motion";
 import { HomeModeIcon } from "./HomeModeIcon";
 
 export type ModeKey = "suggestions" | "rapide" | "selections" | "duo" | "spots" | "spawters";
@@ -33,19 +34,25 @@ export function ModeStories({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const short = compact && height < 760;
   const inset = width < 360 ? theme.spacing.sm : theme.spacing.base;
   const modes = compact ? BETA_HOME_MODES : HOME_MODES;
   const minWidth = compact ? (fontScale > 1 ? 90 * fontScale : 68) : fontScale > 1 ? 72 * fontScale : 58;
   const itemWidth = Math.max(minWidth, (width - 2 * inset) / modes.length);
   const row = useRef<ScrollView>(null);
+  const previous = useRef(selectedMode);
+  const reduced = useReducedMotion();
   useEffect(() => {
     const index = (modes as readonly ModeKey[]).indexOf(selectedMode);
+    const changed = previous.current !== selectedMode;
+    previous.current = selectedMode;
+    if (index < 0) return;
     row.current?.scrollTo({
       x: Math.max(0, inset + index * itemWidth - (width - itemWidth) / 2),
-      animated: false,
+      animated: changed && !reduced,
     });
-  }, [selectedMode, itemWidth, width, inset, modes]);
+  }, [selectedMode, itemWidth, width, inset, modes, reduced]);
   return (
     <View
       accessibilityRole="radiogroup"
@@ -76,7 +83,7 @@ export function ModeStories({
                 width: itemWidth,
                 minHeight: 44,
                 alignItems: "center",
-                gap: 6,
+                gap: short ? 2 : 6,
                 opacity: pressed ? 0.8 : 1,
               })}
             >
@@ -85,8 +92,8 @@ export function ModeStories({
               <View
                 testID={`home-mode-ring-${mode}`}
                 style={{
-                  width: compact ? 40 : 52,
-                  height: compact ? 40 : 52,
+                  width: short ? 34 : compact ? 40 : 52,
+                  height: short ? 34 : compact ? 40 : 52,
                   padding: 2,
                   borderRadius: theme.radius.full,
                   borderWidth: 2,
@@ -105,7 +112,9 @@ export function ModeStories({
                       : theme.colors.surface.subtle,
                   }}
                 >
-                  <HomeModeIcon mode={mode} active={active} />
+                  {active ? (
+                    <MotionView preset="pop"><HomeModeIcon mode={mode} active /></MotionView>
+                  ) : <HomeModeIcon mode={mode} active={false} />}
                 </View>
               </View>
               <View style={{ alignSelf: "stretch", alignItems: "center", gap: 2 }}>

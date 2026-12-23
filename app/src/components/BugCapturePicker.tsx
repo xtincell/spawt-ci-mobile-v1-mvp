@@ -3,7 +3,8 @@
 // a pu être capturé ; « Galerie » passe par le sélecteur du système, sans permission large.
 // Rien n'est posé sur l'image choisie : son libellé et « Retirer la capture » sont dessous.
 
-import { Image, Pressable, Text, View } from "react-native";
+import { MotionPressable } from "../motion";
+import { Image, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { Ico } from "./primitives/Ico";
@@ -24,8 +25,7 @@ export function BugCapturePicker({ previous, attachment, disabled, onUsePrevious
   const tile = (pressed: boolean) => ({
     flex: 1, maxWidth: 160, minHeight: 72, alignItems: "center" as const, justifyContent: "center" as const, gap: spacing.xs,
     paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed" as const,
-    borderColor: colors.brand.deep, backgroundColor: colors.surface.raised, opacity: disabled ? 0.5 : 1,
-    transform: [{ scale: pressed ? 0.98 : 1 }],
+    borderColor: colors.brand.deep, backgroundColor: colors.surface.raised, opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
   });
   const word = { ...preset.small, fontFamily: "Gotham-Bold", color: colors.brand.deep, textAlign: "center" as const };
 
@@ -43,30 +43,30 @@ export function BugCapturePicker({ previous, attachment, disabled, onUsePrevious
             <Text style={{ ...preset.body, color: colors.text.primary }}>
               {t(attachment.source === "previous" ? "betaBug.capture_selected_previous" : "betaBug.capture_selected_gallery")}
             </Text>
-            <Pressable testID="bug-capture-remove" disabled={disabled} onPress={onRemove} accessibilityRole="button"
+            <MotionPressable testID="bug-capture-remove" disabled={disabled} onPress={onRemove} accessibilityRole="button"
               accessibilityLabel={t("betaBug.capture_remove")}
               style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.sm, alignSelf: "flex-start",
-                opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                opacity: disabled ? 0.5 : pressed ? 0.8 : 1 })}>
               <Ico name="trash" size={20} color={colors.brand.deep} />
               <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("betaBug.capture_remove")}</Text>
-            </Pressable>
+            </MotionPressable>
           </View>
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           {previous ? (
-            <Pressable testID="bug-capture-previous" disabled={disabled} onPress={onUsePrevious} accessibilityRole="button"
+            <MotionPressable testID="bug-capture-previous" disabled={disabled} onPress={onUsePrevious} accessibilityRole="button"
               accessibilityLabel={t("betaBug.capture_previous_a11y")} style={({ pressed }) => tile(pressed)}>
               <Image source={{ uri: previous }} resizeMode="cover" accessible={false}
                 style={{ width: 27, height: 48, borderRadius: radius.md, backgroundColor: colors.surface.subtle }} />
               <Text numberOfLines={2} style={word}>{t("betaBug.capture_previous")}</Text>
-            </Pressable>
+            </MotionPressable>
           ) : null}
-          <Pressable testID="bug-capture-gallery" disabled={disabled} onPress={onPickGallery} accessibilityRole="button"
+          <MotionPressable testID="bug-capture-gallery" disabled={disabled} onPress={onPickGallery} accessibilityRole="button"
             accessibilityLabel={t("betaBug.capture_gallery_a11y")} style={({ pressed }) => tile(pressed)}>
             <Ico name="image" size={24} color={colors.brand.deep} />
             <Text numberOfLines={2} style={word}>{t("betaBug.capture_gallery")}</Text>
-          </Pressable>
+          </MotionPressable>
         </View>
       )}
     </View>

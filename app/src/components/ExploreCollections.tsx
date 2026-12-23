@@ -1,6 +1,7 @@
+import { MotionPressable } from "../motion";
 import { useContentRevision } from "../lib/content-sync";
 import { useEffect, useRef, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -167,7 +168,7 @@ function CollectionCard({
   const cover = collection.cover_url && collection.cover_url !== failedCover ? collection.cover_url : null;
   if (compact) {
     return (
-      <Pressable
+      <MotionPressable
         accessibilityRole="button"
         accessibilityLabel={t("explore.collection_open_aria", { title })}
         onPress={onPress}
@@ -193,10 +194,10 @@ function CollectionCard({
           {collection.subtitle_key ? <Text numberOfLines={2} style={{ ...theme.typography.preset.small, color: theme.colors.text.inverseSecondary }}>{t(collection.subtitle_key)}</Text> : null}
         </View>
         <Ico name="chevron-right" size={20} color={theme.colors.text.inverse} />
-      </Pressable>
+      </MotionPressable>
     );
   }
-  const Surface = buttonOnly ? View : Pressable;
+  const Surface = buttonOnly ? View : MotionPressable;
   return (
     <Surface
       {...(buttonOnly ? {} : { accessibilityRole: "button" as const, accessibilityLabel: t("explore.collection_open_aria", { title }), onPress })}

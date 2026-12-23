@@ -1,5 +1,6 @@
 import { editorialColors } from "../../theme/tokens";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { MotionPressable } from "../../motion";
 import { useTranslation } from "react-i18next";
 import type { PlaceReview } from "../../lib/data-source";
 import { reviewAuthor } from "../../lib/review-author";
@@ -32,14 +33,14 @@ export function FeaturedDish({dish, reviews, open, onReviews}:{
   const item = dish.published;
   return <View style={{backgroundColor:editorialColors.white}}>
     <View style={{paddingHorizontal:16,paddingVertical:12,flexDirection:"row",alignItems:"center",gap:12}}>
-      <Pressable accessibilityRole="button" testID="open-featured-dish" onPress={open}
+      <MotionPressable accessibilityRole="button" testID="open-featured-dish" onPress={open}
         style={({pressed})=>({flex:1,minHeight:44,flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:10,opacity:pressed?.7:1})}>
         <Text accessibilityRole="header" style={{fontFamily:"KlinsmanTypefaceBold",fontSize:25,lineHeight:27,letterSpacing:-.4,flexBasis:130,flexGrow:1,color:print.ink}}>{dish.name}</Text>
         <InkPrice amount={dish.price}/>
-      </Pressable>
+      </MotionPressable>
       {item?.is_published ? <OutingActions key={item.id} placeId={item.place_id} dish={item} name={item.name} onHomeCard/> : null}
     </View>
-    <Pressable accessibilityRole="button" testID="featured-dish-reviews" onPress={onReviews}
+    <MotionPressable accessibilityRole="button" testID="featured-dish-reviews" onPress={onReviews}
       style={({pressed})=>({backgroundColor:print.forest,paddingHorizontal:16,paddingVertical:13,flexDirection:"row",gap:10,alignItems:"center",minHeight:52,opacity:pressed?.85:1})}>
       <Ico name="paw" size={22} color={print.gold}/>
       <Text numberOfLines={3} style={{fontFamily:"Gotham-Medium",fontSize:13,lineHeight:18,flex:1,color:editorialColors.white}}>
@@ -47,6 +48,6 @@ export function FeaturedDish({dish, reviews, open, onReviews}:{
         {quote?t("betaSocial.quote",{text:quote.text}):t("planches.review")}
       </Text>
       <Ico name="chevron-right" size={18} color={editorialColors.white}/>
-    </Pressable>
+    </MotionPressable>
   </View>;
 }

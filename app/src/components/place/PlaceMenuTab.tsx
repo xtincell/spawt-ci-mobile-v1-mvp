@@ -4,7 +4,8 @@
 // Aucune URL → état vide élégant « Le menu arrive bientôt » (EmptyState).
 
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
+import { MotionPressable } from "../../motion";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../theme/ThemeProvider";
@@ -40,7 +41,7 @@ function MenuPhotos({ urls, hideEmpty = false }: { urls: readonly string[]; hide
     return () => { active = false; };
   }, [signature, hasStored, attempt]);
   const valid = hasStored ? resolved : urls.filter(u => /^https?:\/\//i.test(u));
-  if (hasStored && !valid.length) return <View style={{ padding: theme.spacing.base }}><Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>{t(failed ? "contribution.menu_failed" : "contribution.menu_loading")}</Text>{failed ? <Pressable accessibilityRole="button" onPress={() => setAttempt(a => a + 1)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("common.retry")}</Text></Pressable> : null}</View>;
+  if (hasStored && !valid.length) return <View style={{ padding: theme.spacing.base }}><Text style={{ ...theme.typography.preset.body, color: theme.colors.text.primary }}>{t(failed ? "contribution.menu_failed" : "contribution.menu_loading")}</Text>{failed ? <MotionPressable accessibilityRole="button" onPress={() => setAttempt(a => a + 1)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("common.retry")}</Text></MotionPressable> : null}</View>;
 
   if (valid.length === 0) {
     if (hideEmpty) return null;
@@ -65,9 +66,9 @@ function MenuPhotos({ urls, hideEmpty = false }: { urls: readonly string[]; hide
       }}
     >
       {valid.map((url, idx) => (
-        <Pressable key={`menu-${idx}`} accessibilityRole="button" accessibilityLabel={t("contribution.menu_open")} onPress={() => setExpanded(url)} style={{ width: "48%" }}><MenuTile url={url} /></Pressable>
+        <MotionPressable key={`menu-${idx}`} accessibilityRole="button" accessibilityLabel={t("contribution.menu_open")} onPress={() => setExpanded(url)} style={{ width: "48%" }}><MenuTile url={url} /></MotionPressable>
       ))}
-      {expanded ? <FullScreenModal onRequestClose={() => setExpanded(null)} animationType="fade"><View style={{ flex: 1 }}><Pressable accessibilityRole="button" onPress={() => setExpanded(null)} style={{ padding: theme.spacing.lg, minHeight: 48 }}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("contribution.menu_close")}</Text></Pressable><ScrollView maximumZoomScale={5} minimumZoomScale={1} contentContainerStyle={{ flexGrow: 1 }}><Image source={{ uri: expanded }} resizeMode="contain" style={{ width: "100%", height: 750 }} /></ScrollView></View></FullScreenModal> : null}
+      {expanded ? <FullScreenModal onRequestClose={() => setExpanded(null)} animationType="fade"><View style={{ flex: 1 }}><MotionPressable accessibilityRole="button" onPress={() => setExpanded(null)} style={{ padding: theme.spacing.lg, minHeight: 48 }}><Text style={{ ...theme.typography.preset.body, color: theme.colors.brand.accent }}>{t("contribution.menu_close")}</Text></MotionPressable><ScrollView maximumZoomScale={5} minimumZoomScale={1} contentContainerStyle={{ flexGrow: 1 }}><Image source={{ uri: expanded }} resizeMode="contain" style={{ width: "100%", height: 750 }} /></ScrollView></View></FullScreenModal> : null}
     </View>
   );
 }

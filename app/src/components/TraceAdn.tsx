@@ -1,5 +1,6 @@
+import { MotionPressable } from "../motion";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { getAdnTrace, type AdnKind, type AdnTrace, type AdnTrait } from "../lib/adn-trace";
@@ -60,13 +61,13 @@ function TracePanel({kind,id,dish,address}:TraceProps) {
   const facts=trace?.traits.filter(f=>describe(f))??[];
   const missing=trace?.traits.filter(f=>!describe(f))??[];
   return <View style={{backgroundColor:colors.surface.paper,borderRadius:radius.md,paddingHorizontal:spacing.md}}>
-    <Pressable testID={"trace-"+kind} accessibilityRole="button" accessibilityState={{expanded:open}} onPress={()=>show(v=>!v)}
+    <MotionPressable testID={"trace-"+kind} accessibilityRole="button" accessibilityState={{expanded:open}} onPress={()=>show(v=>!v)}
       style={{flexDirection:"row",gap:10,alignItems:"center",minHeight:52,paddingVertical:10}}>
       <Ico name="trace" size={22} color={colors.brand.deep}/><Text style={{...ink,flex:1}}>{t("dico."+kind)}</Text>
       <Ico name={open?"arrow-up":"arrow-down"} color={colors.brand.deep} size={18}/>
-    </Pressable>
+    </MotionPressable>
     {open?<View style={{paddingBottom:spacing.md,gap:10}}>{trace===undefined?<ActivityIndicator color={colors.brand.accent}/>:trace===null?
-      <Pressable onPress={()=>bump(n=>n+1)} accessibilityRole="button" style={{minHeight:44,justifyContent:"center"}}><Text style={label}>{t("dico.notYet")} {t("dico.refresh")}</Text></Pressable>:<>
+      <MotionPressable onPress={()=>bump(n=>n+1)} accessibilityRole="button" style={{minHeight:44,justifyContent:"center"}}><Text style={label}>{t("dico.notYet")} {t("dico.refresh")}</Text></MotionPressable>:<>
       {facts.map(f=><View key={f.axis} style={{gap:3}}>
         <Text style={{...preset.body,color:colors.text.primary}}>{kind==="dish"||kind==="event"?t("dico."+f.axis)+" · ":""}{describe(f)}</Text>
         <Text style={label}>{[f.sourceLabel||t("dico.from."+f.source,{count:f.count??0}),f.observedAt?.slice(0,10).split("-").reverse().join("/")].filter(Boolean).join(" · ")}</Text>

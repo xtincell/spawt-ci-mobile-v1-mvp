@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { MotionView, MotionPressable } from "../motion";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { getActiveCity } from "../lib/city";
@@ -88,7 +89,7 @@ export function FocusContent({ ranked, hasGps, active, onOpen }: {
     ? focusPlaces(ranked, "eat", selectedOrder, now, ambiances, speed, duoPlaces) : [];
   const displayed = results.length ? results : fallback;
   const filter = (key: string, label: string, selected: boolean, onPress: () => void, disabled = false) => (
-    <Pressable key={key} testID={key} accessibilityRole="radio" disabled={disabled}
+    <MotionPressable key={key} testID={key} accessibilityRole="radio" disabled={disabled}
       accessibilityState={{ checked: selected, disabled }} onPress={onPress}
       style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full,
         borderWidth: 1, borderColor: selected ? colors.brand.deep : colors.border.strong,
@@ -96,7 +97,7 @@ export function FocusContent({ ranked, hasGps, active, onOpen }: {
       <Text style={{ ...preset.small, color: selected ? colors.text.inverse : disabled ? colors.text.tertiary : colors.text.primary }}>
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 
   return <View testID="home-focus-content" style={{ gap: spacing.md }}>
@@ -121,11 +122,12 @@ export function FocusContent({ ranked, hasGps, active, onOpen }: {
       </> : null}
       <FicheButton label={t("betaHome.focus.pro")} icon={<Ico name="search" color={pro ? colors.text.inverse : colors.brand.deep} />} onPress={() => setPro(value => !value)}
         testID="focus-pro" filled={pro} />
-      {pro ? <View testID="focus-pro-options" style={{ gap: spacing.xs }}>
+      {pro ? <MotionView preset="rise" testID="focus-pro-options" style={{ gap: spacing.xs }}>
         <FicheButton label={t("betaHome.focus.advanced")} icon={<Ico name="search" color={colors.brand.deep} />} onPress={() => router.push("/search")} />
         <FicheButton label={t("betaHome.focus.saved")} icon={<Ico name="bookmark" color={colors.brand.deep} />} onPress={() => router.push("/saved")} />
         {crewEnabled ? <FicheButton label={t("betaHome.focus.plan")} icon={<Ico name="users" color={colors.brand.deep} />} onPress={() => router.push("/bande/decider")} /> : null}
-      </View> : null}
+      </MotionView> : null}
+      <MotionView preset="fade" replayKey={context + "/" + selectedOrder} style={{ gap: spacing.md }}>
       {fallback.length ? <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("betaHome.focus.fallback")}</Text> : null}
       {displayed.length === 0 && (selectedOrder !== "service" || (!loading && !failed)) ? (
         <Text accessibilityLiveRegion="polite" style={{ ...preset.body, color: colors.text.primary }}>
@@ -150,6 +152,7 @@ export function FocusContent({ ranked, hasGps, active, onOpen }: {
           </View>
         </View>;
       })}
+      </MotionView>
     </View>
   </View>;
 }

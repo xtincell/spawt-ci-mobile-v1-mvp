@@ -2,6 +2,7 @@
 // Même échelle que le calibrage actuel (-0,4 / +0,4 / null) et mêmes questions (`calibration.q_<axe>`),
 // puis la révélation du Palais existante.
 import { useState } from "react";
+import { MotionView } from "../../src/motion";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
@@ -45,30 +46,32 @@ export default function PalaisScreen() {
           compteur={t("onboardingV2.etape_palais", { current: 4, total: TOTAL_ETAPES, q: i + 1, qtotal: PALAIS_V2.length })}
           avancee={avancee(4, i, PALAIS_V2.length)}
         />
-        <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }} accessibilityRole="header">
-          {t(`calibration.q_${q.axis}.question`)}
-        </Text>
-        <View style={{ gap: theme.spacing.md }} accessibilityRole="radiogroup">
-          <TuileChoix
-            icone={q.neg as IconName}
-            titre={t(`onboardingV2.q.${q.axis}.neg_titre`)}
-            texte={t(`onboardingV2.q.${q.axis}.neg_texte`)}
-            choisie={courant === "neg"}
-            onPress={() => choisir("neg")}
-            testID={`palais-${q.axis}-neg`}
-          />
-          <TuileChoix
-            icone={q.pos as IconName}
-            titre={t(`onboardingV2.q.${q.axis}.pos_titre`)}
-            texte={t(`onboardingV2.q.${q.axis}.pos_texte`)}
-            choisie={courant === "pos"}
-            onPress={() => choisir("pos")}
-            testID={`palais-${q.axis}-pos`}
-          />
-          <View style={{ alignItems: "center" }}>
-            <PastilleV2 label={t("onboardingV2.palais_pas_avis")} choisie={courant === "aucun"} onPress={() => choisir("aucun")} testID={`palais-${q.axis}-aucun`} />
+        <MotionView replayKey={q.axis} preset="slide" style={{ gap: theme.spacing.base }}>
+          <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }} accessibilityRole="header">
+            {t(`calibration.q_${q.axis}.question`)}
+          </Text>
+          <View style={{ gap: theme.spacing.md }} accessibilityRole="radiogroup">
+            <TuileChoix
+              icone={q.neg as IconName}
+              titre={t(`onboardingV2.q.${q.axis}.neg_titre`)}
+              texte={t(`onboardingV2.q.${q.axis}.neg_texte`)}
+              choisie={courant === "neg"}
+              onPress={() => choisir("neg")}
+              testID={`palais-${q.axis}-neg`}
+            />
+            <TuileChoix
+              icone={q.pos as IconName}
+              titre={t(`onboardingV2.q.${q.axis}.pos_titre`)}
+              texte={t(`onboardingV2.q.${q.axis}.pos_texte`)}
+              choisie={courant === "pos"}
+              onPress={() => choisir("pos")}
+              testID={`palais-${q.axis}-pos`}
+            />
+            <View style={{ alignItems: "center" }}>
+              <PastilleV2 label={t("onboardingV2.palais_pas_avis")} choisie={courant === "aucun"} onPress={() => choisir("aucun")} testID={`palais-${q.axis}-aucun`} />
+            </View>
           </View>
-        </View>
+        </MotionView>
         <View style={{ flex: 1 }} />
         <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
           {i > 0 ? (

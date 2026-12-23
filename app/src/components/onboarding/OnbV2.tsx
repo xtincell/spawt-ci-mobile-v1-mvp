@@ -1,8 +1,10 @@
 // Briques de l'onboarding v2, aux mesures de la grammaire de l'app 63 :
 // marges 16, coins 16 (blocs) / pleins (boutons, pastilles), cibles ≥ 44, Klinsman ≥ 16, Gotham ≥ 12,
 // une seule sélection (fond noir, liseré or), voix du Chat en vert chat italique, icônes du jeu de l'app.
+import { motion, MotionPressable, MotionView } from "../../motion";
+import { useAnimatedTarget } from "../../motion/useAnimatedTarget";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -14,19 +16,23 @@ export function EnteteV2({ compteur, avancee, retour = true }: { compteur: strin
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
+  const progress = useAnimatedTarget(avancee ?? 0, motion.rise);
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 44 }}>
         {retour ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t("onboardingV2.retour")} onPress={() => router.back()} hitSlop={8} style={{ width: 44, height: 44, justifyContent: "center" }}>
+          <MotionPressable accessibilityRole="button" accessibilityLabel={t("onboardingV2.retour")} onPress={() => router.back()} hitSlop={8} style={{ width: 44, height: 44, justifyContent: "center" }}>
             <Ico name="arrow-left" size={24} />
-          </Pressable>
+          </MotionPressable>
         ) : <View />}
         <Text style={{ ...theme.typography.preset.small, fontFamily: "Gotham-Medium", color: theme.colors.text.secondary }}>{compteur}</Text>
       </View>
       {avancee === undefined ? null : (
         <View style={{ height: 4, borderRadius: theme.radius.full, backgroundColor: theme.colors.border.hairline, overflow: "hidden" }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(avancee * 100) }}>
-          <View style={{ height: 4, width: `${Math.round(avancee * 100)}%`, backgroundColor: theme.colors.brand.accent, borderRadius: theme.radius.full }} />
+          <Animated.View style={{
+            height: 4, backgroundColor: theme.colors.brand.accent, borderRadius: theme.radius.full,
+            transformOrigin: "left center", transform: [{ scaleX: progress }],
+          }} />
         </View>
       )}
     </View>
@@ -40,7 +46,8 @@ export function BoutonV2({ label, onPress, disabled, busy, testID, variante = "p
   const fond = variante === "plein" ? (off ? theme.colors.border.hairline : theme.colors.brand.deep) : variante === "clair" ? theme.colors.text.inverse : theme.colors.surface.base;
   const encre = variante === "plein" ? (off ? theme.colors.text.secondary : theme.colors.text.inverse) : theme.colors.text.primary;
   return (
-    <Pressable
+    <MotionPressable
+      scaleTo={0.98}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy: !!busy }}
       disabled={off}
@@ -50,12 +57,12 @@ export function BoutonV2({ label, onPress, disabled, busy, testID, variante = "p
         minHeight: 48, borderRadius: theme.radius.full, backgroundColor: fond, alignItems: "center", justifyContent: "center",
         flexDirection: "row", gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg,
         borderWidth: variante === "contour" ? 2 : 0, borderColor: theme.colors.border.strong,
-        transform: [{ scale: pressed && !off ? 0.98 : 1 }],
+        opacity: pressed && !off ? 0.88 : 1,
       }]}
     >
       {busy ? <ActivityIndicator color={encre} /> : null}
       <Text style={{ fontFamily: "Gotham-Bold", fontSize: 14, lineHeight: 18, color: encre }}>{label}</Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -63,9 +70,9 @@ export function BoutonV2({ label, onPress, disabled, busy, testID, variante = "p
 export function VoixDuChat({ texte }: { texte: string }) {
   const theme = useTheme();
   return (
-    <View style={{ borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border.hairline, padding: theme.spacing.md }}>
+    <MotionView preset="fade" replayKey={texte} style={{ borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border.hairline, padding: theme.spacing.md }}>
       <Text style={{ ...theme.typography.preset.body, fontStyle: "italic", color: theme.colors.brand.accent }}>« {texte} »</Text>
-    </View>
+    </MotionView>
   );
 }
 
@@ -81,11 +88,12 @@ export function TuileAccord({ icone, titre, texte, lire, coche, onToggle, onLire
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: "Gotham-Medium", fontSize: 14, lineHeight: 21, color: theme.colors.text.primary }}>{titre}</Text>
         <Text style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>{texte}</Text>
-        <Pressable accessibilityRole="link" onPress={onLire} hitSlop={8} style={{ minHeight: 32, justifyContent: "center" }}>
+        <MotionPressable accessibilityRole="link" onPress={onLire} hitSlop={8} style={{ minHeight: 32, justifyContent: "center" }}>
           <Text style={{ fontFamily: "Gotham-Medium", fontSize: 12, lineHeight: 16.8, color: theme.colors.brand.deep, textDecorationLine: "underline" }}>{lire}</Text>
-        </Pressable>
+        </MotionPressable>
       </View>
-      <Pressable
+      <MotionPressable
+        scaleTo={0.92}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: coche }}
         accessibilityLabel={t("onboardingV2.accord_coche", { titre })}
@@ -99,9 +107,9 @@ export function TuileAccord({ icone, titre, texte, lire, coche, onToggle, onLire
           backgroundColor: coche ? theme.colors.surface.inverse : theme.colors.surface.base,
           borderWidth: 2, borderColor: coche ? theme.colors.brand.primary : theme.colors.border.strong,
         }}>
-          {coche ? <Ico name="check" size={20} color={theme.colors.text.inverseSecondary} /> : null}
+          {coche ? <MotionView preset="pop"><Ico name="check" size={20} color={theme.colors.text.inverseSecondary} /></MotionView> : null}
         </View>
-      </Pressable>
+      </MotionPressable>
     </View>
   );
 }
@@ -110,13 +118,14 @@ export function TuileAccord({ icone, titre, texte, lire, coche, onToggle, onLire
 export function TuileChoix({ icone, titre, texte, choisie, onPress, testID }: { icone: IconName; titre: string; texte: string; choisie: boolean; onPress: () => void; testID?: string }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      scaleTo={0.984}
       accessibilityRole="radio"
       accessibilityState={{ selected: choisie }}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [{
-        borderRadius: theme.radius.lg, padding: theme.spacing.base, minHeight: 96, flexDirection: "row", alignItems: "center", gap: theme.spacing.md,
+        borderRadius: theme.radius.lg, padding: theme.spacing.base - (choisie ? 1 : 0), minHeight: 96, flexDirection: "row", alignItems: "center", gap: theme.spacing.md,
         backgroundColor: choisie ? theme.colors.surface.inverse : theme.colors.surface.base,
         borderWidth: choisie ? 2 : 1, borderColor: choisie ? theme.colors.brand.primary : theme.colors.border.hairline,
         opacity: pressed ? 0.94 : 1,
@@ -129,7 +138,7 @@ export function TuileChoix({ icone, titre, texte, choisie, onPress, testID }: { 
         <Text style={{ fontFamily: "Gotham-Medium", fontSize: 14, lineHeight: 21, color: choisie ? theme.colors.text.inverse : theme.colors.text.primary }}>{titre}</Text>
         <Text style={{ ...theme.typography.preset.small, color: choisie ? theme.colors.text.inverseSecondary : theme.colors.text.secondary }}>{texte}</Text>
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -137,19 +146,21 @@ export function TuileChoix({ icone, titre, texte, choisie, onPress, testID }: { 
 export function PastilleV2({ label, choisie, onPress, testID }: { label: string; choisie: boolean; onPress: () => void; testID?: string }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      scaleTo={0.95}
       accessibilityRole="radio"
       accessibilityState={{ selected: choisie }}
       onPress={onPress}
       testID={testID}
-      style={{
-        minHeight: 44, borderRadius: theme.radius.full, paddingHorizontal: theme.spacing.base, justifyContent: "center",
+      style={({ pressed }) => ({
+        minHeight: 44, borderRadius: theme.radius.full, paddingHorizontal: theme.spacing.base - (choisie ? 0.5 : 0), justifyContent: "center",
         backgroundColor: choisie ? theme.colors.surface.inverse : theme.colors.surface.base,
         borderWidth: choisie ? 1.5 : 1, borderColor: choisie ? theme.colors.brand.primary : theme.colors.border.strong,
-      }}
+        opacity: pressed ? 0.86 : 1,
+      })}
     >
       <Text style={{ fontFamily: "Gotham-Medium", fontSize: 14, lineHeight: 18, color: choisie ? theme.colors.text.inverse : theme.colors.text.primary }}>{label}</Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -158,7 +169,7 @@ export function CarteV2({ prenom, commune, avatar }: { prenom: string; commune: 
   const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <View style={{ borderRadius: theme.radius.lg, backgroundColor: theme.colors.brand.deep, padding: theme.spacing.md, flexDirection: "row", alignItems: "center", gap: theme.spacing.md }}>
+    <MotionView preset="rise" style={{ borderRadius: theme.radius.lg, backgroundColor: theme.colors.brand.deep, padding: theme.spacing.md, flexDirection: "row", alignItems: "center", gap: theme.spacing.md }}>
       <View style={{ width: 56, height: 56, borderRadius: theme.radius.full, backgroundColor: palette.goldLight, borderWidth: 2, borderColor: theme.colors.brand.primary, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
         {avatar}
       </View>
@@ -169,6 +180,6 @@ export function CarteV2({ prenom, commune, avatar }: { prenom: string; commune: 
           {commune || t("onboardingV2.carte_commune_vide")} · {t("onboardingV2.carte_stade")}
         </Text>
       </View>
-    </View>
+    </MotionView>
   );
 }

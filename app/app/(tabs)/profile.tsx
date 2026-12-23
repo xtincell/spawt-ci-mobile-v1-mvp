@@ -1,8 +1,9 @@
 // Story 5.3 — Profil spawter (refactor complet).
 // PRD §3.1 FR-008 + §20.1 — identité avant utilité. Depuis le 03/12/2026, le Palais est refait au niveau des fiches.
 
+import { MotionPressable } from "../../src/motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Linking, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
@@ -250,12 +251,12 @@ export default function ProfileScreen() {
   const savedPlaces = places.filter((place) => savedPlaceIds.has(place.id));
   const currentCoeur = mesCoupsDeCoeur?.find((c) => c.is_current_month) ?? null;
   const settingsButton = (
-    <Pressable testID="palais-settings" onPress={() => router.push("/settings" as never)} accessibilityRole="button"
+    <MotionPressable testID="palais-settings" onPress={() => router.push("/settings" as never)} accessibilityRole="button"
       accessibilityLabel={t("profile.link_settings")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       style={{ width: 40, height: 40, borderRadius: theme.radius.full, backgroundColor: theme.colors.text.secondary,
         alignItems: "center", justifyContent: "center" }}>
       <Ico name="sliders" size={20} color={theme.colors.text.inverse} />
-    </Pressable>
+    </MotionPressable>
   );
 
   return (
@@ -284,7 +285,7 @@ export default function ProfileScreen() {
                     moment="archetype_mue"
                     overrideText={text}
                   />
-                  <Pressable
+                  <MotionPressable
                     onPress={() => void consumePendingMue()}
                     accessibilityRole="button"
                     accessibilityLabel={t("profile.mue_ack")}
@@ -303,7 +304,7 @@ export default function ProfileScreen() {
                     >
                       {t("profile.mue_ack")}
                     </Text>
-                  </Pressable>
+                  </MotionPressable>
                 </View>
               );
             })()
@@ -339,10 +340,10 @@ export default function ProfileScreen() {
           />
         ) : null}
 
-        {betaProgression ? <Pressable testID="palais-stade-lien" accessibilityRole="button" accessibilityLabel={t("betaProgression.stade.title")}
+        {betaProgression ? <MotionPressable testID="palais-stade-lien" accessibilityRole="button" accessibilityLabel={t("betaProgression.stade.title")}
           onPress={() => router.push("/palais/stade" as never)}>
           <PalaisStade stade={spawter.stade} uniqueSpots={spawtedPlacesCount} />
-        </Pressable> : <PalaisStade stade={spawter.stade} uniqueSpots={spawtedPlacesCount} />}
+        </MotionPressable> : <PalaisStade stade={spawter.stade} uniqueSpots={spawtedPlacesCount} />}
 
         {/* L'archétype en tirage photo. R8 : le radar reste interne, l'identité passe par cette carte. */}
         {isArchetypeKey(spawter.quiz_archetype) ? <PalaisArchetype archetypeKey={spawter.quiz_archetype} /> : null}
@@ -429,7 +430,7 @@ export default function ProfileScreen() {
         ) : null}
 
         {queueSize > 0 ? (
-          <Pressable
+          <MotionPressable
             onPress={() => setInspectorVisible(true)}
             accessibilityRole="button"
             accessibilityLabel={t("offline_queue.open_button")}
@@ -448,10 +449,10 @@ export default function ProfileScreen() {
             >
               {t("offline_queue.open_button")} · {queueSize}
             </Text>
-          </Pressable>
+          </MotionPressable>
         ) : null}
 
-        <Pressable
+        <MotionPressable
           onPress={async () => {
             await resetAll();
             reset();
@@ -470,7 +471,7 @@ export default function ProfileScreen() {
           >
             {t("profile.reset_demo")}
           </Text>
-        </Pressable>
+        </MotionPressable>
 
         {/* Story 7.1 — surface in-app du build (À propos) pour bug reports. */}
         <BuildBadge />
@@ -497,7 +498,7 @@ function QuickLink({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -522,6 +523,6 @@ function QuickLink({
           {count}
         </Text>
       ) : null}
-    </Pressable>
+    </MotionPressable>
   );
 }

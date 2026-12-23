@@ -2,18 +2,12 @@
 // PRD §7.1 + UX spec §1304-1310 — "Le Chat fait le guet chez X…"
 // Voix neutre complice (pas calibré stade — c'est un feedback fonctionnel, pas narratif).
 
-import { useEffect } from "react";
-import { Text, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
+import { Animated, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { MotionView } from "../motion";
 import { useTheme } from "../theme/ThemeProvider";
+import { useIndicatorPulse } from "./useIndicatorPulse";
 
 export interface GuetIndicatorPlace {
   id: string;
@@ -28,27 +22,16 @@ interface Props {
 export function GuetIndicator({ place, position = "bottom" }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const scale = useSharedValue(0.8);
-
-  useEffect(() => {
-    if (!place) return;
-    scale.value = withRepeat(
-      withTiming(1.2, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true,
-    );
-  }, [place, scale]);
-
-  const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const pulse = useIndicatorPulse(place?.id);
 
   if (!place) return null;
 
   const label = t("guet.indicator_label", { place_name: place.name });
 
   return (
-    <View
+    <MotionView
+      preset="fade"
+      replayKey={place.id}
       accessibilityRole="text"
       accessibilityLabel={label}
       accessibilityLiveRegion="polite"
@@ -76,7 +59,7 @@ export function GuetIndicator({ place, position = "bottom" }: Props) {
             borderRadius: 4,
             backgroundColor: theme.colors.state.success,
           },
-          pulseStyle,
+          { opacity: pulse, transform: [{ scale: pulse.interpolate({ inputRange: [0.68, 1], outputRange: [0.85, 1] }) }] },
         ]}
       />
       <Text
@@ -90,6 +73,6 @@ export function GuetIndicator({ place, position = "bottom" }: Props) {
       >
         {label}
       </Text>
-    </View>
+    </MotionView>
   );
 }

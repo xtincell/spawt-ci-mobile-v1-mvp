@@ -8,9 +8,10 @@
 // Moka (PNG only) — le logo carte ne contient pas le chat, sa vectorisation
 // est légitime (et demandée pour animer l'ouverture).
 
-import { forwardRef, useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { Animated, Easing, View } from "react-native";
 import Svg, { Circle, G, Path, type CircleProps, type GProps, type PathProps } from "react-native-svg";
+import { useMotionPreference } from "../../motion";
 import { palette } from "../../theme/tokens";
 
 // Animated ajoute collapsable=false pour les vues natives. Ce prop ne doit
@@ -35,26 +36,35 @@ interface Props {
   size?: number;
   /** Délai avant le départ de la séquence (ms). */
   delayMs?: number;
-  /** Callback à la fin de la séquence (~1,6 s + délai). */
+  /** Callback à la fin de la séquence (~1,2 s + délai). */
   onDone?: () => void;
   testID?: string;
 }
 
 export function AnimatedLogoMark({ size = 200, delayMs = 0, onDone, testID }: Props) {
+  const reduced = useMotionPreference();
+  const completed = useRef(false);
   // Les changements du parent (session, fonts…) ne doivent pas rejouer le tracé.
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
-  const pinDraw = useRef(new Animated.Value(0)).current;
-  const mapOpacity = useRef(new Animated.Value(0)).current;
-  const roadDraw = useRef(new Animated.Value(0)).current;
-  const sunScale = useRef(new Animated.Value(0)).current;
-  const starOpacities = useRef([
-    new Animated.Value(0),
-    new Animated.Value(0),
-    new Animated.Value(0),
-  ]).current;
+  const [pinDraw] = useState(() => new Animated.Value(0));
+  const [mapOpacity] = useState(() => new Animated.Value(0));
+  const [roadDraw] = useState(() => new Animated.Value(0));
+  const [sunScale] = useState(() => new Animated.Value(0));
+  const [starOpacities] = useState(() => Array.from({ length: 3 }, () => new Animated.Value(0)));
 
   useEffect(() => {
+    if (reduced === null || completed.current) return;
+    const finish = () => {
+      if (completed.current) return;
+      completed.current = true;
+      onDoneRef.current?.();
+    };
+    if (reduced) {
+      for (const value of [pinDraw, mapOpacity, roadDraw, sunScale, ...starOpacities]) value.setValue(1);
+      finish();
+      return;
+    }
     // useNativeDriver false : les props SVG (strokeDashoffset, r…) ne sont
     // pas animables par le driver natif — JS driver assumé (séquence courte).
     const sequence = Animated.sequence([
@@ -62,16 +72,16 @@ export function AnimatedLogoMark({ size = 200, delayMs = 0, onDone, testID }: Pr
       // 1. Le contour du pin se trace.
       Animated.timing(pinDraw, {
         toValue: 1,
-        duration: 550,
+        duration: 390,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: false,
       }),
       // 2. Le fond carte transparaît pendant que la route en S se dessine.
       Animated.parallel([
-        Animated.timing(mapOpacity, { toValue: 1, duration: 250, useNativeDriver: false }),
+        Animated.timing(mapOpacity, { toValue: 1, duration: 190, useNativeDriver: false }),
         Animated.timing(roadDraw, {
           toValue: 1,
-          duration: 500,
+          duration: 350,
           easing: Easing.inOut(Easing.cubic),
           useNativeDriver: false,
         }),
@@ -79,23 +89,23 @@ export function AnimatedLogoMark({ size = 200, delayMs = 0, onDone, testID }: Pr
       // 3. Le soleil d'or éclot (léger rebond).
       Animated.timing(sunScale, {
         toValue: 1,
-        duration: 300,
-        easing: Easing.back(1.6),
+        duration: 220,
+        easing: Easing.out(Easing.back(1.15)),
         useNativeDriver: false,
       }),
       // 4. Les étoiles scintillent en cascade.
       Animated.stagger(
-        90,
+        55,
         starOpacities.map((v) =>
-          Animated.timing(v, { toValue: 1, duration: 180, useNativeDriver: false }),
+          Animated.timing(v, { toValue: 1, duration: 140, useNativeDriver: false }),
         ),
       ),
     ]);
     sequence.start(({ finished }) => {
-      if (finished) onDoneRef.current?.();
+      if (finished) finish();
     });
     return () => sequence.stop();
-  }, [delayMs, mapOpacity, pinDraw, roadDraw, starOpacities, sunScale]);
+  }, [delayMs, mapOpacity, pinDraw, reduced, roadDraw, starOpacities, sunScale]);
 
   const pinDashoffset = pinDraw.interpolate({ inputRange: [0, 1], outputRange: [PIN_LEN, 0] });
   const roadDashoffset = roadDraw.interpolate({ inputRange: [0, 1], outputRange: [ROAD_LEN, 0] });

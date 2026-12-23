@@ -1,6 +1,7 @@
 // Onboarding v2, étape 3 sur 4 : la carte de Spawter se remplit, une question à la fois.
 // Prénom (repris de Google), commune en pastilles, date de naissance, genre, pays d'origine (facultatif).
 // Mêmes champs du brouillon que l'écran Profil : `finalizeOnboarding` ne change pas.
+import { MotionView } from "../../src/motion";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
@@ -81,67 +82,69 @@ export default function CarteScreen() {
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: theme.spacing.base, gap: theme.spacing.base }} keyboardShouldPersistTaps="handled">
           <EnteteV2 compteur={t("onboardingV2.etape_carte", { current: 3, total: TOTAL_ETAPES })} avancee={avancee(3, i, ETAPES_CARTE.length)} />
           <CarteV2 prenom={draft.display_name.trim()} commune={draft.neighborhood} avatar={<CatMark pose="salut" size={48} />} />
-          <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }} accessibilityRole="header">{titre}</Text>
-          {aide ? <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{aide}</Text> : null}
+          <MotionView preset="fade" replayKey={etape} style={{ gap: theme.spacing.base }}>
+            <Text style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary }} accessibilityRole="header">{titre}</Text>
+            {aide ? <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{aide}</Text> : null}
 
-          {etape === "prenom" ? (
-            <TextInput
-              accessibilityLabel={titre}
-              value={draft.display_name}
-              onChangeText={(v) => { setDeGoogle(false); setField("display_name", v.slice(0, 40)); }}
-              autoCapitalize="words"
-              autoComplete="given-name"
-              returnKeyType="next"
-              onSubmitEditing={suivante}
-              style={{ minHeight: 56, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border.strong, paddingHorizontal: theme.spacing.base, fontFamily: "Gotham-Book", fontSize: 18, color: theme.colors.text.primary }}
-              testID="carte-prenom"
-            />
-          ) : null}
-          {etape === "prenom" && draft.display_name.length > 0 && !prenomOk ? (
-            <Text style={{ ...theme.typography.preset.small, color: theme.colors.state.danger }}>{t("onboardingV2.prenom_court")}</Text>
-          ) : null}
-
-          {etape === "commune" ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }} accessibilityRole="radiogroup">
-              {COMMUNES.map((k) => {
-                const label = t(`onboarding.commune.${k}`);
-                return <PastilleV2 key={k} label={label} choisie={draft.neighborhood === label} onPress={() => setField("neighborhood", label)} testID={`carte-commune-${k}`} />;
-              })}
-            </View>
-          ) : null}
-
-          {etape === "naissance" ? (
-            <>
+            {etape === "prenom" ? (
               <TextInput
                 accessibilityLabel={titre}
-                value={dateTexte}
-                onChangeText={(v) => setDateTexte(lireDate(v).masque)}
-                placeholder={t("onboarding.dob_placeholder")}
-                placeholderTextColor={theme.colors.text.tertiary}
-                keyboardType="number-pad"
-                maxLength={10}
-                style={{ minHeight: 56, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: tropJeune ? theme.colors.state.danger : theme.colors.border.strong, paddingHorizontal: theme.spacing.base, fontFamily: "Gotham-Book", fontSize: 18, color: theme.colors.text.primary }}
-                testID="carte-naissance"
+                value={draft.display_name}
+                onChangeText={(v) => { setDeGoogle(false); setField("display_name", v.slice(0, 40)); }}
+                autoCapitalize="words"
+                autoComplete="given-name"
+                returnKeyType="next"
+                onSubmitEditing={suivante}
+                style={{ minHeight: 56, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border.strong, paddingHorizontal: theme.spacing.base, fontFamily: "Gotham-Book", fontSize: 18, color: theme.colors.text.primary }}
+                testID="carte-prenom"
               />
-              {tropJeune ? <Text style={{ ...theme.typography.preset.small, color: theme.colors.state.danger }}>{t("onboarding.age_too_young")}</Text> : null}
-            </>
-          ) : null}
+            ) : null}
+            {etape === "prenom" && draft.display_name.length > 0 && !prenomOk ? (
+              <Text style={{ ...theme.typography.preset.small, color: theme.colors.state.danger }}>{t("onboardingV2.prenom_court")}</Text>
+            ) : null}
 
-          {etape === "genre" ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }} accessibilityRole="radiogroup">
-              {GENRES.map((g) => (
-                <PastilleV2 key={g} label={t(`onboarding.gender_${g}`)} choisie={draft.gender === g} onPress={() => setField("gender", g)} testID={`carte-genre-${g}`} />
-              ))}
-            </View>
-          ) : null}
+            {etape === "commune" ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }} accessibilityRole="radiogroup">
+                {COMMUNES.map((k) => {
+                  const label = t(`onboarding.commune.${k}`);
+                  return <PastilleV2 key={k} label={label} choisie={draft.neighborhood === label} onPress={() => setField("neighborhood", label)} testID={`carte-commune-${k}`} />;
+                })}
+              </View>
+            ) : null}
 
-          {etape === "origine" ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }} accessibilityRole="radiogroup">
-              {PAYS.map((c) => (
-                <PastilleV2 key={c} label={t(`onboarding.country.${c}`)} choisie={draft.origin_country_code === c} onPress={() => setField("origin_country_code", c)} testID={`carte-origine-${c}`} />
-              ))}
-            </View>
-          ) : null}
+            {etape === "naissance" ? (
+              <>
+                <TextInput
+                  accessibilityLabel={titre}
+                  value={dateTexte}
+                  onChangeText={(v) => setDateTexte(lireDate(v).masque)}
+                  placeholder={t("onboarding.dob_placeholder")}
+                  placeholderTextColor={theme.colors.text.tertiary}
+                  keyboardType="number-pad"
+                  maxLength={10}
+                  style={{ minHeight: 56, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: tropJeune ? theme.colors.state.danger : theme.colors.border.strong, paddingHorizontal: theme.spacing.base, fontFamily: "Gotham-Book", fontSize: 18, color: theme.colors.text.primary }}
+                  testID="carte-naissance"
+                />
+                {tropJeune ? <Text style={{ ...theme.typography.preset.small, color: theme.colors.state.danger }}>{t("onboarding.age_too_young")}</Text> : null}
+              </>
+            ) : null}
+
+            {etape === "genre" ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }} accessibilityRole="radiogroup">
+                {GENRES.map((g) => (
+                  <PastilleV2 key={g} label={t(`onboarding.gender_${g}`)} choisie={draft.gender === g} onPress={() => setField("gender", g)} testID={`carte-genre-${g}`} />
+                ))}
+              </View>
+            ) : null}
+
+            {etape === "origine" ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }} accessibilityRole="radiogroup">
+                {PAYS.map((c) => (
+                  <PastilleV2 key={c} label={t(`onboarding.country.${c}`)} choisie={draft.origin_country_code === c} onPress={() => setField("origin_country_code", c)} testID={`carte-origine-${c}`} />
+                ))}
+              </View>
+            ) : null}
+          </MotionView>
 
           <View style={{ flex: 1 }} />
           <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>

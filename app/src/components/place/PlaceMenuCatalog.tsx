@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { Image, ScrollView, Text, TextInput, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { MotionView, MotionPressable, MotionModal } from "../../motion";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -28,10 +29,10 @@ export interface PlaceMenuProps {
 function InfoButton({ open, inverse = false }: { open: () => void; inverse?: boolean }) {
   const { t } = useTranslation();
   const { colors, typography: { preset } } = useTheme();
-  return <Pressable testID="menu-information" accessibilityRole="button" accessibilityLabel={t("menu_detail.info")} onPress={open}
+  return <MotionPressable testID="menu-information" accessibilityRole="button" accessibilityLabel={t("menu_detail.info")} onPress={open}
     style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}>
     <Text style={{ ...preset.h2, color: inverse ? colors.text.inverse : colors.chat.djidji }}>ⓘ</Text>
-  </Pressable>;
+  </MotionPressable>;
 }
 
 interface CoverProps extends PlaceMenuProps { visual?: DishVisual | undefined; photo?: ImageSourcePropType | undefined; onInfo: () => void }
@@ -44,11 +45,11 @@ function MenuCover({ placeName, locationLabel, onBackToPlace, photo, visual, onI
   const illustrated = !!photo && failed !== photoKey;
   return <View style={{ flexDirection: "row", backgroundColor: colors.chat.djidji, minHeight: 176, overflow: "hidden" }}>
     <View style={{ width: illustrated ? "59%" : "100%", justifyContent: "center", paddingHorizontal: spacing.base, paddingVertical: spacing.sm }}>
-      {onBackToPlace && <Pressable accessibilityRole="button" onPress={onBackToPlace}
+      {onBackToPlace && <MotionPressable accessibilityRole="button" onPress={onBackToPlace}
         style={{ minHeight: 44, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Ico name="arrow-left" size={16} color={colors.text.inverse} />
         <Text style={{ ...preset.small, color: colors.text.inverse }}>{t("menu_detail.back_to_place")}</Text>
-      </Pressable>}
+      </MotionPressable>}
       {!!placeName && <Text style={{ ...preset.body, fontFamily: "Gotham-Medium", color: colors.surface.recommendation }}>{placeName}</Text>}
       <Text accessibilityRole="header" style={{ ...preset.display, fontSize: width < 360 ? 36 : 46, lineHeight: width < 360 ? 41 : 51, letterSpacing: -1.7, color: colors.text.inverse }}>
         {t("menu_detail.preview")}<Text style={{ color: colors.brand.primary }}>.</Text>
@@ -120,10 +121,10 @@ function CatalogBody({ facts, placeId, placeName, locationLabel, onOpenMenu, onB
     {onOpenMenu ? <MenuTicket placeId={placeId} place={facts?.place} facts={facts} name={placeName} location={locationLabel}
       dishes={thumbnails} info={openInfo} full={onOpenMenu} open={setChosen}>
       {notice}{empty}
-      {hasPhotos && !dishes.length ? <Pressable testID="open-photo-menu" onPress={onOpenMenu} accessibilityRole="button"
+      {hasPhotos && !dishes.length ? <MotionPressable testID="open-photo-menu" onPress={onOpenMenu} accessibilityRole="button"
         style={{backgroundColor:colors.chat.djidji, minHeight:48, justifyContent:"center", alignItems:"center", borderRadius:24}}>
         <Text style={{...preset.body,color:colors.text.inverse}}>{t("planches.photo")}</Text>
-      </Pressable> : null}
+      </MotionPressable> : null}
     </MenuTicket> : <View style={{ borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surface.subtle }}>
       <MenuCover visual={featured && dishVisual(placeId,featured)} placeName={placeName} locationLabel={locationLabel} onBackToPlace={onBackToPlace} photo={featured ? menuDishPhoto(placeId, featured) : menuCoverPhoto(placeId, dishes)} onInfo={openInfo} />
       <View style={{ paddingHorizontal: spacing.base, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.md }}>
@@ -136,33 +137,35 @@ function CatalogBody({ facts, placeId, placeName, locationLabel, onOpenMenu, onB
             <TextInput testID="menu-search" accessibilityLabel={t("menu_detail.search")} placeholder={t("menu_detail.search")}
               value={query} onChangeText={setQuery} maxLength={120} autoCorrect={false} returnKeyType="search"
               placeholderTextColor={colors.text.tertiary} style={{ ...preset.body, color: colors.text.primary, flex: 1, minHeight: 46 }} />
-            {query.length > 0 && <Pressable testID="menu-search-clear" accessibilityRole="button" accessibilityLabel={t("common.clear")}
+            {query.length > 0 && <MotionPressable testID="menu-search-clear" accessibilityRole="button" accessibilityLabel={t("common.clear")}
               onPress={() => setQuery("")} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}>
               <Ico name="close" size={18} color={colors.text.primary} />
-            </Pressable>}
+            </MotionPressable>}
           </View>
           {!searching && families.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
             {families.map(name => {
               const active = current === name;
-              return <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} key={name}
+              return <MotionPressable accessibilityRole="tab" accessibilityState={{ selected: active }} key={name}
                 onPress={() => setFamily(name)} style={{ minHeight: 44, paddingHorizontal: spacing.md, justifyContent: "center",
                   borderRadius: radius.full, backgroundColor: active ? colors.chat.djidji : "transparent" }}>
                 <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: active ? colors.text.inverse : colors.chat.djidji }}>{name || t("menu_detail.other")}</Text>
-              </Pressable>;
+              </MotionPressable>;
             })}
           </ScrollView>}
+          <MotionView preset="fade" replayKey={current ?? ""} style={{ gap: spacing.md }}>
           {[...groups].map(([title, entries]) => <View key={title}>
             {title ? <View style={{ borderBottomWidth: 2, borderBottomColor: colors.chat.djidji, paddingVertical: spacing.sm }}>
               <Text accessibilityRole="header" style={{ ...preset.h1, color: colors.chat.djidji }}>{title}</Text>
             </View> : null}
             {entries.map(dish => <DishCard key={dish.key} dish={dish} photo={menuDishPhoto(placeId, dish)} open={() => setChosen(dish.key)} />)}
           </View>)}
+          </MotionView>
           {!groups.size && <Text accessibilityLiveRegion="polite" style={{ ...preset.body, color: colors.text.secondary }}>{t("menu_detail.no_results")}</Text>}
         </>}
       </View>
     </View>}
     {selected && <DishSheet dish={selected} address={placeName} photo={menuDishPhoto(placeId, selected)} close={() => setChosen(null)} />}
-    {info && <Modal visible transparent animationType="fade" onRequestClose={() => setInfo(false)}>
+    {info && <MotionModal visible transparent animationType="fade" onRequestClose={() => setInfo(false)}>
       <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay.modal }}>
         <SafeAreaView style={{ maxHeight: "85%", backgroundColor: colors.surface.raised, padding: spacing.lg, gap: spacing.md, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
           <Text accessibilityRole="header" style={{ ...preset.h2, color: colors.text.primary }}>{t("menu_detail.info")}</Text>
@@ -171,10 +174,10 @@ function CatalogBody({ facts, placeId, placeName, locationLabel, onOpenMenu, onB
             {placeId === inMenuId && <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("menu_detail.photo_credit", { credit: "IN’ Concept Store · Brunch" })}</Text>}
             {localMenuPhotography && placeId === leChaMenuId && dishes.some(d => d.photoUrl?.includes("eda-dostavka.com")) && <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("menu_detail.photo_credit", { credit: previewPhotoCredit })}</Text>}
           </ScrollView>
-          <Pressable accessibilityRole="button" onPress={() => setInfo(false)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...preset.body, color: colors.brand.accent }}>{t("common.close")}</Text></Pressable>
+          <MotionPressable accessibilityRole="button" onPress={() => setInfo(false)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...preset.body, color: colors.brand.accent }}>{t("common.close")}</Text></MotionPressable>
         </SafeAreaView>
       </View>
-    </Modal>}
+    </MotionModal>}
   </View>;
 }
 

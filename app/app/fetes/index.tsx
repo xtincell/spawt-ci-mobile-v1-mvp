@@ -1,3 +1,4 @@
+import { MotionView } from "../../src/motion";
 import { useState } from "react";
 import { FlatList, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -80,7 +81,7 @@ export default function HolidayAgendaScreen() {
               {filterCount ? t("holidays.filters_active", { count: filterCount }) : t("holidays.filters")}
             </HolidayButton>
           </View>
-          {showFilters ? <View style={{ gap: spacing.sm }}>
+          {showFilters ? <MotionView preset="fade" style={{ gap: spacing.sm }}>
             {filterCount ? <Action plain label={t("vacancesPlus.clearFilters")} onPress={() => {
               setArea(null); setKind(null); setPriceFilter(null);
             }} /> : null}
@@ -106,7 +107,7 @@ export default function HolidayAgendaScreen() {
                 </ScrollView>
               ) : null}
             </> : null}
-          </View> : null}
+          </MotionView> : null}
           {status === "offline" ? (
             <Text accessibilityLiveRegion="polite" style={{ ...typography.preset.small, color: colors.text.secondary }}>{fetchedAt ? t("holidays.offline_since", { date: holidayTimeLabel(new Date(fetchedAt).toISOString()) }) : t("holidays.offline")}</Text>
           ) : null}

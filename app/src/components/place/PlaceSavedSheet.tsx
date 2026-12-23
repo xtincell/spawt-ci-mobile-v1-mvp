@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Alert, Image, Modal, Pressable, Text, View } from "react-native";
+import { Alert, Image, Text, View } from "react-native";
+import { MotionPressable, MotionModal } from "../../motion";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -32,8 +33,8 @@ export function PlaceSavedSheet({ visible, placeId, name, onClose }: { visible: 
       Alert.alert(t(state.pending ? "outings.pending" : state.rejected ? "outings.rejected" : "outings.chosen"));
     } catch { Alert.alert(t("outings.failed")); } finally { inFlight.current = false; setBusy(false); }
   };
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} style={{ flex: 1, backgroundColor: colors.overlay.modal }} />
+  return <MotionModal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <MotionPressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} style={{ flex: 1, backgroundColor: colors.overlay.modal }} />
     <SafeAreaView edges={["bottom"]} testID="place-saved-sheet" style={{ backgroundColor: colors.surface.raised, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
       paddingHorizontal: spacing.base, paddingTop: spacing.lg, paddingBottom: spacing.base, alignItems: "center", gap: spacing.sm }}>
       <Image source={MOKA} accessible={false} style={{ width: 96, height: 96 }} resizeMode="contain" />
@@ -44,15 +45,15 @@ export function PlaceSavedSheet({ visible, placeId, name, onClose }: { visible: 
         <Ico name="check" size={18} color={colors.brand.deep} />
         <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("outings.place_saved")}</Text>
       </View>
-      <Pressable testID="place-saved-classify" accessibilityRole="button" disabled={busy}
+      <MotionPressable testID="place-saved-classify" accessibilityRole="button" disabled={busy}
         onPress={() => { onClose(); router.push({ pathname: "/saved", params: { addPlace: placeId } } as never); }}
         style={({ pressed }) => ({ ...button(false), opacity: pressed ? 0.7 : 1 })}>
         <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("outings.classify")}</Text>
-      </Pressable>
-      <Pressable testID="place-saved-choose" accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy, busy }}
+      </MotionPressable>
+      <MotionPressable testID="place-saved-choose" accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy, busy }}
         onPress={() => void choose()} style={({ pressed }) => ({ ...button(false), opacity: busy ? 0.5 : pressed ? 0.7 : 1 })}>
         <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("outings.choose")}</Text>
-      </Pressable>
+      </MotionPressable>
     </SafeAreaView>
-  </Modal>;
+  </MotionModal>;
 }

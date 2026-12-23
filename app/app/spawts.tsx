@@ -1,7 +1,8 @@
+import { MotionPressable, MotionView } from "../src/motion";
 import { editorialColors } from "../src/theme/tokens";
 // Mes spawts affiche les dégustations privées du compte actif, y compris hors ligne.
 import { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -52,16 +53,16 @@ export default function SpawtsScreen() {
   const add = () => router.push("/(tabs)/spawter");
   return <SafeAreaView edges={["top","bottom"]} style={s.page}>
     <View style={s.header}>
-      <Pressable testID="journal-back" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
+      <MotionPressable testID="journal-back" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
         accessibilityRole="button" accessibilityLabel={t("common.back")} style={s.headerAction}>
         <Ico name="arrow-left" color={ink} size={23}/>
-      </Pressable>
+      </MotionPressable>
       <Text accessibilityRole="header" style={s.headerTitle}>{t("mes_spawts.title")}</Text>
-      {ordonnes.length ? <Pressable testID="journal-add" accessibilityRole="button"
+      {ordonnes.length ? <MotionPressable testID="journal-add" accessibilityRole="button"
         accessibilityLabel={t("mes_spawts.add")} onPress={add}
         style={({pressed})=>[s.headerAction,{backgroundColor:gold,opacity:pressed?.75:1}]}>
         <Ico name="plus" color={ink} size={23}/>
-      </Pressable> : <View style={s.headerAction}><Ico name="cookbook" color={ink} size={22}/></View>}
+      </MotionPressable> : <View style={s.headerAction}><Ico name="cookbook" color={ink} size={22}/></View>}
     </View>
     <DataLoadNotice loading={loading} failed={failed} onRetry={() => void reload()}/>
     {ordonnes.length ? <Visits key={owner} rows={ordonnes} places={placesById}/> : <FirstVisit add={add}/>}
@@ -88,25 +89,25 @@ function FirstVisit({add}:{add:()=>void}) {
         </View>
         <Text accessibilityRole="header" style={s.headline}>{t("mes_spawts.empty_title")}</Text>
       </View>
-      <View style={{padding:18,gap:16}}>
+      <MotionView preset="rise" delay={35} style={{padding:18,gap:16}}>
         <Text style={s.body}>{t("mes_spawts.empty_body")}</Text>
-        <Pressable testID="journal-add" accessibilityRole="button" onPress={add}
-          style={({pressed})=>[s.button,{opacity:pressed?.87:1,transform:[{scale:pressed?.98:1}]}]}>
+        <MotionPressable testID="journal-add" accessibilityRole="button" onPress={add}
+          style={({pressed})=>[s.button,{opacity:pressed?.87:1}]}>
           <Ico name="paw" size={20} color={gold}/>
           <Text style={s.buttonLabel}>{t("mes_spawts.add")}</Text>
           <Ico name="arrow-right" size={20} color={editorialColors.white}/>
-        </Pressable>
-      </View>
+        </MotionPressable>
+      </MotionView>
     </View>
-    <Pressable testID="journal-map" accessibilityRole="button" onPress={()=>router.push("/(tabs)/carte")}
-      style={({pressed})=>[miniShadow,s.discover,{opacity:pressed?.82:1,transform:[{scale:pressed?.985:1}]}]}>
+    <MotionPressable testID="journal-map" accessibilityRole="button" onPress={()=>router.push("/(tabs)/carte")}
+      style={({pressed})=>[miniShadow,s.discover,{opacity:pressed?.82:1}]}>
       <View style={s.map}><Ico name="map" size={24} color={ink}/></View>
       <View style={{flex:1,gap:4}}>
         <Text style={s.explore}>{t("mes_spawts.explore")}</Text>
         <Text style={s.subtitle}>{t("mes_spawts.explore_action")}</Text>
       </View>
       <Ico name="arrow-right" size={20} color={ink}/>
-    </Pressable>
+    </MotionPressable>
   </ScrollView>;
 }
 
@@ -153,11 +154,11 @@ function JournalRow({item,place,menu}:{item:SpawtCheckin;place:Place|undefined;m
     published && t("tasting.rated"),
   ].filter(Boolean).join(" · ");
   const action = (id:string,label:string,onPress:()=>void,secondary=false) => (
-    <Pressable testID={id+"-"+item.id} accessibilityRole="button" onPress={onPress}
+    <MotionPressable testID={id+"-"+item.id} accessibilityRole="button" onPress={onPress}
       style={({pressed})=>[s.button,{flexGrow:1,backgroundColor:secondary?editorialColors.savedSoft:ink,opacity:pressed?.8:1,paddingHorizontal:14}]}>
       <Text style={[s.buttonLabel,{color:secondary?ink:editorialColors.white,fontSize:13}]}>{label}</Text>
       <Ico name={secondary?"pencil":"arrow-right"} size={16} color={secondary?ink:gold}/>
-    </Pressable>
+    </MotionPressable>
   );
 
   return <View style={[cardShadow,s.paper]}>
@@ -170,7 +171,7 @@ function JournalRow({item,place,menu}:{item:SpawtCheckin;place:Place|undefined;m
           <Text testID={"journal-status-"+item.id} accessibilityLiveRegion="polite" style={s.subtitle}>{status}</Text>
         </View>}
       </View>
-      <Pressable testID={"spawt-row-"+item.id} accessibilityRole="button" disabled={!place}
+      <MotionPressable testID={"spawt-row-"+item.id} accessibilityRole="button" disabled={!place}
         onPress={() => router.push({ pathname:"/place/[id]",params:{id:item.place_id,ref:"direct"} })}
         style={({pressed})=>({minHeight:46,flexDirection:"row",gap:10,alignItems:"center",opacity:pressed?.82:1})}>
         {place?<PlaceMacaron key={place.id} place={place} size={42}/>:<Ico name="pin" color={ink} size={23}/>}
@@ -179,7 +180,7 @@ function JournalRow({item,place,menu}:{item:SpawtCheckin;place:Place|undefined;m
           {(area || item.is_verified) && <Text style={s.subtitle}>{[area,item.is_verified && t("mes_spawts.verified")].filter(Boolean).join(" · ")}</Text>}
         </View>
         {place && <View style={s.arrow}><Ico name="arrow-right" color={ink} size={18}/></View>}
-      </Pressable>
+      </MotionPressable>
       <VisitScores visit={item} literal/>
       {!rated && <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
         {action("resume-review",t("mes_spawts.write"),()=>router.push({

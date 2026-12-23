@@ -10,8 +10,9 @@
 // contenu commence dessous. Toute fenêtre plein écran passe par ce composant ; un test
 // refuse un `Modal` opaque posé ailleurs.
 
+import { MotionModal } from "../../motion";
 import { useRef, type ReactNode } from "react";
-import { Modal, View, type ModalProps } from "react-native";
+import { View, type ModalProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLightStatusIcons } from "../../lib/status-bar";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -30,7 +31,7 @@ export function FullScreenModal({ children, background, visible = true, ...modal
   if (!visible) received.current = live;
   const lightIcons = received.current;
   return (
-    <Modal {...modal} visible={visible}>
+    <MotionModal {...modal} visible={visible}>
       {/* Comme l'accueil et la fiche : le cadre peint la zone de la barre d'état, le contenu vient dessous. */}
       <SafeAreaView
         testID="modal-status-band"
@@ -39,6 +40,6 @@ export function FullScreenModal({ children, background, visible = true, ...modal
       >
         <View style={{ flex: 1, backgroundColor: background ?? colors.surface.base }}>{children}</View>
       </SafeAreaView>
-    </Modal>
+    </MotionModal>
   );
 }

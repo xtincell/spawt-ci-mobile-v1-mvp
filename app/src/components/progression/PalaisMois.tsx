@@ -6,8 +6,9 @@
 // Donner son coup de cœur : la zone du lieu ouvre sa fiche ; le geste est à côté, libellé, jamais
 // dans la zone. Le cœur se remplit, et la bulle du Chat confirme tout de suite.
 
+import { MotionPressable, MotionView } from "../../motion";
 import { useMemo, useRef, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -55,25 +56,25 @@ function CoeurDonner({ placeId, given, onToggle, busy, t }: { placeId: string; g
   const visited = spawts.filter((s) => s.place_id === placeId && !s.is_seed && !s.is_cancelled).sort((a, b) => b.arrived_at.localeCompare(a.arrived_at))[0]?.arrived_at;
   const month = monthName(currentMonthKey(), t);
   return <View testID="coeur-donner" style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId, ref: "direct" } } as never)}
+    <MotionPressable accessibilityRole="button" accessibilityLabel={name} onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId, ref: "direct" } } as never)}
       style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 64, borderRadius: radius.lg,
         backgroundColor: pressed ? colors.surface.subtle : "transparent" })}>
       <Vignette uri={place?.cover_photo_url} size={48} />
       <QR q={visited ? t("betaProgression.mois.spawted_on", { date: shortDate(visited, t) }) : month} a={name} />
-    </Pressable>
+    </MotionPressable>
     <View style={{maxWidth:"48%"}}>
-    <Pressable testID="coeur-donner-btn" accessibilityRole="button" disabled={busy} accessibilityState={{ selected: given, busy }}
+    <MotionPressable testID="coeur-donner-btn" accessibilityRole="button" disabled={busy} accessibilityState={{ selected: given, busy }}
       accessibilityLabel={given ? confirm?t("cdc.confirm_remove"):t("betaProgression.mois.take_back_aria", { month }) : t("betaProgression.mois.give_aria", { month, name })}
       onPress={()=>{if(given&&!confirm){setConfirm(true);return;}setConfirm(false);onToggle();}}
       style={({ pressed }) => ({ minWidth: 88, minHeight: 64, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: spacing.sm,
         borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.subtle, backgroundColor: pressed ? colors.surface.subtle : colors.surface.raised,
-        transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        opacity: pressed ? 0.88 : 1 })}>
       <Ico name="heart" size={24} filled={given} color={colors.state.danger} />
       <Text style={{ ...preset.small, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{given ? confirm?t("cdc.confirm_remove"):t("betaProgression.mois.given") : t("betaProgression.mois.give")}</Text>
-    </Pressable>
-    {given&&confirm?<Pressable testID="coeur-cancel" accessibilityRole="button" style={{minHeight:44,alignItems:"center",justifyContent:"center"}} onPress={()=>setConfirm(false)}>
+    </MotionPressable>
+    {given&&confirm?<MotionPressable testID="coeur-cancel" accessibilityRole="button" style={{minHeight:44,alignItems:"center",justifyContent:"center"}} onPress={()=>setConfirm(false)}>
       <Text style={{...preset.small,color:colors.brand.deep}}>{t("common.cancel")}</Text>
-    </Pressable>:null}
+    </MotionPressable>:null}
     </View>
   </View>;
 }
@@ -122,7 +123,7 @@ export function PalaisMoisScreen() {
       {photo ? <Image source={{ uri: photo }} accessible={false} resizeMode="cover" style={{ width: "100%", aspectRatio: 1.25, borderRadius: radius.md, backgroundColor: colors.surface.subtle }} /> : null}
       <View testID="palais-mois-coeur" style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <View style={{ flex: 1 }}><QR q={t("betaProgression.mois.coeur_q", { month })} a={coeur ? coeur.place_name : t("betaProgression.mois.coeur_none")} big /></View>
-        {coeur ? <Ico name="heart" size={24} filled color={colors.state.danger} /> : null}
+        {coeur ? <MotionView preset="pop" replayKey={key}><Ico name="heart" size={24} filled color={colors.state.danger} /></MotionView> : null}
       </View>
     </View>
     <TileRow>

@@ -107,7 +107,7 @@ describe("garde-fou : aucune fenêtre opaque hors de FullScreenModal", () => {
     for (const file of [...sources(join(root, "app")), ...sources(join(root, "src"))]) {
       if (file.endsWith("FullScreenModal.tsx")) continue;
       const code = readFileSync(file, "utf8");
-      for (const match of code.matchAll(/<Modal\b/g)) {
+      for (const match of code.matchAll(/<(?:Motion)?Modal\b/g)) {
         seen += 1;
         let depth = 0;
         let end = match.index + match[0].length;

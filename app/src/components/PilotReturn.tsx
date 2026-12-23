@@ -1,5 +1,6 @@
+import { MotionPressable, MotionModal } from "../motion";
 import { useEffect, useState } from "react";
-import { AppState, Modal, Platform, Pressable, Text, View } from "react-native";
+import { AppState, Platform, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import NetInfo from "@react-native-community/netinfo";
 import { useTranslation } from "react-i18next";
@@ -40,20 +41,20 @@ export function PilotReturn() {
     await dismissPilot(owner);
     if(open && useSpawterStore.getState().spawter?.id===owner) router.push({pathname:"/place/[id]",params:{id:brunchPlace}});
   };
-  return <Modal transparent animationType="fade" visible onRequestClose={()=>void act(false)}>
+  return <MotionModal transparent animationType="fade" visible onRequestClose={()=>void act(false)}>
     <View style={{flex:1,justifyContent:"flex-end",backgroundColor:"rgba(0,0,0,.45)"}}>
       <View accessibilityViewIsModal style={{backgroundColor:theme.colors.surface.base,padding:24,paddingBottom:36,gap:16}}>
         <Text accessibilityRole="header" style={{...theme.typography.preset.h2,color:theme.colors.text.primary}}>{t(card.offer?"pilot.place_name":"pilot.code_unavailable")}</Text>
         {card.offer && <>
           <Text style={{color:theme.colors.text.primary}}>{t("pilot.brunch_intro")}</Text>
-          <Pressable accessibilityRole="button" testID="pilot-open-place" onPress={()=>void act(true)} style={{padding:16,backgroundColor:theme.colors.brand.primary,borderRadius:12}}>
+          <MotionPressable accessibilityRole="button" testID="pilot-open-place" onPress={()=>void act(true)} style={{padding:16,backgroundColor:theme.colors.brand.primary,borderRadius:12}}>
             <Text style={{color:theme.colors.text.onBrand}}>{t("pilot.open_place")}</Text>
-          </Pressable>
+          </MotionPressable>
         </>}
-        <Pressable accessibilityRole="button" onPress={()=>void act(false)} style={{padding:12}}>
+        <MotionPressable accessibilityRole="button" onPress={()=>void act(false)} style={{padding:12}}>
           <Text style={{color:theme.colors.text.primary}}>{t("pilot.continue")}</Text>
-        </Pressable>
+        </MotionPressable>
       </View>
     </View>
-  </Modal>;
+  </MotionModal>;
 }

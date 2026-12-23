@@ -5,8 +5,9 @@
 // de la 63 (`/explore/[slug]`). Personne ne paie pour y entrer. Les Guides : aucun n'est validé par
 // l'équipe aujourd'hui, l'écran invite donc à le devenir, avec ce que demande le stade.
 
+import { MotionPressable } from "../../src/motion";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -70,9 +71,9 @@ function ChoixDuChat() {
           </Text>
         )}
         {failed ? (
-          <Pressable accessibilityRole="button" onPress={() => setRetry((n) => n + 1)} style={{ minHeight: 44, justifyContent: "center", marginHorizontal: spacing.base }}>
+          <MotionPressable accessibilityRole="button" onPress={() => setRetry((n) => n + 1)} style={{ minHeight: 44, justifyContent: "center", marginHorizontal: spacing.base }}>
             <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.brand.deep }}>{t("betaSocial.retry")}</Text>
-          </Pressable>
+          </MotionPressable>
         ) : null}
 
         <View style={{ gap: spacing.md, marginHorizontal: spacing.base, marginTop: spacing.md }}>
@@ -81,7 +82,7 @@ function ChoixDuChat() {
             const phrase = carnetPhrase(c.subtitle_key ? t(c.subtitle_key) : "");
             const date = c.published_at ? formatBandeDate(c.published_at, words, true) : "";
             return (
-              <Pressable key={c.id} testID={`bande-carnet-${c.slug}`} accessibilityRole="button"
+              <MotionPressable key={c.id} testID={`bande-carnet-${c.slug}`} accessibilityRole="button"
                 accessibilityLabel={t("explore.collection_open_aria", { title })}
                 onPress={() => router.push({ pathname: "/explore/[slug]", params: { slug: c.slug } })}
                 style={{ gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.base, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.hairline, backgroundColor: colors.surface.paper }}>
@@ -106,7 +107,7 @@ function ChoixDuChat() {
                   </View>
                   <PressVeil pressed={pressed} radius={radius.lg} />
                 </>}
-              </Pressable>
+              </MotionPressable>
             );
           })}
         </View>

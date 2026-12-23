@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Animated, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { ProgressFill } from "../progression/ProgressFill";
+import { MotionPressable, MotionView } from "../../motion";
+import { useState, type ReactNode } from "react";
+import { Alert, Platform, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useTheme } from "../../theme/ThemeProvider";
-import { useReducedMotion } from "../GoutSheet";
 import { dayField, timeField, xof } from "../../lib/vacation";
 
 export function confirmChange(title: string, message: string, accept: string, cancel: string, onPress: () => void) {
@@ -37,53 +38,28 @@ export function Action({ label, icon, selected, onPress, plain, primary, testID,
   const { colors, typography, radius, spacing } = useTheme();
   const active = primary || selected;
   const ink = active ? colors.text.inverse : colors.brand.deep;
-  const scale = useRef(new Animated.Value(1)).current;
-  const reduced = useReducedMotion();
-  function press(value: number) {
-    if (!reduced) Animated.spring(scale, { toValue: value, useNativeDriver: true, friction: 7, tension: 180 }).start();
-  }
-  return <Pressable accessibilityRole={segment ? "tab" : "button"} accessibilityLabel={accessibleLabel ?? label}
+  return <MotionPressable accessibilityRole={segment ? "tab" : "button"} accessibilityLabel={accessibleLabel ?? label}
     accessibilityState={selected === undefined ? {} : { selected }} testID={testID}
-    onPress={onPress} onPressIn={() => press(.95)} onPressOut={() => press(1)} style={segment ? { flex: 1 } : { flexShrink: 1 }}>
-    <Animated.View style={{ transform: [{ scale }], flexDirection: "row", alignItems: "center", justifyContent: "center",
+    onPress={onPress} style={({ pressed }) => [segment ? { flex: 1 } : { flexShrink: 1 }, pressed && { opacity: 0.85 }]}>
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center",
       minHeight: 44, paddingHorizontal: plain || segment ? spacing.xs : spacing.md, gap: spacing.xs, borderRadius: radius.md,
       backgroundColor: active ? colors.brand.deep : plain || segment ? "transparent" : colors.surface.paper }}>
       {icon ? <Pictogram name={icon} size={18} color={active ? colors.brand.honey : ink} /> : null}
       <Text style={{ ...typography.preset.data, fontSize: 13, color: ink, flexShrink: 1, textAlign: "center" }}>{label}</Text>
-    </Animated.View>
-  </Pressable>;
+    </View>
+  </MotionPressable>;
 }
 
 export function Rise({ children }: { children: ReactNode }) {
-  const reduced = useReducedMotion();
-  const value = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduced) { value.setValue(1); return; }
-    const anim = Animated.timing(value, { toValue: 1, duration: 210, useNativeDriver: true });
-    anim.start();
-    return () => anim.stop();
-  }, [value, reduced]);
-  return <Animated.View style={{ opacity: value, transform: [{ translateY: value.interpolate({
-    inputRange: [0, 1], outputRange: [9, 0],
-  }) }], gap: 12 }}>{children}</Animated.View>;
+  return <MotionView preset="rise" style={{ gap: 12 }}>{children}</MotionView>;
 }
 
 export function Meter({ value, limit, dark = false }: { value: number; limit: number; dark?: boolean }) {
   const { colors } = useTheme();
-  const reduced = useReducedMotion();
-  const progress = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const toValue = limit ? Math.min(1, value / limit) : Number(value > 0);
-    if (reduced) { progress.setValue(toValue); return; }
-    const anim = Animated.timing(progress, { toValue, duration: 430, useNativeDriver: false });
-    anim.start();
-    return () => anim.stop();
-  }, [progress, reduced, value, limit]);
+  const ratio = limit ? value / limit : Number(value > 0);
   return <View style={{ height: 6, overflow: "hidden", borderRadius: 5,
     backgroundColor: dark ? colors.overlay.separator : colors.surface.subtle }}>
-    <Animated.View style={{ width: progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
-      height: 6, borderRadius: 5, backgroundColor: value > limit ? colors.state.warning :
-        dark ? colors.brand.honey : colors.brand.accent }} />
+    <ProgressFill ratio={ratio} color={value > limit ? colors.state.warning : dark ? colors.brand.honey : colors.brand.accent} />
   </View>;
 }
 
