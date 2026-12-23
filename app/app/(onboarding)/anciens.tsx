@@ -10,12 +10,11 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { useOnboardingDraft } from "../../src/store/onboarding-draft";
 import { track } from "../../src/lib/analytics";
 import { isDemoMode, isSupabaseConfigured } from "../../src/lib/data-source";
-import { normaliserNumero } from "../../src/lib/onboarding-v2";
+import { numeroPourConnexion, saisirNumeroConnexion, type NumeroConnexion } from "../../src/lib/numero-connexion";
 import { envoyerCode } from "../../src/lib/connexion-v2";
 import { BoutonV2, EnteteV2 } from "../../src/components/onboarding/OnbV2";
 import { ChampNumero } from "../../src/components/onboarding/ChampNumero";
 import { Ico } from "../../src/components/primitives/Ico";
-import type { CountryCode } from "../../src/types/spawter";
 
 // Même masque que l'écran du numéro de la 63 : jamais le numéro en clair dans les mesures.
 function masquer(p: string): string {
@@ -27,11 +26,15 @@ export default function AnciensScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
-  const [pays, setPays] = useState<CountryCode>("CI");
-  const [saisie, setSaisie] = useState("");
+  const [numero, setNumero] = useState<NumeroConnexion>({ pays: "CI", saisie: "" });
+  const { pays, saisie } = numero;
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const e164 = normaliserNumero(pays, saisie);
+  const e164 = numeroPourConnexion(numero);
+  const changerPays = (choix: NumeroConnexion["pays"]) => {
+    if (choix !== pays) setNumero({ pays: choix, saisie: "" });
+    setErreur(null);
+  };
   const montrerErreur = saisie.replace(/\D/g, "").length >= 8 && !e164;
 
   const mountedRef = useRef(true);
@@ -45,7 +48,7 @@ export default function AnciensScreen() {
   }, []);
 
   const recevoir = async () => {
-    if (!e164 || occupe) return;
+    if (!e164 || occupe || abortRef.current) return;
     setOccupe(true);
     setErreur(null);
     // Le numéro suit le code ; un ancien n'a pas de numéro « à vérifier » à garder.
@@ -61,11 +64,11 @@ export default function AnciensScreen() {
       setOccupe(false);
       return;
     }
-    abortRef.current?.abort();
     const abort = new AbortController();
     abortRef.current = abort;
     const issue = await envoyerCode(e164, abort.signal);
     if (!mountedRef.current || abort.signal.aborted) return;
+    abortRef.current = null;
     setOccupe(false);
     if (issue.kind !== "envoye") {
       setErreur(t(issue.message));
@@ -87,14 +90,24 @@ export default function AnciensScreen() {
           <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary }}>{t("onboardingV2.anciens_texte")}</Text>
           <ChampNumero
             pays={pays}
-            onPays={setPays}
+            onPays={changerPays}
+            onAutreIndicatif={() => changerPays("autre")}
+            occupe={occupe}
             saisie={saisie}
-            onSaisie={setSaisie}
+            onSaisie={(v) => {
+              setErreur(null);
+              setNumero(saisirNumeroConnexion(pays, v));
+            }}
             erreur={montrerErreur}
-            libelle={t("onboardingV2.anciens_titre")}
+            libelle={t(pays === "autre" ? "onboardingV2.numero_international" : "onboardingV2.anciens_titre")}
             autoFocus
             testID="anciens-saisie"
           />
+          {pays === "autre" ? (
+            <Text accessibilityLiveRegion="polite" style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary }}>
+              {t("onboardingV2.numero_international_aide")}
+            </Text>
+          ) : null}
           {montrerErreur ? <Text style={{ ...theme.typography.preset.small, color: theme.colors.state.danger }}>{t("onboardingV2.numero_invalide")}</Text> : null}
           <BoutonV2 label={t("onboardingV2.anciens_cta")} onPress={() => void recevoir()} disabled={!e164} busy={occupe} testID="anciens-recevoir" />
           {erreur ? <Text testID="anciens-erreur" style={{ ...theme.typography.preset.small, color: theme.colors.state.danger, textAlign: "center" }}>{erreur}</Text> : null}
