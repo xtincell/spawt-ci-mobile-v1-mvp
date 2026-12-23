@@ -1,0 +1,138 @@
+name: SPAWT · Version publique · 1.2.0 (64) · Correctif 2
+on:
+  push:
+    branches: ['release/patch-public-64']
+    paths: ['.github/workflows/android-64-correctif-2.yml']
+permissions:
+  contents: read
+concurrency: spawt-android-production-64
+jobs:
+  android:
+    if: github.repository == 'xtincell/spawt-ci-mobile-v1-mvp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_NO_DOTENV: '1'
+      EXPO_NO_TELEMETRY: '1'
+      NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
+      TARGET_PROFILE: 'production'
+      TARGET_RUNTIME: 'ae5cb2905cfc545f9406caf7d2a9d83a625bf820'
+      PATCH: 'cbf344fa085a27e046264cc9098fd0dd6fc5062a'
+      BINARY_SOURCE: 'cc6018ae9296f7f1a62e44591428f376ceafac3f'
+      RELEASE_TITLE: 'SPAWT · Version publique · 1.2.0 (64) · Correctif 2'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Vérifier la source Android et le périmètre du correctif
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$BINARY_SOURCE" "$PATCH"
+          git merge-base --is-ancestor "$PATCH" HEAD
+          git diff --exit-code "$PATCH" HEAD -- app shared scripts
+          git diff --name-only "$BINARY_SOURCE" "$PATCH" -- app shared scripts |
+            grep -vE '^(app/(app|src|__tests__)/.*[.]tsx?|app/src/i18n/fr.json)$' > "$RUNNER_TEMP/inattendu" || true
+          test ! -s "$RUNNER_TEMP/inattendu"
+          npm ci --prefix app --legacy-peer-deps --no-audit --no-fund
+          npm --prefix app run typecheck
+          npm --prefix app run lint:vocab
+          npm --prefix app run i18n:check
+          npm --prefix app test -- --ci --runInBand --forceExit --runTestsByPath __tests__/components/PhoneScreenGoogle.test.tsx src/components/primitives/__tests__/BuildBadge.test.tsx __tests__/components/HomeEditorial.test.tsx __tests__/components/PlaceDetailScreen.test.tsx __tests__/components/OtpScreen.test.tsx __tests__/lib/google-auth.test.ts __tests__/components/SwipeDeck.test.tsx
+      - name: Préparer le seul runtime du fichier Play signé
+        run: |
+          set -euo pipefail
+          # Empreinte lue dans base/assets/fingerprint du fichier AAB ci-dessous.
+          # SHA-256 de l'AAB 5e4afd04e01fbaa80d9b656f59e012bb4f888a6c14ec328b245aeb8ffa0f2534
+          node scripts/pin-backend-in-manifest.mjs "$TARGET_PROFILE"
+          cd app
+          node - <<'JS'
+          const assert=require('node:assert/strict'), fs=require('node:fs');
+          const profile=require('./eas.json').build[process.env.TARGET_PROFILE];
+          const config=require('./app.json'),target=require('./app.config.js')({config:config.expo});
+          assert.equal(target.extra.eas.projectId,'15ac2301-e901-4caa-a8c8-864c6621bcd0');
+          assert.equal(target.updates.url,'https://u.expo.dev/15ac2301-e901-4caa-a8c8-864c6621bcd0');
+          assert.equal(target.updates.enabled,true);
+          assert.equal(target.android.package,'com.upgraders.spawt');
+          assert.equal(target.android.versionCode,64);
+          assert.equal(target.version,'1.2.0');
+          assert.equal(profile.channel,'production');
+          assert.equal(profile.env.EXPO_PUBLIC_FLAG_SCOPE || 'prod','prod');
+          assert.equal(target.extra.variant,undefined);
+          assert.equal(target.extra.supabaseUrl,'https://api.spawt.online');
+          assert.ok(target.extra.supabaseAnonKey && target.extra.supabaseAnonKey===profile.env.EXPO_PUBLIC_SUPABASE_ANON_KEY);
+          assert.ok(target.extra.googleWebClientId && target.extra.googleWebClientId===profile.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
+          assert.equal(target.android.runtimeVersion.policy,'fingerprint');
+          config.expo.android.runtimeVersion=process.env.TARGET_RUNTIME;
+          fs.writeFileSync('app.json',JSON.stringify(config,null,2));
+          JS
+          npx expo-updates runtimeversion:resolve --platform android --workflow managed > "$RUNNER_TEMP/runtime.json"
+          node -e "require('node:assert/strict').equal(require(process.env.RUNNER_TEMP+'/runtime.json').runtimeVersion,process.env.TARGET_RUNTIME)"
+          EXPO_PUBLIC_FLAG_SCOPE=prod EXPO_PUBLIC_DEMO_MODE=false npx expo export --platform android --output-dir dist --max-workers 2
+          node - <<'JS'
+          const fs=require('node:fs'), assert=require('node:assert/strict');
+          const meta=JSON.parse(fs.readFileSync('dist/metadata.json','utf8')).fileMetadata;
+          assert.deepEqual(Object.keys(meta),['android']);
+          const bundle=fs.readFileSync('dist/'+meta.android.bundle);
+          assert.ok(bundle.length>1e6);
+          assert.ok(bundle.includes('profile.build_closed_beta') && bundle.includes('profile.build_public'));
+          assert.ok(bundle.includes('accueil-google-erreur') && !bundle.includes('accueil-google-detail'));
+          console.log('Application Android vérifiée',process.env.TARGET_RUNTIME,bundle.length);
+          JS
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 22.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Vérifier le canal, publier et relire le correctif Android
+        working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/verifier.mjs" <<'JS'
+          import assert from 'node:assert/strict';
+          const project = '15ac2301-e901-4caa-a8c8-864c6621bcd0';
+          assert.equal(process.env.GITHUB_REPOSITORY, 'xtincell/spawt-ci-mobile-v1-mvp');
+          const res = await fetch('https://api.expo.dev/graphql', {
+            method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer '+process.env.EXPO_TOKEN, 'user-agent': 'eas-cli/22.5.0' },
+            body: JSON.stringify({query: `query Routes($id:String!) {
+              app { byId(appId:$id) { id updateChannels(offset:0,limit:50) {
+                name isPaused branchMapping updateBranches(offset:0,limit:5) {
+                  id name updateGroups(offset:0,limit:4) { id platform group runtimeVersion createdAt isRollBackToEmbedded }
+                }
+              }}}
+            }`, variables:{id:project}}), signal: AbortSignal.timeout(25000)
+          });
+          assert.ok(res.ok, 'Projet inaccessible ('+res.status+')');
+          const out=await res.json();
+          if(out.errors) throw Error(out.errors.map(e=>String(e.message).slice(0,160)).join(' '));
+          const app=out.data.app.byId;
+          assert.equal(app.id,project);
+          const channels=app.updateChannels.filter(c=>['production','beta'].includes(c.name));
+          const channel=channels.find(c=>c.name==='production');
+          assert.ok(channel && !channel.isPaused);
+          const mapping=typeof channel.branchMapping==='string'?JSON.parse(channel.branchMapping):channel.branchMapping;
+          assert.deepEqual(mapping.data,[{branchId:'01a21e35-b55d-7147-9049-034bc478e027',branchMappingLogic:'true'}]);
+          assert.equal(channel.updateBranches.length,1);
+          const branch=channel.updateBranches[0];
+          assert.equal(branch.id,'01a21e35-b55d-7147-9049-034bc478e027');
+          assert.equal(branch.name,channel.name);
+          const updates=branch.updateGroups.flat().filter(u=>u.platform.toLowerCase()==='android'&&u.runtimeVersion==='ae5cb2905cfc545f9406caf7d2a9d83a625bf820');
+          if(process.env.VERIFY_ONLY==='yes'){
+            const id=JSON.parse((await import('node:fs')).readFileSync(process.env.RUNNER_TEMP+'/patch.json','utf8'))[0].id;
+            assert.ok(updates.length && updates[0].id===id && !updates[0].isRollBackToEmbedded);
+            console.log('EN LIGNE',channel.name,updates[0].runtimeVersion,updates[0].id,updates[0].group,updates[0].createdAt);
+          }else{
+            assert.ok(updates[0]?.id==='01a2a2ef-5467-75fc-bff2-e9fd36d4fb2a' && !updates[0].isRollBackToEmbedded, 'Le canal a evolue depuis la verification du correctif 1.');
+            console.log('Canal vérifié',channel.name,branch.name);
+          }
+          JS
+          node "$RUNNER_TEMP/verifier.mjs"
+          eas update --branch production --environment production --platform android --input-dir dist --skip-bundler --message "$RELEASE_TITLE" --non-interactive --json > "$RUNNER_TEMP/patch.json"
+          VERIFY_ONLY=yes node "$RUNNER_TEMP/verifier.mjs"
