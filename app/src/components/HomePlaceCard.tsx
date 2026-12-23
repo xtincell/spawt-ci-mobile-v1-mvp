@@ -54,6 +54,7 @@ interface Props {
   placement: BandPlacement;
   /** La carte est celle qu'on regarde : ses visages saluent une fois. */
   active?: boolean;
+  compact?: boolean;
   /** Hauteur de la photo choisie par le carrousel pour que la carte entière tienne à l'écran. */
   photoHeight?: number | undefined;
   /** Hauteur de la carte sans sa photo (légende, bandeau, actions) : le carrousel en déduit la photo. */
@@ -70,14 +71,15 @@ interface Props {
  * la photo ; toucher un avis ouvre la fiche sur ses avis. Aucune note, aucun avis n'est inventé :
  * sans avis, la pastille invite à donner le premier.
  */
-export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout }: Props) {
+export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenReviews, activity, placement, active = false, compact = false, legendHeight, onLegendLayout, photoHeight: fitted, onRestLayout }: Props) {
   const { colors, spacing, radius, elevation, typography: { preset } } = useTheme();
   const { t } = useTranslation();
   const narrow = useWindowDimensions().width < 380;
-  const macaron = narrow ? 52 : 56;
+  const macaron = compact ? 44 : narrow ? 52 : 56;
+  const belowPhoto = compact ? 10 : macaron / 2;
+  const frame = compact ? spacing.xs : CARD_FRAME;
   const { place, adn } = item;
   const name = placeDisplayName(place);
-  const photoHeight = fitted ?? homeCardPhotoHeight(width);
 
   const cover = place.cover_photo_url?.trim();
   const [failedCover, setFailedCover] = useState<string | null>(null);
@@ -101,6 +103,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
   const faces = usePlaceFaces(place.id);
   const shown = (faces ?? []).filter((review) => !bande || !review.is_seed).slice(0, 3);
   const [open, setOpen] = useState(false);
+  const photoHeight = open ? homeCardPhotoHeight(width) : fitted ?? homeCardPhotoHeight(width);
   // Autant d'avis montés que la photo peut en porter sans en couper un (les plus récents d'abord).
   const [fit, setFit] = useState(3);
   useEffect(() => { if (!open) setFit(3); }, [open]);
@@ -148,7 +151,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
       <View
         style={{
           borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.hairline, backgroundColor: colors.surface.raised,
-          paddingTop: CARD_FRAME, paddingHorizontal: CARD_FRAME, ...elevation.sm,
+          paddingTop: frame, paddingHorizontal: frame, ...elevation.sm,
         }}
       >
         {/* La photo, pleine cellule. Fermée, elle ouvre la fiche ; avis montés, elle les referme. */}
@@ -164,7 +167,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
               style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} />
           ) : <EditorialArtwork alternate={index % 2 !== 0} />}
           {placement === "photo" && !open ? (
-            <View style={{ position: "absolute", top: CARD_FRAME, left: CARD_FRAME, right: CARD_FRAME }}>
+            <View style={{ position: "absolute", top: frame, left: frame, right: frame }}>
               <PracticalBand place={place} distanceKm={distanceKm} placement="photo" />
             </View>
           ) : null}
@@ -237,34 +240,32 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
           onPress={onPress}
           accessible={false}
           onLayout={onLegendLayout ? (e: LayoutChangeEvent) => onLegendLayout(e.nativeEvent.layout.height) : undefined}
-          style={{ minHeight: legendHeight, paddingTop: macaron / 2 + spacing.sm, paddingHorizontal: CARD_FRAME, paddingBottom: spacing.base }}
+          style={{ minHeight: legendHeight, paddingTop: belowPhoto + spacing.xs, paddingHorizontal: CARD_FRAME, paddingBottom: compact ? 6 : spacing.sm }}
         >
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}>
-            <Text testID="home-card-name" style={{ ...preset.display, fontSize: narrow ? 24 : 28, lineHeight: narrow ? 26 : 30, letterSpacing: -0.5, flex: 1, minWidth: 0, color: colors.text.primary }}>
+            <Text testID="home-card-name" style={{ ...preset.display, fontSize: compact ? 21 : narrow ? 24 : 28, lineHeight: compact ? 23 : narrow ? 26 : 30, letterSpacing: -0.5, flex: 1, minWidth: 0, color: colors.text.primary }}>
               {name}
             </Text>
           </View>
-          <Text style={{ ...preset.caption, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: 16, letterSpacing: 1.2, marginTop: spacing.xs,
+          <Text style={{ ...preset.caption, fontFamily: "Gotham-Bold", fontSize: 12, lineHeight: compact ? 14 : 16, letterSpacing: compact ? 0.6 : 1.2, marginTop: compact ? 1 : spacing.xs,
             textTransform: "uppercase", color: cuisines ? colors.brand.deep : colors.text.tertiary }}>
             {cuisines || t("home.card_kind_soon")}
           </Text>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6, marginTop: spacing.sm }}>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6, marginTop: compact ? 2 : spacing.xs }}>
             <View style={{ marginTop: 1 }}><Ico name="pin" size={16} color={colors.brand.deep} /></View>
-            <Text style={{ ...preset.body, fontSize: 13.5, lineHeight: 19, flex: 1, minWidth: 0, color: address ? colors.text.primary : colors.text.tertiary }}>
+            <Text style={{ ...preset.body, fontSize: compact ? 13 : 13.5, lineHeight: compact ? 16 : 19, flex: 1, minWidth: 0, color: address ? colors.text.primary : colors.text.tertiary }}>
               {address || t("place.location_pending")}
             </Text>
           </View>
-          {flags?.has_event || flags?.has_promo ? <View style={{ marginTop: spacing.sm, alignSelf: "flex-start" }}><PlaceActivityPill activity={flags} /></View> : null}
           {placement === "adresse" ? (
             <View style={{ marginTop: spacing.md }}>
               <PracticalBand place={place} distanceKm={distanceKm} placement="adresse" />
             </View>
           ) : null}
-          {bande ? <HomeCardReason item={item} hasGps={hasGps} /> : null}
           {/* Les deux boutons de la carte, sur la carte (03/12/2026) : la fiche, et le favori, à la place du
               bouton « sur la carte » (correction d'Alexandre du 04/12). Plus de rangée dessous : la note à visages
               ouvre déjà les avis. */}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: compact ? spacing.xs : spacing.sm }}>
             <Pressable
               testID={`home-card-open-${place.id}`}
               accessibilityRole="button"
@@ -278,6 +279,8 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
             </Pressable>
             <OutingActions placeId={place.id} name={name} onHomeCard homeCardSize={48} />
           </View>
+          {flags?.has_event || flags?.has_promo ? <View style={{ marginTop: spacing.sm, alignSelf: "flex-start" }}><PlaceActivityPill activity={flags} /></View> : null}
+          {bande ? <HomeCardReason item={item} hasGps={hasGps} /> : null}
         </Pressable>
 
         {/* L'axe du bord bas de la photo : le macaron à gauche ; à droite, le coup de cœur puis la note à visages
@@ -285,7 +288,7 @@ export function HomePlaceCard({ item, index, width, hasGps, onPress, onOpenRevie
         <View
           pointerEvents="box-none"
           style={{
-            position: "absolute", left: CARD_FRAME * 2, right: CARD_FRAME * 2, top: CARD_FRAME + photoHeight - macaron / 2, height: macaron,
+            position: "absolute", left: frame + CARD_FRAME, right: frame + CARD_FRAME, top: frame + photoHeight - macaron + belowPhoto, height: macaron,
             flexDirection: "row", alignItems: "center", justifyContent: "space-between",
           }}
         >

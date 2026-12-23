@@ -2,7 +2,7 @@
 // (stepper 1-20, bornes du CHECK DB) + créneau optionnel (DateTimePicker
 // natif ; date puis heure sur Android, datetime inline sur iOS ; absent sur
 // web → le créneau se précise sur WhatsApp). CTA → onConfirm, le parent
-// trace la demande (best-effort) puis ouvre WhatsApp pré-rempli.
+// trace la demande après ouverture du lien WhatsApp pré-rempli.
 
 import { useEffect, useRef, useState } from "react";
 import { Modal, Platform, Pressable, Text, View } from "react-native";
@@ -244,7 +244,7 @@ export function ReservationSheet({ visible, placeName, onConfirm, onClose }: Pro
               ) : null}
             </View>
 
-            {/* CTA — ouvre WhatsApp pré-rempli (le parent trace d'abord). */}
+            {/* CTA — ouvre WhatsApp pré-rempli. */}
             <Pressable
               onPress={() => onConfirm(partySize, slot ? slot.toISOString() : null)}
               accessibilityRole="button"

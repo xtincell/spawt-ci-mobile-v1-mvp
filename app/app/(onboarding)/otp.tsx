@@ -1,8 +1,4 @@
-// Étape OTP — Story 2.3 (FR-001) + #V07 (MAJ consolidée 07/2026)
-// 6 cases auto-advance + auto-submit au 6e chiffre — aligné sur le pin Termii
-// (otp-send envoie pin_length: 6). Tant que le serveur est en mock
-// (MOCK_TERMII non désactivé), le code universel `123456` est accepté — la
-// même longueur en mock et en réel évite un écran qui change à la bascule.
+// Vérification du code SMS à six chiffres. La démo exige un profil explicitement prévu pour cet usage.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,12 +17,9 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { useOnboardingDraft } from "../../src/store/onboarding-draft";
 import { useSpawterStore } from "../../src/store/spawter-store";
 import { track } from "../../src/lib/analytics";
-import { isSupabaseConfigured } from "../../src/lib/data-source";
-import {
-  backendAnonKey,
-  backendUrl,
-  empreinteBackend,
-} from "../../src/lib/backend-identity";
+import { isDemoMode, isSupabaseConfigured } from "../../src/lib/data-source";
+import { backendAnonKey, backendUrl } from "../../src/lib/backend-identity";
+import { envoyerCode, erreurSms } from "../../src/lib/connexion-v2";
 import { supabase } from "../../src/lib/supabase";
 import { parseMeuteHeritage } from "../../src/lib/meute-heritage";
 import { BoutonV2 } from "../../src/components/onboarding/OnbV2";
@@ -51,14 +44,11 @@ export default function OtpScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
-  const params = useLocalSearchParams<{ phone?: string; demo?: string; mock?: string; anciens?: string }>();
+  const params = useLocalSearchParams<{ phone?: string; demo?: string; anciens?: string }>();
   const phone = typeof params.phone === "string" ? params.phone : "";
   // D5 — gate strict : `?demo=1` n'est honoré QUE si le backend Supabase n'est
   // pas configuré. Empêche un deep-link prod de bypasser la session live.
-  const demoMode = params.demo === "1" && !isSupabaseConfigured;
-  // Backend réel, mais envoi de SMS pas encore branché côté serveur : l'app
-  // doit le dire plutôt que de faire attendre un SMS qui ne partira pas.
-  const mockSms = params.mock === "1";
+  const demoMode = isDemoMode && params.demo === "1" && !isSupabaseConfigured;
   // Onboarding v2 : venu du chemin des anciens. Un numéro sans compte ne crée rien : la session est
   // refermée et l'écran renvoie vers Google, seule porte d'entrée des nouveaux.
   const anciens = params.anciens === "1";
@@ -73,12 +63,6 @@ export default function OtpScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [accountPending, setAccountPending] = useState(false);
   const authenticatedRef = useRef<{ owner: string | null } | null>(null);
-  // Détail technique affiché sous l'erreur, en clair, y compris dans un binaire
-  // distribué. Sans lui, trois échecs très différents — pas de jetons, session
-  // refusée, exception — s'affichaient tous « Pas de réseau », et la vraie
-  // raison n'était journalisée que sous __DEV__, donc jamais là où on en a
-  // besoin. Une personne bloquée peut désormais lire ce code et le transmettre.
-  const [detail, setDetail] = useState<string | null>(null);
   // Le verrou doit être SYNCHRONE. `submitting` est un état : il n'est visible
   // qu'au rendu suivant, donc deux appels partis dans le même tour le lisent
   // tous les deux à false. Une ref change tout de suite.
@@ -208,16 +192,14 @@ export default function OtpScreen() {
         : reason === "ACCOUNT_NO_SESSION" || reason === "ACCOUNT_SESSION_CHANGED"
           ? "auth.error_account_session" : "auth.error_account_recovery";
       setError(t(message));
-      setDetail(`OTP-4 · ${reason}`);
     }
   }, [anciens, router, t]);
 
   const onSubmit = useCallback(async () => {
-    if (submittingRef.current) return;
+    if (submittingRef.current || resendAbortRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
     setError(null);
-    setDetail(null);
 
     // P-13 — abort un éventuel fetch submit précédent encore en vol.
     submitAbortRef.current?.abort();
@@ -307,41 +289,20 @@ export default function OtpScreen() {
 
       if (!mountedRef.current) return;
 
-      if (resp.status === 401 || resp.status === 400) {
-        // P-12 — distinguer les codes d'erreur côté UX. Le body est typé
-        // `{error: "invalid_otp" | "no_pending_otp" | "otp_already_used" | ...}`.
-        let serverError: string | null = null;
-        try {
-          const body = (await resp.clone().json()) as { error?: string };
-          serverError = body.error ?? null;
-        } catch {
-          // ignore — fallback message générique.
-        }
-        // P-12 round 3 — simple read+set (gate `submitting` suffit).
-        const nextAttempts = attempts + 1;
-        setAttempts(nextAttempts);
-        const messageKey =
-          serverError === "no_pending_otp"
-            ? "auth.error_otp_expired"
-            : serverError === "otp_already_used"
-              ? "auth.error_otp_already_used"
-              : "auth.error_invalid_otp";
-        setError(t(messageKey));
-        track({
-          name: "auth_otp_validated",
-          properties: { method: "phone", success: false, attempts: nextAttempts },
-        });
-        reset();
-        return;
-      }
-      if (resp.status === 429) {
-        setError(t("auth.error_rate_limited"));
-        return;
-      }
       if (!resp.ok) {
-        // Un 5xx dit « le serveur a échoué », pas « tu n'as pas de réseau ».
-        // Les confondre envoyait chercher la panne du mauvais côté.
-        setError(t(resp.status >= 500 ? "auth.error_server" : "auth.error_network"));
+        const message = await erreurSms(resp);
+        if (!mountedRef.current || abort.signal.aborted) return;
+        setError(t(message));
+        if (message === "auth.error_invalid_otp" || message === "auth.error_otp_expired" ||
+            message === "auth.error_otp_already_used") {
+          const nextAttempts = attempts + 1;
+          setAttempts(nextAttempts);
+          track({
+            name: "auth_otp_validated",
+            properties: { method: "phone", success: false, attempts: nextAttempts },
+          });
+        }
+        reset();
         return;
       }
 
@@ -362,88 +323,27 @@ export default function OtpScreen() {
           code?: string;
         } | null;
       };
-      if (!body.access_token || !body.refresh_token) {
+      if (!mountedRef.current || abort.signal.aborted) return;
+      if (!body?.access_token || !body.refresh_token) {
         setError(t("auth.error_no_tokens"));
-        setDetail("OTP-1 · missing_tokens");
         return;
       }
-      // Deux chemins indépendants pour ouvrir la session, parce qu'un seul ne
-      // suffit pas dans la vraie vie.
-      //
-      // `setSession` valide le jeton en appelant GET /auth/v1/user. Or ce jeton
-      // vient d'être émis par NOTRE propre Edge Function, après vérification du
-      // code : le revalider côté client n'apprend rien et ajoute un aller-retour
-      // réseau de plus — un point de rupture pour rien.
-      //
-      // Observé sur un téléphone à Abidjan : le code est validé, la session est
-      // créée en base, et cet appel-là échoue en « Unauthorized ». Le même appel
-      // rejoué depuis ailleurs, avec la même bibliothèque et le même compte,
-      // renvoie 200. Quelque chose entre l'appareil et /auth/v1/user refuse.
-      //
-      // `refreshSession` n'emprunte PAS ce chemin : il ne touche que
-      // /auth/v1/token, et enregistre la session de la même façon. On s'en sert
-      // comme second essai. Si l'un des deux passe, la personne entre.
+      // Le renouvellement peut réussir lorsque la validation de session échoue.
       let { error: sessionErr } = await supabase.auth.setSession({
         access_token: body.access_token,
         refresh_token: body.refresh_token,
       });
-      if (sessionErr) {
+      if (sessionErr && mountedRef.current) {
         const { error: repliErr } = await supabase.auth.refreshSession({
           refresh_token: body.refresh_token,
         });
-        // Le repli a ouvert la session : on oublie l'échec du premier chemin.
         if (!repliErr) sessionErr = null;
       }
+      if (!mountedRef.current) return;
       if (sessionErr) {
-        // La raison ne doit PAS rester derrière __DEV__ : c'est précisément
-        // dans un APK distribué qu'on en a besoin.
-        //
-        // `sessionErr.message` seul ne suffit pas : « Unauthorized » est le
-        // texte de statut HTTP, il ne dit ni QUELLE couche refuse ni pourquoi.
-        // On refait donc l'appel que setSession vient de faire — GET /user avec
-        // le jeton — et on rapporte le statut et le début du corps. C'est la
-        // différence entre « le serveur a dit non » et « quelque chose sur le
-        // trajet a dit non », et les deux n'ont pas le même correctif.
-        //
-        // Ce que dit l'empreinte, et pourquoi elle est décisive ici.
-        //
-        // `/functions/v1/*` ne vérifie AUCUNE clé au niveau de la passerelle :
-        // envoyer et vérifier le code marche donc même avec une clé fausse.
-        // `/auth/v1/*`, lui, est derrière `key-auth`. Mesuré sur le serveur
-        // réel, une seule et unique forme de requête produit
-        // `401 {"message":"Unauthorized"}` : une clé `apikey` que la passerelle
-        // ne connaît pas. Le statut ne suffit donc pas — il faut savoir QUELLE
-        // clé le binaire installé porte, et d'où elle vient.
-        let sonde = "";
-        try {
-          const r = await fetch(`${url}/auth/v1/user`, {
-            headers: {
-              apikey: anonKey,
-              authorization: `Bearer ${body.access_token}`,
-            },
-          });
-          sonde = ` | ${empreinteBackend()} | GET /user → ${r.status} ${(await r.text()).slice(0, 50)}`;
-        } catch (e) {
-          sonde =
-            ` | ${empreinteBackend()} | GET /user injoignable : ` +
-            String((e as { message?: string })?.message ?? e).slice(0, 50);
-        }
-        // L'écart d'horloge du téléphone décide du chemin que prend setSession
-        // (validation directe, ou rafraîchissement s'il croit le jeton périmé).
-        const charge = JSON.parse(
-          globalThis.atob(body.access_token.split(".")[1] ?? ""),
-        ) as { iat?: number; exp?: number };
-        const ecartS = Math.round(Date.now() / 1000) - (charge.iat ?? 0);
         setError(t("auth.error_session_open"));
-        setDetail(
-          `OTP-2 · ${String(sessionErr.message ?? sessionErr).slice(0, 60)}` +
-            ` | statut ${String((sessionErr as { status?: number }).status ?? "?")}` +
-            ` | horloge ${ecartS >= 0 ? "+" : ""}${ecartS}s${sonde}`,
-        );
         return;
       }
-
-      if (!mountedRef.current) return;
       authenticatedRef.current = { owner: body.user_id ?? null };
       setAccountPending(true);
 
@@ -459,12 +359,11 @@ export default function OtpScreen() {
         properties: { step: "phone", step_index: 2 },
       });
       await recoverAccount(abort);
-    } catch (err) {
-      // AbortError suite à unmount → silence.
-      if ((err as { name?: string })?.name === "AbortError") return;
+    } catch {
+      // Un délai dépassé doit permettre une nouvelle saisie du même code.
       if (!mountedRef.current) return;
       setError(t("auth.error_network"));
-      setDetail(`OTP-3 · ${String((err as { message?: string })?.message ?? err).slice(0, 120)}`);
+      reset();
     } finally {
       // Ne pas reset l'abortRef si un autre call l'a déjà remplacé.
       if (submitAbortRef.current === abort) submitAbortRef.current = null;
@@ -474,61 +373,30 @@ export default function OtpScreen() {
   }, [anciens, attempts, code, demoMode, phone, recoverAccount, router, setDraftField, t]);
 
   const onResend = useCallback(async () => {
-    if (cooldown > 0 || submittingRef.current || authenticatedRef.current) return;
-    // P-15 round 3 — reset l'erreur précédente avant de relancer un envoi.
+    if (cooldown > 0 || submittingRef.current || authenticatedRef.current || resendAbortRef.current) return;
     setError(null);
-    // P-11 + P-12 — track avec phone_masked + call effectif otp-send en live.
-    track({
-      name: "auth_otp_sent",
-      properties: {
-        phone_masked: maskPhone(phone),
-        resend: true,
-        ...(demoMode ? { demo: true } : {}),
-      },
-    });
-    if (demoMode) {
-      // P-14 — en démo, cooldown immédiat (pas de réseau à attendre).
-      setCooldown(RESEND_COOLDOWN_S);
-      // P-17 — reset attempts pour ne pas garder la friction post-resend.
-      setAttempts(0);
-      reset();
-      return;
-    }
-    // P-15 — AbortController dédié resend pour ne pas tuer un submit en vol.
-    resendAbortRef.current?.abort();
     const abort = new AbortController();
     resendAbortRef.current = abort;
+    setSubmitting(true);
     try {
-      const url = backendUrl.valeur;
-      const anonKey = backendAnonKey.valeur;
-      const resp = await fetch(`${url}/functions/v1/otp-send`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          apikey: anonKey,
-          authorization: `Bearer ${anonKey}`,
-        },
-        body: JSON.stringify({ phone_e164: phone }),
-        signal: abort.signal,
-      });
-      if (!mountedRef.current) return;
-      // P-14 — cooldown SEULEMENT après ok ; en cas d'échec, ne pas bloquer.
-      if (resp.ok) {
-        setCooldown(RESEND_COOLDOWN_S);
-        // P-17 — reset attempts pour ne pas garder la friction post-resend.
-        setAttempts(0);
-        reset();
-      } else if (resp.status === 429) {
-        setError(t("auth.error_rate_limited"));
-      } else {
-        setError(t("auth.error_network"));
+      if (!demoMode) {
+        const issue = await envoyerCode(phone, abort.signal);
+        if (!mountedRef.current || abort.signal.aborted) return;
+        if (issue.kind === "erreur") {
+          setError(t(issue.message));
+          return;
+        }
       }
-    } catch (err) {
-      if ((err as { name?: string })?.name === "AbortError") return;
-      if (__DEV__) console.warn("[otp] resend fetch failed", err);
-      if (mountedRef.current) setError(t("auth.error_network"));
+      track({
+        name: "auth_otp_sent",
+        properties: { phone_masked: maskPhone(phone), resend: true, ...(demoMode ? { demo: true } : {}) },
+      });
+      setCooldown(RESEND_COOLDOWN_S);
+      setAttempts(0);
+      reset();
     } finally {
       if (resendAbortRef.current === abort) resendAbortRef.current = null;
+      if (mountedRef.current) setSubmitting(false);
     }
   }, [cooldown, demoMode, phone, t]);
 
@@ -607,7 +475,7 @@ export default function OtpScreen() {
           ))}
         </View>
 
-        {demoMode || mockSms ? (
+        {demoMode ? (
           <Text
             style={{
               marginTop: theme.spacing.base,
@@ -616,7 +484,7 @@ export default function OtpScreen() {
               fontSize: theme.typography.size.sm,
             }}
           >
-            {t(demoMode ? "auth.otp_demo_hint" : "auth.otp_mock_hint")}
+            {t("auth.otp_demo_hint")}
           </Text>
         ) : null}
 
@@ -630,21 +498,6 @@ export default function OtpScreen() {
             }}
           >
             {error}
-          </Text>
-        ) : null}
-
-        {detail ? (
-          <Text
-            selectable
-            testID="otp-detail"
-            style={{
-              marginTop: theme.spacing.xs,
-              textAlign: "center",
-              color: theme.colors.text.tertiary,
-              fontSize: theme.typography.size.xs,
-            }}
-          >
-            {detail}
           </Text>
         ) : null}
 

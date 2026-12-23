@@ -19,8 +19,8 @@ import { globalReviewRating, legacyReviewRating, readReviewRatings, type StarRat
 import { clearReviewDraft, loadReviewDraft, persistDraftPhoto, removeDraftPhotos, saveReviewDraft, type ReviewDraft } from "../../src/lib/review-drafts";
 import { notifyReviewChanged } from "../../src/lib/review-events";
 import { useFlag } from "../../src/store/feature-flags";
-import { buildStructuredFields, toggleAmbiance } from "../../src/lib/review-structured";
-import { StructuredReview } from "../../src/components/review/StructuredReview";
+import { normalizeDish, publicReviewFields, toggleAmbiance } from "../../src/lib/review-structured";
+import { ReviewDishField, StructuredReview } from "../../src/components/review/StructuredReview";
 import { AmbiancePicker } from "../../src/components/review/AmbiancePicker";
 import { shouldOfferDuel } from "../../src/lib/duel-entry";
 
@@ -35,13 +35,13 @@ export default function ReviewScreen() {
   const spawts = useSpawterStore(s => s.spawts);
   const spawter = useSpawterStore(s => s.spawter);
   const attachReview = useSpawterStore(s => s.attachReviewToSpawt);
-  // Bêta 1 : drapeaux éteints (Play Store), le formulaire reste celui de la 63.
+  // La sélection du produit est commune aux deux formulaires.
   const structuredFlag = useFlag("beta-avis-structure");
   const ambiancesFlag = useFlag("beta-ambiances");
   // Bêta 2 (`beta-progression`) : le duel du Palais suit l'avis publié, s'il y a un lieu du même genre.
   const progressionFlag = useFlag("beta-progression");
   const { width: windowWidth } = useWindowDimensions();
-  const spawt = useMemo(() => spawts.find(s => s.id === params.spawt_id && s.spawter_id === spawter?.id && !s.is_seed && !s.is_cancelled), [spawts, params.spawt_id, spawter?.id]);
+  const spawt = useMemo(() => spawts.find(s => s.id === params.spawt_id && s.spawter_id === spawter?.id && !s.is_seed && !s.is_cancelled && !s.deleted_at), [spawts, params.spawt_id, spawter?.id]);
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [ready, setReady] = useState(false);
   const [placeName, setPlaceName] = useState("");
@@ -55,6 +55,7 @@ export default function ReviewScreen() {
   const ownerId = spawter?.id;
   const spawtId = spawt?.id;
   const ratings = readReviewRatings(draft);
+  const dish = normalizeDish(draft.dish);
 
   useEffect(() => {
     if (!ownerId || !spawtId) return;
@@ -102,7 +103,7 @@ export default function ReviewScreen() {
   };
 
   const submit = async () => {
-    if (!spawt || !ownerId || !ratings || !ready || busy.current || photoBusy.current) return;
+    if (!spawt || !ownerId || !ratings || !dish || !ready || busy.current || photoBusy.current) return;
     busy.current = true; setSubmitting(true); setError(null);
     try {
       await saveReviewDraft(ownerId, spawt.id, { ...draft, placeName });
@@ -114,15 +115,26 @@ export default function ReviewScreen() {
         if (!path) throw new Error("review_photo_upload_failed");
         paths.push(path);
       }
-      const structured = buildStructuredFields({ dish: draft.dish ?? null, pricePaid: draft.pricePaid ?? "", ambiances: draft.ambiances ?? [] },
-        { structure: structuredFlag, ambiances: ambiancesFlag });
+      const structured = publicReviewFields(spawt, { dish, pricePaid: draft.pricePaid ?? "", ambiances: draft.ambiances ?? [] },
+        ratings.note_cuisine, { structure: structuredFlag, ambiances: ambiancesFlag });
       const result = await attachReview(spawt.id, { ...ratings, note_etoiles: legacyReviewRating(ratings), texte_avis: draft.text.trim() || null, tags: draft.tags, photos: paths,
-        ...(structured ? { structured } : {}) });
+        structured });
+      if (result.persisted === "remote") {
+        const { isReviewVisible } = await import("../../src/lib/data-source.supabase");
+        if (!await isReviewVisible(spawt.id, spawt.place_id, ownerId).catch(() => false)) {
+          busy.current = false;
+          setError(t("review.visibility_pending"));
+          Alert.alert(t("review.visibility_title"), t("review.visibility_pending"));
+          return;
+        }
+      }
       published.current = true;
-      // Un échec de nettoyage ne transforme pas un avis reçu en échec de publication.
-      try { await clearReviewDraft(ownerId, spawt.id); await removeDraftPhotos(draft.photoUris); } catch { /* Best effort. */ }
+      // Une mise en file n'est pas une publication. Conserver aussi les photos d'origine.
+      if (result.persisted !== "queued") {
+        try { await clearReviewDraft(ownerId, spawt.id); await removeDraftPhotos(draft.photoUris); } catch { /* Best effort. */ }
+      }
       notifyReviewChanged(spawt.place_id);
-      const duel = progressionFlag && await shouldOfferDuel(ownerId, spawt.id);
+      const duel = result.persisted !== "queued" && progressionFlag && await shouldOfferDuel(ownerId, spawt.id).catch(() => false);
       const after = duel ? () => router.replace({ pathname: "/duel/[spawt_id]", params: { spawt_id: spawt.id } } as never) : close;
       Alert.alert(t(result.persisted === "queued" ? "review.queued_title" : "review.published_title"),
         t(result.persisted === "queued" ? "review.queued_body" : result.persisted === "local" ? "review.demo_body" : "review.published_body"),
@@ -144,7 +156,7 @@ export default function ReviewScreen() {
     </SafeAreaView>
   );
 
-  const disabled = !ready || !ratings || submitting || addingPhoto || published.current;
+  const disabled = !ready || !ratings || !dish || submitting || addingPhoto || published.current;
   if (structuredFlag) return (
     <StructuredReview placeId={spawt.place_id} placeName={placeName} verifiedAt={spawt.is_verified ? spawt.arrived_at : null}
       draft={draft} setDraft={setDraft} ready={ready} submitting={submitting} addingPhoto={addingPhoto} error={error}
@@ -159,6 +171,9 @@ export default function ReviewScreen() {
           <Text testID="review-place-name" style={{ ...theme.typography.preset.h1, color: theme.colors.text.primary, marginBottom: theme.spacing.sm }}>{placeName ? t("review.title", { place_name: placeName }) : t("review.title_fallback")}</Text>
           <Text style={{ ...theme.typography.preset.body, color: theme.colors.text.secondary, marginBottom: theme.spacing.lg }}>{t("review.subtitle")}</Text>
           {!ready && !error ? <ActivityIndicator /> : null}
+          <View style={{ marginBottom: theme.spacing.md }}>
+            <ReviewDishField placeId={spawt.place_id} placeName={placeName} draft={draft} setDraft={setDraft} disabled={!ready || submitting} />
+          </View>
           {CRITERIA.map(criterion => (
             <View key={criterion} style={{ marginBottom: theme.spacing.md }}>
               <Text style={titleStyle}>{t(`review.${criterion}`)}</Text>

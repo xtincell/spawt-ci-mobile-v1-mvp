@@ -1,11 +1,18 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  forgetPendingStructured, keepPendingStructured, loadPendingStructured, loadReviewDraft, saveReviewDraft, type ReviewDraft,
+  forgetPendingStructured, keepPendingStructured, loadPendingStructured, loadReviewDraft, reviewDraftIds, saveReviewDraft, type ReviewDraft,
 } from "../review-drafts";
 
 const UUID = "a1b2c3d4-0000-4000-8000-000000000001";
 const base: ReviewDraft = { note_cuisine: 4, note_cadre: 4, note_service: 3, tags: [], text: "Le corn dog file", photoUris: [] };
 beforeEach(() => AsyncStorage.clear());
+
+test("les avis en attente et la saisie libre se retrouvent pour leur compte uniquement", async () => {
+  await saveReviewDraft("alex", "visit", { ...base, dishQuery: "Café" });
+  await saveReviewDraft("autre", "private", base);
+  expect(await reviewDraftIds("alex")).toEqual(new Set(["visit"]));
+  expect((await loadReviewDraft("alex", "visit"))?.dishQuery).toEqual("Café");
+});
 
 test("le brouillon garde le plat, le prix tapé et les ambiances", async () => {
   const draft: ReviewDraft = { ...base, dish: { id: null, name: "Cheese Corn Dog", price: 3000, offMenu: false }, pricePaid: "8500", ambiances: ["tete-a-tete", "calme"] };

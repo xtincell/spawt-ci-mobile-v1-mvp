@@ -296,3 +296,43 @@ describe("parcours", () => {
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
   });
 });
+it("les messages d’échec Google ne renvoient pas vers le canal SMS", () => {
+  const fr = jest.requireActual("../../src/i18n/fr.json");
+  const messages = Object.entries(fr.betaGoogle).filter(([key]) => key.startsWith("error_")).map(([,value]) => value);
+  expect(messages.length).toBeGreaterThan(0);
+  expect([...messages, fr.auth.error_crypto_unavailable, fr.auth.error_google_unavailable].join(" ")).not.toMatch(/SMS|numéro/i);
+});
+
+describe("demande de code SMS", () => {
+  const initial = global.fetch;
+  afterEach(() => { global.fetch = initial; });
+
+  async function demander(status: number, body: unknown) {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: status === 200, status, json: async () => body,
+    });
+    mockFlagOn = false;
+    render();
+    TestRenderer.act(() => tree.root.findByProps({ testID: "phone-input" }).props.onChangeText("+2250700000000"));
+    await TestRenderer.act(async () => { tree.root.findByProps({ testID: "phone-send" }).props.onPress(); });
+  }
+
+  it.each([
+    [410, { error: "phone_login_closed" }, "auth.error_sms_closed"],
+    [403, { error: "phone_signup_closed" }, "auth.error_signup_closed"],
+    [403, { error: { code: "ACCOUNT_BANNED" } }, "auth.error_account_suspended"],
+    [503, { detail: "interne" }, "auth.error_sms_unavailable"],
+    [200, { success: true, request_id: "mock-fixture" }, "auth.error_sms_unavailable"],
+    [200, {}, "auth.error_sms_unavailable"],
+  ])("réponse %i (%j), aucune promesse d’envoi", async (status, body, message) => {
+    await demander(status, body);
+    expect(JSON.stringify(tree.toJSON())).toContain(message);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockTrack).not.toHaveBeenCalledWith(expect.objectContaining({ name: "auth_otp_sent" }));
+  });
+
+  it.each(["envoi-confirmé", "reviewer-fixture"])("envoi confirmé %s, le chemin du numéro demeure ouvert", async (request_id) => {
+    await demander(200, { success: true, request_id });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/(onboarding)/otp", params: { phone: "+2250700000000" } });
+  });
+});

@@ -58,7 +58,7 @@ export function OutingActions({ placeId, dish, full = false, onHomeCard = false,
     <Pressable accessibilityRole="button" style={button} onPress={() => router.push({ pathname: "/saved", params: dish ? { addDish: dish.id } : { addPlace: placeId } } as never)}>
       <Text style={{ ...theme.typography.preset.small, color: theme.colors.brand.accent }}>{t("outings.classify")}</Text>
     </Pressable>
-    {dish && <DishRatingButton key={(owner ?? "") + dish.id} owner={owner} dishId={dish.id} name={dish.name} published={dish.is_published} />}
+    {dish && <DishRatingButton key={(owner ?? "") + dish.id} owner={owner} placeId={dish.place_id} dishId={dish.id} name={dish.name} published={dish.is_published} />}
     {full ? <Pressable accessibilityRole="button" style={button} disabled={busy} onPress={() => void run(async () => {
       await perform("choose", { place_id: placeId });
       const state = useOutingsStore.getState();

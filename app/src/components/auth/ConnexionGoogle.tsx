@@ -44,7 +44,7 @@ export type ConnexionGoogle = {
  * Le parcours après le toucher : choix du compte, session, puis la suite exacte de l'OTP
  * (`recoverAuthenticatedAccount`) : compte retrouvé → l'app ; compte neuf ou incomplet → le profil.
  * Onboarding v2 (`v2`) : compte neuf → les deux accords ; profil sans Palais → la carte de Spawter.
- * Annuler ne fait rien. Chaque erreur dit quoi faire, et propose le numéro.
+ * Annuler ne fait rien. Les messages ne supposent pas que le SMS est ouvert.
  */
 export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): ConnexionGoogle {
   const { t } = useTranslation();
@@ -71,7 +71,10 @@ export function useConnexionGoogle({ v2 = false }: { v2?: boolean } = {}): Conne
   const lancer = useCallback(async () => {
     if (enCoursRef.current) return;
     const webClientId = googleWebClientId();
-    if (!webClientId) return;
+    if (!webClientId) {
+      setErreur(t("betaGoogle.error_closed"));
+      return;
+    }
     enCoursRef.current = true;
     setBusy(true);
     setErreur(null);

@@ -1,15 +1,18 @@
 import TestRenderer, { act } from "react-test-renderer";
-import { Text } from "react-native";
+import { Image, Text } from "react-native";
 import { ThemeProvider } from "../../../theme/ThemeProvider";
 import { inMenuId, leChaMenuId, menuPreviews, placeDishes } from "../../../lib/place-menu-catalog";
 import type { MenuItem } from "../../../lib/outings";
 import { PlaceMenuCatalog } from "../PlaceMenuCatalog";
+import { PlaceMenuTab } from "../PlaceMenuTab";
+import { resolveMenuUrls } from "../../../lib/place-contributions";
 import { OutingActions } from "../../OutingActions";
 
 const mockRows: MenuItem[] = [];
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({}) }));
 jest.mock("../../../lib/use-menu-items", () => ({ useMenuItems: () => ({ items: mockRows, failed: false, loading: false }) }));
 jest.mock("../../OutingActions", () => ({ OutingActions: () => null }));
+jest.mock("../../../lib/place-contributions", () => ({ resolveMenuUrls: jest.fn() }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: Record<string, string>) =>
   values ? Object.values(values).join(" ") : key }) }));
 
@@ -18,6 +21,43 @@ const live: MenuItem = { id: "published", place_id: leChaMenuId, name: "Tteokbok
   description: "La recette du jour.", menu_section: "Plats", source_label: "Carte de la maison" };
 let tree: TestRenderer.ReactTestRenderer;
 afterEach(() => { mockRows.length = 0; if (tree) act(() => tree.unmount()); });
+
+it("ouvre depuis l’aperçu un menu uniquement photographié, sans afficher l’état vide", async () => {
+  const placeId = "cafe";
+  const urls = ["https://site.test/menu.jpg"];
+  const open = jest.fn();
+  await act(async () => {
+    tree = TestRenderer.create(<ThemeProvider><PlaceMenuTab placeId={placeId} urls={urls} onOpenMenu={open} /></ThemeProvider>);
+  });
+  const images = () => tree.root.findAllByType(Image).map(node => node.props.source.uri);
+  const empty = () => tree.root.findAllByType(Text).some(node => node.props.children === "place.menu_empty_title");
+  expect(empty()).toBe(false);
+  expect(images()).not.toContain(urls[0]);
+  act(() => tree.root.findByProps({ testID: "open-photo-menu" }).props.onPress());
+  expect(open).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    tree.update(<ThemeProvider><PlaceMenuTab placeId={placeId} urls={urls} /></ThemeProvider>);
+  });
+  expect(images()).toContain(urls[0]);
+  expect(empty()).toBe(false);
+  await act(async () => {
+    tree.update(<ThemeProvider><PlaceMenuTab placeId={placeId} urls={["", "storage://invalid"]} /></ThemeProvider>);
+  });
+  expect(empty()).toBe(true);
+});
+
+it("conserve les plats et charge aussi les photos privées dans l’onglet Menu", async () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const urls = [`storage://place-contributions/${id}/${id}/0.jpg`];
+  mockRows.push({ ...live, place_id: id });
+  jest.mocked(resolveMenuUrls).mockResolvedValueOnce(["https://site.test/signed.jpg"]);
+  await act(async () => {
+    tree = TestRenderer.create(<ThemeProvider><PlaceMenuTab placeId={id} urls={urls} /></ThemeProvider>);
+  });
+  expect(resolveMenuUrls).toHaveBeenCalledWith(urls);
+  expect(tree.root.findByProps({ testID: "menu-dish-published" })).toBeTruthy();
+  expect(tree.root.findAllByType(Image).some(node => node.props.source.uri === "https://site.test/signed.jpg")).toBe(true);
+});
 
 it("formats the 71 recorded dishes, their families and choices, leaving local references read only", () => {
   const dishes = placeDishes(leChaMenuId, []);

@@ -23,9 +23,11 @@ export const HOME_MODES: readonly ModeKey[] = [
 export function ModeStories({
   selectedMode,
   onModePress,
+  compact = false,
 }: {
   selectedMode: ModeKey;
   onModePress: (mode: ModeKey) => void;
+  compact?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -71,7 +73,7 @@ export function ModeStories({
                 width: itemWidth,
                 minHeight: 44,
                 alignItems: "center",
-                gap: 6,
+                gap: compact ? 2 : 6,
                 opacity: pressed ? 0.8 : 1,
               })}
             >
@@ -80,8 +82,8 @@ export function ModeStories({
               <View
                 testID={`home-mode-ring-${mode}`}
                 style={{
-                  width: 52,
-                  height: 52,
+                  width: compact ? 34 : 52,
+                  height: compact ? 34 : 52,
                   padding: 2,
                   borderRadius: theme.radius.full,
                   borderWidth: 2,
@@ -116,7 +118,7 @@ export function ModeStories({
                 >
                   {title}
                 </Text>
-                <Text
+                {!compact && <Text
                   style={{
                     ...theme.typography.preset.caption,
                     textTransform: "none",
@@ -128,7 +130,7 @@ export function ModeStories({
                   }}
                 >
                   {subtitle}
-                </Text>
+                </Text>}
               </View>
             </Pressable>
           );

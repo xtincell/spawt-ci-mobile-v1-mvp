@@ -14,6 +14,7 @@ import {
   ScrollView,
   Share,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -49,7 +50,7 @@ import { PlaceBandeCard, PlaceButton, PlaceHoursCard, PlaceLieuCard, PlaceNoteBl
 import { PlaceEssentials } from "../../../src/components/place/PlaceEssentials";
 import { mokaSays, mokaSaysOnReturn, useMokaDock } from "../../../src/lib/moka-says";
 import { EditorialArtwork } from "../../../src/components/HomeEditorial";
-import { Masthead } from "../../../src/components/Masthead";
+import { Masthead, MASTHEAD_HEIGHT } from "../../../src/components/Masthead";
 import { PlaceRecognition } from "../../../src/components/place/PlaceRecognition";
 import { PlaceSectionHeader } from "../../../src/components/place/PlaceSectionHeader";
 import leCha from "../../../src/data/le-cha-review.json";
@@ -71,8 +72,7 @@ import {
   buildStaticMapUrl,
 } from "../../../src/lib/static-map";
 // Réservation 1-tap (0042) — bouton « Réserver » (flag reservation-1tap,
-// masqué sans numéro WhatsApp), sheet groupe+créneau, trace best-effort puis
-// WhatsApp pré-rempli.
+// masqué sans numéro WhatsApp), sheet groupe+créneau, trace après ouverture.
 import { ReservationSheet } from "../../../src/components/place/ReservationSheet";
 import { createReservationRequest } from "../../../src/lib/data-source";
 import { buildWaMeUrl } from "../../../src/lib/reservations";
@@ -122,6 +122,12 @@ function LivePlaceDetailScreen() {
   const menuData = useMenuItems(id);
   // Le bas de la fiche ne porte qu'une barre, celle de « Spawt le ! » : Moka parle au-dessus.
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [summaryHeight, setSummaryHeight] = useState(0);
+  // Réserver la place du résumé, des cinq onglets (44 + 4 × 4) et de la patte
+  // qui dépasse de la barre. La photo absorbe les différences de hauteur.
+  const available = height - insets.top - insets.bottom - MASTHEAD_HEIGHT - PLACE_DOCK_HEIGHT;
+  const coverHeight = Math.max(96, Math.min(210, Math.floor(available - 60 - Math.max(232, summaryHeight))));
   useMokaDock(PLACE_DOCK_HEIGHT + insets.bottom);
   const scroll = useRef<ScrollView>(null);
   const ref = (VALID_REFS as ReadonlyArray<string>).includes(params.ref ?? "")
@@ -197,6 +203,7 @@ function LivePlaceDetailScreen() {
   const resaEnabled = useFlag("reservation-1tap");
   const ficheFraiche = useFlag(BETA_FICHE_FLAG);
   const [resaVisible, setResaVisible] = useState(false);
+  const openingReservation = useRef(false);
   const [savedSheet, setSavedSheet] = useState(false);
   const reviewData = usePlaceReviewData(id ?? "");
   const betaGout = useFlag("beta-gout");
@@ -384,8 +391,8 @@ function LivePlaceDetailScreen() {
   const resaAvailable =
     resaEnabled && (place.whatsapp ?? "").replace(/\D/g, "").length > 0;
 
-  const onReservationConfirm = (partySize: number, slotAt: string | null) => {
-    setResaVisible(false);
+  const onReservationConfirm = async (partySize: number, slotAt: string | null) => {
+    if (openingReservation.current || !resaAvailable) return;
     const slotText = slotAt
       ? new Date(slotAt).toLocaleString("fr-FR", {
           weekday: "long",
@@ -403,8 +410,17 @@ function LivePlaceDetailScreen() {
     const url = buildWaMeUrl(place.whatsapp ?? "", message);
     if (!url) return; // garde wa.me sans destinataire (même règle qu'InfoLine)
 
-    // Trace best-effort (0042) AVANT l'ouverture — mais jamais bloquante :
-    // fire-and-forget, WhatsApp s'ouvre quoi qu'il arrive.
+    // L'ouverture du lien prépare la demande. Seul le lieu peut confirmer la table.
+    openingReservation.current = true;
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert(t("place.link_failed"));
+      return;
+    } finally {
+      openingReservation.current = false;
+    }
+    setResaVisible(false);
     if (spawter) {
       void createReservationRequest(spawter.id, {
         place_id: place.id,
@@ -423,7 +439,6 @@ function LivePlaceDetailScreen() {
         channel: "whatsapp",
       },
     });
-    void Linking.openURL(url);
   };
 
   const onSharePress = async () => {
@@ -520,13 +535,13 @@ function LivePlaceDetailScreen() {
       } />
       <View style={{ flex: 1, backgroundColor: theme.colors.surface.base }}>
 
-      <ScrollView ref={scroll} stickyHeaderIndices={[1]} contentContainerStyle={{paddingBottom:theme.spacing.lg}}>
+      <ScrollView ref={scroll} style={{flex:1}} stickyHeaderIndices={[1]} contentContainerStyle={{paddingBottom:theme.spacing.lg}}>
         <View>
-          <View testID={overview && hasCover ? "place-header-photo" : "place-header-no-gallery"} style={{minHeight:overview ? 210 : 66}}>
+          <View testID={overview && hasCover ? "place-header-photo" : "place-header-no-gallery"} style={{minHeight:overview ? coverHeight : 66}}>
             {overview && hasCover ? <Image accessible={false} source={headerImage} onError={() => setCoverFailed(true)}
-              style={{width:"100%",height:210}} resizeMode="cover"/> : null}
+              style={{width:"100%",height:coverHeight}} resizeMode="cover"/> : null}
             {/* Lieu sans photo : une bannière de marque, pour que l'en-tête garde la même hauteur que les autres fiches. */}
-            {overview && !hasCover ? <View testID="place-header-fallback" style={{width:"100%",height:210}}><EditorialArtwork alternate={false}/></View> : null}
+            {overview && !hasCover ? <View testID="place-header-fallback" style={{width:"100%",height:coverHeight,overflow:"hidden"}}><EditorialArtwork alternate={false}/></View> : null}
             {/* Le retour à gauche ; le favori et le partage à droite, sur la photo (03/12/2026). */}
             <View style={{position:"absolute",left:theme.spacing.base,top:theme.spacing.sm}}>
               <ActionIcon icon="arrow-left" label={t("place.back")} onPress={goBack}/>
@@ -536,30 +551,27 @@ function LivePlaceDetailScreen() {
               <ActionIcon icon="share" label={t("share.button_label")} onPress={() => void onSharePress()}/>
             </View>
           </View>
-          {overview ? <View style={{paddingHorizontal:theme.spacing.base,paddingBottom:theme.spacing.sm,gap:theme.spacing.base}}>
-            {/* Tête de la maquette : macaron à cheval sur la photo avec le coup de cœur, nom, type, présentation. */}
+          {overview ? <View testID="place-summary" onLayout={event => setSummaryHeight(Math.ceil(event.nativeEvent.layout.height))}
+            style={{paddingHorizontal:theme.spacing.base,gap:theme.spacing.sm}}>
             <PlaceIdentity key={[place.id,place.logo_url,place.signage_url].join("/")} place={place} practical={practical.facts}/>
-            {/* « L'essentiel » : le budget en billets à gauche ; quartier, horaires et trajet à droite. */}
             <PlaceEssentials place={place} tier={budgetTier} estimated={estimate != null}
               distanceKm={position.source === "gps" && Number.isFinite(distanceKm) ? distanceKm : null}
               onOpenMap={hasPin || hasAddress ? onOpenMap : undefined}
               onHours={()=>onTabChange("infos")} onContributePrice={()=>void handleSpawt()}/>
-            {/* La note comme dans la maquette : note, visages, un avis mis en avant, « Voir tous les avis ». */}
-            <PlaceNoteBlock score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
-            {betaGout ? <PlacePourToi place={place} position={position}/> : null}
-            <PlaceChips place={place}/>
-            {!betaGout && matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
           </View> : null}
         </View>
-        <View style={{backgroundColor:theme.colors.surface.base,paddingVertical:theme.spacing.sm,paddingHorizontal:theme.spacing.sm}}>
+        <View testID="place-sections" style={{backgroundColor:theme.colors.surface.base,paddingVertical:theme.spacing.xs,paddingHorizontal:theme.spacing.sm}}>
           <PlaceTabs<PlaceTabKey> active={activeTab} onChange={onTabChange} tabs={[
             {key:"overview",label:t("place.tab_overview")},{key:"avis",label:t("place.tab_reviews")},{key:"menu",label:t("place.tab_menu")},{key:"media",label:t("place.tab_photos")},{key:"infos",label:t("place.tab_infos")}
           ]}/>
         </View>
         <View style={{paddingHorizontal:theme.spacing.base,gap:theme.spacing.base}}>
-          {/* L'Aperçu en cartes, comme la maquette « Fiche v2 » (03/12/2026) : « L'essentiel », l'avis de la
-              Bande, le menu, le lieu, les horaires, les distinctions. */}
           {overview ? <>
+            <PlaceIdentity detailsOnly place={place} practical={practical.facts}/>
+            <PlaceNoteBlock score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
+            {betaGout ? <PlacePourToi place={place} position={position}/> : null}
+            <PlaceChips place={place}/>
+            {!betaGout && matchScore !== null && palaisConfident ? <MatchScore value={matchScore}/> : null}
             <PlaceSectionHeader icon="spark" title={t("place.essentials_heading")} eyebrow={displayName} meta={t("place.essentials_meta")}/>
             <PlaceBandeCard placeId={place.id} score={bandeFiche.score} data={bandeFiche.data} onSeeAll={()=>onTabChange("avis")}/>
           </> : null}
@@ -617,7 +629,7 @@ function LivePlaceDetailScreen() {
       {/* La fiche s'inscrit dans la navigation (03/12/2026) : plus de barre propre à la fiche, la barre de
           l'app reste, l'onglet d'origine allumé. La patte dorée du centre est le « Spawt le ! » de ce lieu ;
           favori et partage sont sur la photo, en face du retour. */}
-      <View testID="place-action-bar">
+      <View testID="place-action-bar" style={{flexShrink:0}}>
         <TabBar active={navOrigin()} fabLabel={t("place.spawt_cta")} onTabPress={(tab) => {
           if (tab === "fab") { if (!startingReview) void handleSpawt(); return; }
           router.navigate(tabRoute(tab) as never);

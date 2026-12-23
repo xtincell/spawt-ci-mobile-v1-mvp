@@ -1,9 +1,6 @@
 // Écran d'avis de la bêta 1 (drapeau `beta-avis-structure`), d'après la maquette validée
 // le 09/12/2026 (captures spawter-avis-393, avis-photo-393, avis-nouveau-393).
-// La triple note reste obligatoire, comme dans la 63. Tout le reste est facultatif et
-// tient dans des tuiles : picto, un mot, la valeur quand elle est donnée, contour pointillé
-// tant qu'elle manque. Une tuile se déplie en place ; une seule à la fois.
-// Un seul geste doré : « Publier mon avis ». Rien de facultatif ne le bloque.
+// La triple note et le produit sont obligatoires. Les autres tuiles restent facultatives.
 
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import {
@@ -33,8 +30,8 @@ const CRITERIA = [
   { key: "note_cadre", icon: "lamp" },
   { key: "note_service", icon: "cloche" },
 ] as const;
-type TileKey = "dish" | "price" | "phrase" | "ambiance" | "photos" | "tags";
-const TILE_ICONS: Record<TileKey, IconName> = { dish: "bowl", price: "bill", phrase: "pencil", ambiance: "users", photos: "camera", tags: "spark" };
+type TileKey = "price" | "phrase" | "ambiance" | "photos" | "tags";
+const TILE_ICONS: Record<TileKey, IconName> = { price: "bill", phrase: "pencil", ambiance: "users", photos: "camera", tags: "spark" };
 
 export interface StructuredReviewProps {
   placeId: string;
@@ -62,8 +59,6 @@ export function StructuredReview(props: StructuredReviewProps) {
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState<TileKey | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const menu = useMenuItems(placeId);
-  const dishes = useMemo(() => placeDishes(placeId, menu.items), [placeId, menu.items]);
   const ratings = readReviewRatings(draft);
   const locked = !ready || submitting;
 
@@ -76,13 +71,12 @@ export function StructuredReview(props: StructuredReviewProps) {
   const contentWidth = width - 2 * spacing.base;
   const columns = width < 360 ? 3 : 4;
   const tileWidth = Math.floor((contentWidth - spacing.sm * (columns - 1)) / columns);
-  const tiles: TileKey[] = ["dish", "price", "phrase", ...(showAmbiances ? ["ambiance" as const] : []), "photos", "tags"];
+  const tiles: TileKey[] = ["price", "phrase", ...(showAmbiances ? ["ambiance" as const] : []), "photos", "tags"];
   const ambiances = draft.ambiances ?? [];
   const price = parsePricePaid(draft.pricePaid ?? "");
 
   const tileValue = (key: TileKey): string | null => {
     switch (key) {
-      case "dish": return draft.dish?.name ?? null;
       case "price": return isPricePaidValid(price) ? t("betaAvis.price_value", { price: formatXof(price) }) : null;
       case "phrase": return draft.text.trim() || null;
       case "ambiance": {
@@ -102,8 +96,6 @@ export function StructuredReview(props: StructuredReviewProps) {
 
   const panel = (key: TileKey): ReactNode => {
     switch (key) {
-      case "dish": return <DishPanel placeName={placeName} dishes={dishes} loading={menu.loading} dish={draft.dish ?? null}
-        photo={(d) => menuDishPhoto(placeId, d)} disabled={locked} onChange={dish => setDraft(prev => ({ ...prev, dish }))} />;
       case "price": return <PricePanel value={draft.pricePaid ?? ""} disabled={locked}
         onChange={pricePaid => setDraft(prev => ({ ...prev, pricePaid }))} />;
       case "phrase": return <PhrasePanel value={draft.text} disabled={locked} onChange={text => setDraft(prev => ({ ...prev, text }))} />;
@@ -145,6 +137,8 @@ export function StructuredReview(props: StructuredReviewProps) {
           </View>
 
           {!ready && !error ? <ActivityIndicator accessibilityLabel={t("common.loading")} /> : null}
+
+          <ReviewDishField placeId={placeId} placeName={placeName} draft={draft} setDraft={setDraft} disabled={locked} />
 
           <View style={{ backgroundColor: colors.surface.paper, borderWidth: 1, borderColor: colors.border.hairline, borderRadius: radius.lg, padding: spacing.base }}>
             <Text accessibilityRole="header" style={{ ...preset.h2, color: colors.brand.deep }}>{t("betaAvis.note_title")}</Text>
@@ -262,13 +256,29 @@ function DishPhoto({ source }: { source: ImageSourcePropType | undefined }) {
   </View>;
 }
 
-function DishPanel({ placeName, dishes, loading, dish, photo, disabled, onChange }: {
+export function ReviewDishField({ placeId, placeName, draft, setDraft, disabled }:
+  Pick<StructuredReviewProps, "placeId" | "placeName" | "draft" | "setDraft"> & { disabled: boolean }) {
+  const { t } = useTranslation();
+  const { colors, spacing, typography: { preset } } = useTheme();
+  const menu = useMenuItems(placeId);
+  const dishes = useMemo(() => placeDishes(placeId, menu.items), [placeId, menu.items]);
+  return <View style={{ gap: spacing.xs }}>
+    <Text style={{ ...preset.h3, color: colors.text.primary }}>{t("review.dish_required")}</Text>
+    <Text style={{ ...preset.small, color: colors.text.secondary }}>{t("review.dish_public")}</Text>
+    <DishPanel placeName={placeName} dishes={dishes} loading={menu.loading} dish={draft.dish ?? null}
+      query={draft.dishQuery ?? ""} setQuery={dishQuery => setDraft(prev => ({ ...prev, dishQuery }))}
+      photo={d => menuDishPhoto(placeId, d)} disabled={disabled}
+      onChange={dish => setDraft(prev => ({ ...prev, dish, dishQuery: "" }))} />
+  </View>;
+}
+
+function DishPanel({ placeName, dishes, loading, dish, photo, disabled, onChange, query, setQuery }: {
   placeName: string; dishes: CatalogDish[]; loading: boolean; dish: ReviewDish | null;
   photo: (dish: CatalogDish) => ImageSourcePropType | undefined; disabled: boolean; onChange: (dish: ReviewDish | null) => void;
+  query: string; setQuery: (query: string) => void;
 }) {
   const { t } = useTranslation();
   const { colors, spacing, radius, typography: { preset } } = useTheme();
-  const [query, setQuery] = useState("");
   if (dish) {
     const fromMenu = dishes.find(d => (dish.id && d.published?.id === dish.id) || normalizedMenuText(d.name) === normalizedMenuText(dish.name));
     const line = dish.offMenu ? t("betaAvis.dish_off_menu")
@@ -280,7 +290,7 @@ function DishPanel({ placeName, dishes, loading, dish, photo, disabled, onChange
         <Text numberOfLines={2} style={{ ...preset.body, fontFamily: "Gotham-Bold", color: colors.text.primary }}>{dish.name}</Text>
         <Text style={{ ...preset.small, color: colors.text.secondary }}>{line}</Text>
       </View>
-      <Pressable testID="review-dish-remove" disabled={disabled} onPress={() => { onChange(null); setQuery(""); }} accessibilityRole="button"
+      <Pressable testID="review-dish-remove" disabled={disabled} onPress={() => onChange(null)} accessibilityRole="button"
         accessibilityLabel={t("betaAvis.dish_remove")}
         style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border.hairline,
           backgroundColor: colors.surface.base, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
@@ -288,8 +298,8 @@ function DishPanel({ placeName, dishes, loading, dish, photo, disabled, onChange
       </Pressable>
     </View>;
   }
-  const results = searchMenuDishes(dishes, query);
   const typed = query.trim();
+  const results = typed ? searchMenuDishes(dishes, query) : [];
   const keepTyped = isTypedDishNew(dishes, typed) ? dishOffMenu(typed) : null;
   return <View style={{ gap: spacing.sm }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.md,

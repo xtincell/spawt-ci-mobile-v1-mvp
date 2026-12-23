@@ -9,6 +9,8 @@
 
 import { AMBIANCES_MAX_PAR_AVIS, AMBIANCES_VOTABLES, type AmbianceCode } from "./ambiances";
 import { normalizedMenuText, type CatalogDish } from "./place-menu-catalog";
+import type { SpawtCheckin } from "../types/spawt";
+import type { StarRating } from "./review-ratings";
 
 /** Bornes du prix payé par personne, en F CFA (contrainte de 0101). */
 export const PRICE_PAID_MIN_XOF = 100;
@@ -137,6 +139,24 @@ export function buildStructuredFields(input: StructuredInput, flags: { structure
   }
   if (flags.ambiances) fields.ambiances = normalizeAmbiances(input.ambiances);
   return fields;
+}
+
+/** La 64 ne publie qu’un produit choisi. Le reste du journal reste privé.
+ * Une détection passive conserve le format historique de 0101, sans valider de visite. */
+export function publicReviewFields(visit: SpawtCheckin, input: StructuredInput, rating: StarRating,
+  flags: { structure: boolean; ambiances: boolean }) {
+  const dish = normalizeDish(input.dish);
+  if (!dish) throw new Error("review_dish_required");
+  const fields = { ...buildStructuredFields(input, flags), dish_id: dish.id, dish_name: dish.name };
+  if (!visit.checked_in_at || visit.check_in_type === "passive") return fields;
+  const consumed = visit.consumed_products ?? [];
+  const product = { id: dish.id, name: dish.name };
+  const index = consumed.findIndex(item => dish.id ? item.id === dish.id
+    : item.id === null && item.name.trim().toLowerCase() === dish.name.toLowerCase());
+  const products = [...consumed];
+  if (index < 0) products.push(product);
+  else products[index] = { ...consumed[index], ...product };
+  return { ...fields, consumed_products: products, review_products: [{ ...product, rating }] };
 }
 
 export function hasStructuredKeys(row: object): boolean {

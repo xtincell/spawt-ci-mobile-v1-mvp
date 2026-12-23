@@ -1,7 +1,6 @@
 // Onboarding v2 : le chemin des anciens. Le code SMS reste, mais seulement pour un compte déjà créé
 // par numéro. Un numéro inconnu ne crée rien : l'écran du code ferme la session et renvoie vers Google
-// (`otp.tsx`, paramètre `anciens`). Tant que Termii n'est pas branché, le serveur n'envoie aucun SMS
-// et l'écran du code le dit (`mock`).
+// (`otp.tsx`, paramètre `anciens`).
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
@@ -10,19 +9,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { useOnboardingDraft } from "../../src/store/onboarding-draft";
 import { track } from "../../src/lib/analytics";
-import { isSupabaseConfigured } from "../../src/lib/data-source";
+import { isDemoMode, isSupabaseConfigured } from "../../src/lib/data-source";
 import { normaliserNumero } from "../../src/lib/onboarding-v2";
-import { envoyerCode, type EnvoiCode } from "../../src/lib/connexion-v2";
+import { envoyerCode } from "../../src/lib/connexion-v2";
 import { BoutonV2, EnteteV2 } from "../../src/components/onboarding/OnbV2";
 import { ChampNumero } from "../../src/components/onboarding/ChampNumero";
 import { Ico } from "../../src/components/primitives/Ico";
 import type { CountryCode } from "../../src/types/spawter";
-
-const MESSAGES: Record<Exclude<EnvoiCode["kind"], "envoye">, string> = {
-  limite: "auth.error_rate_limited",
-  reseau: "auth.error_network",
-  serveur: "auth.error_server",
-};
 
 // Même masque que l'écran du numéro de la 63 : jamais le numéro en clair dans les mesures.
 function masquer(p: string): string {
@@ -58,6 +51,11 @@ export default function AnciensScreen() {
     // Le numéro suit le code ; un ancien n'a pas de numéro « à vérifier » à garder.
     useOnboardingDraft.setState((state) => ({ draft: { ...state.draft, phone_e164: e164, phone_a_verifier: "" } }));
     if (!isSupabaseConfigured) {
+      if (!isDemoMode) {
+        setErreur(t("auth.error_sms_unavailable"));
+        setOccupe(false);
+        return;
+      }
       track({ name: "auth_otp_sent", properties: { phone_masked: masquer(e164), demo: true } });
       router.push({ pathname: "/(onboarding)/otp", params: { phone: e164, demo: "1", anciens: "1" } });
       setOccupe(false);
@@ -70,13 +68,13 @@ export default function AnciensScreen() {
     if (!mountedRef.current || abort.signal.aborted) return;
     setOccupe(false);
     if (issue.kind !== "envoye") {
-      setErreur(t(MESSAGES[issue.kind]));
+      setErreur(t(issue.message));
       return;
     }
     track({ name: "auth_otp_sent", properties: { phone_masked: masquer(e164) } });
     router.push({
       pathname: "/(onboarding)/otp",
-      params: issue.mock ? { phone: e164, anciens: "1", mock: "1" } : { phone: e164, anciens: "1" },
+      params: { phone: e164, anciens: "1" },
     });
   };
 

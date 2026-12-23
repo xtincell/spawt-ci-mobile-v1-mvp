@@ -49,9 +49,10 @@ export function PlaceTabs<K extends string>({ tabs, active, onChange }: Props<K>
             accessibilityLabel={tab.label}
             accessibilityState={{ selected: isActive }}
             style={{
-              flex: 1,
+              flexGrow: 1,
+              minWidth: 44,
               minHeight: 44,
-              paddingHorizontal: theme.spacing.sm,
+              paddingHorizontal: theme.spacing.xs,
               alignItems: "center",
               justifyContent: "center",
               borderRadius: theme.radius.full,

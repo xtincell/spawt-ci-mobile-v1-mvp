@@ -10,6 +10,9 @@
 // @ts-ignore — react-test-renderer ships JS only.
 import TestRenderer from "react-test-renderer";
 
+type GestureEnd = (event: {translationX: number; velocityX: number}, success: boolean) => void;
+let mockEnd: GestureEnd;
+let mockFinish: ((finished: boolean) => void) | undefined;
 jest.mock("react-native-reanimated", () => {
   const View = require("react-native").View;
   return {
@@ -18,7 +21,7 @@ jest.mock("react-native-reanimated", () => {
     useSharedValue: (v: number) => ({ value: v }),
     useAnimatedStyle: () => ({}),
     withSpring: (v: unknown) => v,
-    withTiming: (v: unknown) => v,
+    withTiming: (v: unknown, _options: object, done: typeof mockFinish) => { mockFinish = done; return v; },
     interpolate: () => 0,
     Extrapolation: { CLAMP: "clamp" },
     runOnJS: (fn: unknown) => fn,
@@ -36,7 +39,10 @@ jest.mock("react-native-gesture-handler", () => {
       "onUpdate",
       "onEnd",
     ]) {
-      gesture[method] = () => gesture;
+      gesture[method] = (handler: GestureEnd) => {
+        if (method === "onEnd") mockEnd = handler;
+        return gesture;
+      };
     }
     return gesture;
   };
@@ -163,6 +169,7 @@ describe("<SwipeDeck /> — Mode Rapide", () => {
   const props = { onLike, onPass, onOpenPlace, onDeckEnded, onBackToFeed };
 
   beforeEach(() => {
+    mockFinish = undefined;
     jest.clearAllMocks();
   });
 
@@ -183,6 +190,24 @@ describe("<SwipeDeck /> — Mode Rapide", () => {
         (n) => isHost(n) && n.props.accessibilityLabel === "rapide.pass_aria",
       ),
     ).toHaveLength(1);
+  });
+
+  it("ne valide ni un geste annulé ni une sortie interrompue", () => {
+    const deck = [makeItem("p1", "Chez Fixture Un")];
+    const r = render(<SwipeDeck deck={deck} {...props} />);
+    const event = { translationX: 400, velocityX: 1200 };
+    TestRenderer.act(() => mockEnd(event, false));
+    expect(mockFinish).toBeUndefined();
+    TestRenderer.act(() => mockEnd(event, true));
+    expect(mockFinish).toBeDefined();
+    TestRenderer.act(() => mockFinish!(false));
+    expect(onLike).not.toHaveBeenCalled();
+    expect(onPass).not.toHaveBeenCalled();
+    expect(treeText(r)).toContain("Chez Fixture Un");
+    TestRenderer.act(() => mockEnd(event, true));
+    TestRenderer.act(() => mockFinish!(true));
+    expect(onLike).toHaveBeenCalledTimes(1);
+    expect(onDeckEnded).toHaveBeenCalledTimes(1);
   });
 
   it("bouton ♥ → onLike(item, position) et la carte suivante monte", () => {

@@ -31,6 +31,7 @@ jest.mock("../../src/store/onboarding-draft", () => {
 
 let mockSupabaseConfigured = false;
 jest.mock("../../src/lib/data-source", () => ({
+  isDemoMode: true,
   get isSupabaseConfigured() {
     return mockSupabaseConfigured;
   },

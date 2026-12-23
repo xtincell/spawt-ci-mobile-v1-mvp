@@ -63,7 +63,7 @@ function MenuCover({ placeName, locationLabel, onBackToPlace, photo, onInfo }: C
   </View>;
 }
 
-type CatalogProps = PlaceMenuProps & { placeId: string };
+type CatalogProps = PlaceMenuProps & { placeId: string; hasPhotos?: boolean };
 export function PlaceMenuCatalog(props: CatalogProps) {
   return props.menuData ? <CatalogBody {...props} menu={props.menuData} /> : <CatalogWithFetch {...props} />;
 }
@@ -71,7 +71,7 @@ function CatalogWithFetch(props: CatalogProps) {
   const menu = useMenuItems(props.placeId);
   return <CatalogBody {...props} menu={menu} />;
 }
-function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPlace, menu }: CatalogProps & { menu: ReturnType<typeof useMenuItems> }) {
+function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPlace, menu, hasPhotos }: CatalogProps & { menu: ReturnType<typeof useMenuItems> }) {
   const { t } = useTranslation();
   const { colors, spacing, radius, typography: { preset } } = useTheme();
   const { width } = useWindowDimensions();
@@ -110,7 +110,7 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
     setSlide(next);
   };
   const notice = <DataLoadNotice loading={menu.loading && !dishes.length} failed={menu.failed} onRetry={menu.reload} />;
-  const empty = !dishes.length && !menu.loading && !menu.failed
+  const empty = !dishes.length && !hasPhotos && !menu.loading && !menu.failed
     ? <Text style={{ ...preset.body, color: colors.text.secondary }}>{t("place.menu_empty_title")}</Text> : null;
   return <View testID="place-native-menu">
     {/* « Au menu » de l'Aperçu, comme la maquette (03/12/2026) : une carte, « Sélection de la carte 1 / 3 »,
@@ -134,13 +134,15 @@ function CatalogBody({ placeId, placeName, locationLabel, onOpenMenu, onBackToPl
           {thumbnails.map(dish => <DishCard key={dish.key} dish={dish} photo={menuDishPhoto(placeId, dish)}
             reservePhoto={reservePhoto} width={cardWidth} open={() => setChosen(dish.key)} />)}
         </ScrollView>
-        <Pressable testID="open-full-menu" accessibilityRole="button" onPress={onOpenMenu}
+      </>}
+      {thumbnails.length > 0 || hasPhotos ? (
+        <Pressable testID={thumbnails.length ? "open-full-menu" : "open-photo-menu"} accessibilityRole="button" onPress={onOpenMenu}
           style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: spacing.base, flexDirection: "row", alignItems: "center", justifyContent: "center",
             gap: spacing.sm, backgroundColor: colors.brand.deep, borderRadius: radius.full, opacity: pressed ? 0.85 : 1 })}>
           <Text style={{ ...preset.body, fontFamily: "Gotham-Bold", fontSize: 15, color: colors.text.inverse }}>{t("menu_detail.full")}</Text>
           <Ico name="arrow-right" size={17} color={colors.text.inverse} />
         </Pressable>
-      </>}
+      ) : null}
     </View> : <View style={{ borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surface.subtle }}>
       <MenuCover placeName={placeName} locationLabel={locationLabel} onBackToPlace={onBackToPlace} photo={menuCoverPhoto(placeId, dishes)} onInfo={openInfo} />
       <View style={{ paddingHorizontal: spacing.base, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.md }}>

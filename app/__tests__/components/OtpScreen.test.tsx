@@ -15,9 +15,10 @@ jest.mock("react-i18next", () => ({
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
 let mockParams: { phone?: string; demo?: string } = { phone: "+22507000000", demo: "1" };
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: mockPush, back: mockBack }),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }),
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -33,16 +34,20 @@ jest.mock("../../src/store/onboarding-draft", () => {
   return { useOnboardingDraft: fn };
 });
 
+let mockSupabaseConfigured = false;
 jest.mock("../../src/lib/data-source", () => ({
-  isSupabaseConfigured: false,
+  isDemoMode: true,
+  get isSupabaseConfigured() { return mockSupabaseConfigured; },
 }));
 
 // Story 2.3a — mock du client Supabase (importé dans otp.tsx pour setSession).
 const mockSetSession = jest.fn().mockResolvedValue({ error: null });
+const mockRefreshSession = jest.fn();
 jest.mock("../../src/lib/supabase", () => ({
   supabase: {
     auth: {
       setSession: (payload: unknown) => mockSetSession(payload),
+      refreshSession: (payload: unknown) => mockRefreshSession(payload),
     },
   },
 }));
@@ -53,6 +58,8 @@ interface FoundProps {
   props: Record<string, unknown>;
 }
 interface TestRendererInstanceLike {
+  toJSON: () => unknown;
+  unmount: () => void;
   root: {
     findByProps: (props: Record<string, unknown>) => FoundProps;
     findAllByProps: (props: Record<string, unknown>) => FoundProps[];
@@ -156,13 +163,45 @@ describe("<OtpScreen /> — Story 2.3 + 2.3a (mode démo)", () => {
     expect(changePhone).toBeTruthy();
   });
 
-  // P-31 round 3 — live path : setSession failure doit ne pas naviguer.
-  // Test différé : le mock isSupabaseConfigured est statique au module-level
-  // (jest.mock factory), donc on ne peut pas le toggler dans un test isolé
-  // sans `jest.resetModules` + ré-import. Couvert en suite live dédiée Sprint 2
-  // (D-14 round 3 deferred-work). Le path est néanmoins correct dans le code :
-  // `if (sessionErr) { setError(...); return; }` empêche le push.
-  it.skip("live mode : setSession failure → no router.push + no auth_signed_in (TODO: live suite)", () => {
-    // Voir `deferred-work.md` D-14 round 3.
+});
+
+it("connexion par SMS : le refus de setSession puis de refreshSession bloque la navigation et les événements de succès", async () => {
+  jest.clearAllMocks();
+  const fetchBefore = global.fetch;
+  const paramsBefore = mockParams;
+  const tokens = { access_token: "fixture-access", refresh_token: "fixture-refresh" };
+  const verify = jest.fn().mockResolvedValueOnce({
+    status: 200, ok: true, json: async () => ({ ...tokens, user_id: "fixture-account" }),
   });
+  let instance: TestRendererInstanceLike | undefined;
+  try {
+    mockSupabaseConfigured = true;
+    mockParams = { phone: "+2250700000000" };
+    global.fetch = verify;
+    mockSetSession.mockResolvedValueOnce({ error: new Error("Session refusée") });
+    mockRefreshSession.mockResolvedValueOnce({ error: new Error("Renouvellement refusé") });
+    instance = render();
+    await typeCode(instance, "123456");
+    expect(verify).toHaveBeenCalledTimes(1);
+    expect(verify).toHaveBeenCalledWith(expect.stringContaining("/functions/v1/otp-verify"), expect.objectContaining({ method: "POST" }));
+    expect(mockSetSession).toHaveBeenCalledTimes(1);
+    expect(mockSetSession).toHaveBeenCalledWith(tokens);
+    expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+    expect(mockRefreshSession).toHaveBeenCalledWith({ refresh_token: tokens.refresh_token });
+    expect(JSON.stringify(instance.toJSON())).toContain("auth.error_session_open");
+    expect(mockSetField).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockTrack).not.toHaveBeenCalledWith(expect.objectContaining({ name: "auth_signed_in" }));
+    expect(mockTrack).not.toHaveBeenCalledWith(expect.objectContaining({ name: "onboarding_step_completed" }));
+    expect(mockTrack).not.toHaveBeenCalledWith(expect.objectContaining({
+      name: "auth_otp_validated", properties: expect.objectContaining({ success: true }),
+    }));
+  } finally {
+    global.fetch = fetchBefore;
+    mockSupabaseConfigured = false;
+    mockParams = paramsBefore;
+    TestRenderer.act(() => instance?.unmount());
+  }
 });

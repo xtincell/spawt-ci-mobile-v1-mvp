@@ -102,6 +102,39 @@ it("uses official covers, falls back inside the same card, and gates the communi
   expect(tree.root.findAllByType(EditorialArtwork)).toHaveLength(2);
 });
 
+it.each([
+  // largeur, hauteur, marges haute/basse, modes, titre et filtres, carte hors photo
+  [360, 640, 24, 48, 57, 48, 150],
+  [393, 852, 47, 34, 104, 120, 210],
+])("garde la première carte au-dessus de la navigation à %i × %i", async (width,height,top,bottom,modes,filters,rest) => {
+  const { Dimensions } = jest.requireActual("react-native") as typeof import("react-native");
+  const size = jest.spyOn(Dimensions, "get").mockReturnValue({width,height,scale:2,fontScale:1});
+  const place = SEED_PLACES[0]!;
+  const item = {place, adn:place.adn, raw_score:0.7, match_score:80, distance_km:1};
+  const compact = height < 760;
+  const bar = height - bottom - 78;
+  const start = top + 52 + modes + filters;
+  try {
+    await act(async () => {
+      tree = TestRenderer.create(<ThemeProvider><HomeEditorial mode="suggestions"
+        ranked={[item, {...item, place:{...place,id:"autre"}}]} onPlacePress={jest.fn()}
+        availableHeight={bar - start} inlineTitle={compact ? "Où manger à Abidjan ?" : undefined}/></ThemeProvider>);
+    });
+    const cell = () => tree.root.findByType(FlatList).props.renderItem({item,index:0}).props;
+    const rail = tree.root.findByProps({testID:"home-suggestions-rail"});
+    act(() => {
+      rail.props.onLayout({nativeEvent:{layout:{y:44}}});
+      cell().onRestLayout(rest);
+    });
+    expect(cell().compact).toBe(compact);
+    expect(cell().photoHeight).toBeGreaterThanOrEqual(120);
+    expect(start + 44 + 4 + cell().photoHeight + rest).toBeLessThanOrEqual(bar - 12);
+    expect(tree.root.findByProps({testID:"carousel-nav"})).toBeTruthy();
+  } finally {
+    size.mockRestore();
+  }
+});
+
 it("loads collections in place, opens only the selected published carnet", async () => {
   mockList.mockResolvedValue([carnet]);
   await act(async () => {

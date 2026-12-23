@@ -15,6 +15,7 @@ import TestRenderer from "react-test-renderer";
 
 import type { PlaceWithAdn } from "../../src/lib/data-source";
 
+const mockInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 jest.mock("react-native-safe-area-context", () => {
   const ReactMock = jest.requireActual("react") as typeof import("react");
   const RNMock = jest.requireActual("react-native") as typeof import("react-native");
@@ -23,7 +24,7 @@ jest.mock("react-native-safe-area-context", () => {
       ReactMock.createElement(RNMock.View, null, children),
     SafeAreaProvider: ({ children }: { children: ReactNode }) =>
       ReactMock.createElement(RNMock.View, null, children),
-    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    useSafeAreaInsets: () => mockInsets,
   };
 });
 
@@ -56,6 +57,7 @@ jest.mock("../../src/lib/data-source", () => ({
   isSupabaseConfigured: false,
   dataSourceMode: "fallback",
   getPlace: jest.fn(() => Promise.resolve(mockPlace)),
+  createReservationRequest: jest.fn(() => Promise.resolve(null)),
   listPlacePhotosFromSpawts: jest.fn(() => Promise.resolve([] as string[])),
   listEditorialReviews: jest.fn(() => Promise.resolve([])),
   listReviewsForPlace: jest.fn(() => Promise.resolve([])),
@@ -72,7 +74,7 @@ jest.mock("../../src/lib/data-source", () => ({
 // Store spawter minimal — pas de spawter (pré-onboarding OK sur une fiche
 // deep-linkée), aucun spawt, aucun favori.
 const mockStoreState = {
-  spawter: null,
+  spawter: null as { id: string; total_spawts: number } | null,
   palais: null,
   spawts: [] as unknown[],
   savedPlaceIds: new Set<string>(),
@@ -80,8 +82,10 @@ const mockStoreState = {
   toggleSaved: jest.fn(() => Promise.resolve(true)),
 };
 jest.mock("../../src/store/spawter-store", () => ({
-  useSpawterStore: (selector: (s: typeof mockStoreState) => unknown) =>
-    selector(mockStoreState),
+  useSpawterStore: Object.assign(
+    (selector: (s: typeof mockStoreState) => unknown) => selector(mockStoreState),
+    { getState: () => mockStoreState },
+  ),
 }));
 
 // IMPORTANT — `useFlag` reste un VRAI hook (useState) : si l'écran le rappelle
@@ -197,6 +201,52 @@ describe("PlaceDetailScreen — R22 (fiche lieu sans données ne crash pas)", ()
   });
 });
 
+it("garde la réservation si WhatsApp échoue et ne la trace qu’après l’ouverture du lien", async () => {
+  const { Alert, Linking } = jest.requireActual("react-native") as typeof import("react-native");
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  const open = jest.spyOn(Linking, "openURL").mockRejectedValueOnce(new Error("unavailable"));
+  const save = jest.requireMock("../../src/lib/data-source").createReservationRequest as jest.Mock;
+  const track = jest.requireMock("../../src/lib/analytics").track as jest.Mock;
+  const event = expect.objectContaining({ name: "reservation_requested" });
+  jest.clearAllMocks();
+  mockStoreState.spawter = { id: "user", total_spawts: 1 };
+  mockPlace = { ...emptyDataPlace(), whatsapp: "+225 01 23 45 67 89" };
+  let renderer!: ReturnType<typeof TestRenderer.create>;
+  try {
+    await TestRenderer.act(async () => { renderer = TestRenderer.create(<PlaceDetailScreen />); });
+    const press = async (testID: string) => {
+      await TestRenderer.act(async () => { renderer.root.findByProps({ testID }).props.onPress(); });
+    };
+    await press("place-tab-infos");
+    await TestRenderer.act(async () => { renderer.root.findByProps({ label: "resa.button" }).props.onPress(); });
+    await press("resa-party-plus");
+    await press("resa-confirm");
+    expect(open).toHaveBeenCalledWith(expect.stringContaining("https://wa.me/2250123456789?text="));
+    expect(alert).toHaveBeenCalledWith("place.link_failed");
+    expect(renderer.root.findByProps({ testID: "resa-party-size" }).props.children).toBe(3);
+    expect(save).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalledWith(event);
+
+    let finish!: () => void;
+    open.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve; }));
+    await press("resa-confirm");
+    await press("resa-confirm");
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(save).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalledWith(event);
+    await TestRenderer.act(async () => { finish(); });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith("user", expect.objectContaining({ party_size: 3, channel: "whatsapp" }));
+    expect(track).toHaveBeenCalledWith(event);
+    expect(renderer.root.findAllByProps({ testID: "resa-confirm" })).toHaveLength(0);
+  } finally {
+    TestRenderer.act(() => renderer?.unmount());
+    mockStoreState.spawter = null;
+    open.mockRestore();
+    alert.mockRestore();
+  }
+});
+
 it("signale l'échec d'enregistrement du favori sans annoncer un succès", async () => {
   const { Alert } = jest.requireActual("react-native") as typeof import("react-native");
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
@@ -214,6 +264,43 @@ it("signale l'échec d'enregistrement du favori sans annoncer un succès", async
   expect(analytics).not.toHaveBeenCalledWith(expect.objectContaining({ name: "place_saved" }));
   TestRenderer.act(() => renderer.unmount());
   alert.mockRestore();
+});
+
+it("360 × 640 : réserve la place des repères et des onglets avant les textes longs", async () => {
+  const { Dimensions } = jest.requireActual("react-native") as typeof import("react-native");
+  const size = jest.spyOn(Dimensions, "get").mockReturnValue({width:360,height:640,scale:2,fontScale:1});
+  mockInsets.top = 24;
+  mockInsets.bottom = 48;
+  mockPlace = { ...emptyDataPlace(), cover_photo_url: "https://site.test/cover.jpg",
+    menu_urls: ["https://site.test/menu.jpg"],
+    editorial_profile: {identity:"Description du restaurant. ".repeat(20), verified_on:"2026-11-12", sections:[]} };
+  let renderer!: ReturnType<typeof TestRenderer.create>;
+  try {
+    await TestRenderer.act(async () => { renderer = TestRenderer.create(<PlaceDetailScreen />); });
+    const byId = (testID:string) => renderer.root.findByProps({testID});
+    const summary = byId("place-summary");
+    expect(summary.findByProps({testID:"place-essentials"})).toBeTruthy();
+    expect(summary.findByProps({testID:"place-macaron"})).toBeTruthy();
+    expect(summary.findAllByProps({testID:"place-description"})).toHaveLength(0);
+    expect(byId("place-sections").findByProps({testID:"place-tab-menu"})).toBeTruthy();
+    const content = JSON.stringify(renderer.toJSON());
+    expect(content.indexOf("place-description")).toBeGreaterThan(content.indexOf("place-sections"));
+    for (const measured of [210, 254]) {
+      TestRenderer.act(() => summary.props.onLayout({nativeEvent:{layout:{height:measured}}}));
+      const photo = byId("place-header-photo").props.style.minHeight;
+      expect(photo).toBeGreaterThanOrEqual(96);
+      expect(mockInsets.top + 52 + photo + measured + 60 + 96 + mockInsets.bottom).toBeLessThanOrEqual(640);
+    }
+    TestRenderer.act(() => byId("place-open-internal-map").props.onPress());
+    expect(mockPush).toHaveBeenCalledWith({pathname:"/(tabs)/carte",params:{lieu:mockPlace.id}});
+    TestRenderer.act(() => byId("place-tab-menu").props.onPress());
+    expect(byId("place-native-menu")).toBeTruthy();
+    expect(byId("place-action-bar")).toBeTruthy();
+  } finally {
+    TestRenderer.act(() => renderer?.unmount());
+    size.mockRestore();
+    mockInsets.top = mockInsets.bottom = 0;
+  }
 });
 
 it("porte la tête de la maquette et la barre de l'app, sa patte devenue « Spawt le ! » (03/12/2026)", async () => {

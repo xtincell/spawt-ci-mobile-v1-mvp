@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { contributionMenuPath } from "../../../../shared/place-contributions";
 import { useTheme } from "../../theme/ThemeProvider";
 import { EmptyState } from "../EmptyState";
 import { FullScreenModal } from "../primitives/FullScreenModal";
@@ -20,7 +21,13 @@ interface Props extends PlaceMenuProps {
 }
 
 export function PlaceMenuTab({ urls, placeId, ...props }: Props) {
-  return placeId ? <PlaceMenuCatalog key={placeId} placeId={placeId} {...props} /> : <MenuPhotos urls={urls} />;
+  const photos = (urls ?? []).filter(url => /^https?:\/\//i.test(url) || contributionMenuPath(url));
+  if (!placeId) return <MenuPhotos urls={photos} />;
+  const hasPhotos = photos.length > 0;
+  return <>
+    <PlaceMenuCatalog key={placeId} placeId={placeId} hasPhotos={hasPhotos} {...props} />
+    {!props.onOpenMenu && hasPhotos ? <MenuPhotos key={"photos-" + placeId} urls={photos} hideEmpty /> : null}
+  </>;
 }
 function MenuPhotos({ urls, hideEmpty = false }: { urls: readonly string[]; hideEmpty?: boolean }) {
   const { t } = useTranslation();

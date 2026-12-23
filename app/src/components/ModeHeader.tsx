@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { CatMark, type MokaPose } from "./brand/CatMark";
@@ -16,12 +17,13 @@ export const MODE_POSES: Record<ModeKey, MokaPose> = {
  * En-tête d'un mode de l'accueil : titre vert à point doré, phrase d'accompagnement,
  * Moka à droite. Un titre qui est déjà une question garde son point d'interrogation seul.
  */
-export function ModeHeader({ mode, title, subtitle, tight = false }: {
+export function ModeHeader({ mode, title, subtitle, tight = false, trailing }: {
   mode: ModeKey;
   title: string;
   subtitle?: string | undefined;
   /** Le contenu qui suit porte sa propre ligne d'introduction : l'en-tête se resserre dessus. */
   tight?: boolean;
+  trailing?: ReactNode;
 }) {
   const { colors, spacing, typography: { preset } } = useTheme();
   const { width } = useWindowDimensions();
@@ -32,11 +34,12 @@ export function ModeHeader({ mode, title, subtitle, tight = false }: {
       testID={`home-mode-header-${mode}`}
       style={{
         flexDirection: "row",
-        alignItems: "flex-end",
-        gap: spacing.md,
+        alignItems: tight ? "center" : "flex-end",
+        gap: trailing ? spacing.sm : spacing.md,
         paddingHorizontal: spacing.base,
-        paddingTop: spacing.base,
-        paddingBottom: tight ? spacing.xs : spacing.md,
+        minHeight: trailing ? 44 : undefined,
+        paddingTop: trailing ? 0 : tight ? spacing.sm : spacing.base,
+        paddingBottom: trailing ? 0 : tight ? spacing.xs : spacing.md,
         backgroundColor: colors.surface.subtle,
       }}
     >
@@ -45,8 +48,8 @@ export function ModeHeader({ mode, title, subtitle, tight = false }: {
           accessibilityRole="header"
           style={{
             ...preset.display,
-            fontSize: narrow ? 28 : 34,
-            lineHeight: narrow ? 32 : 38,
+            fontSize: trailing ? 18 : tight ? 25 : narrow ? 28 : 34,
+            lineHeight: trailing ? 21 : tight ? 28 : narrow ? 32 : 38,
             letterSpacing: -0.7,
             color: colors.brand.deep,
           }}
@@ -60,7 +63,8 @@ export function ModeHeader({ mode, title, subtitle, tight = false }: {
           </Text>
         ) : null}
       </View>
-      <CatMark pose={MODE_POSES[mode]} size={narrow ? 52 : 64} testID={`home-mode-moka-${mode}`} />
+      <CatMark pose={MODE_POSES[mode]} size={trailing ? 32 : tight ? 44 : narrow ? 52 : 64} testID={`home-mode-moka-${mode}`} />
+      {trailing}
     </View>
   );
 }

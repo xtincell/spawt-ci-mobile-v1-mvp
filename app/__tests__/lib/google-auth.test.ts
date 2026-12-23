@@ -136,6 +136,7 @@ describe("classement des erreurs", () => {
     ["services Google absents", erreurNative("PLAY_SERVICES_NOT_AVAILABLE"), "services"],
     ["Android : code 7", erreurNative("7", "NETWORK_ERROR"), "reseau"],
     ["GoTrue injoignable", Object.assign(new Error("Failed to fetch"), { name: "AuthRetryableFetchError", status: 0 }), "reseau"],
+    ["service indisponible", Object.assign(new Error("Service unavailable"), { name: "AuthRetryableFetchError", status: 503 }), "fermee"],
     ["fetch coupé", new TypeError("Network request failed"), "reseau"],
     ["fournisseur éteint", Object.assign(new Error('Provider (issuer "https://accounts.google.com") is not enabled'), { code: "provider_disabled", status: 400 }), "fermee"],
     ["inscriptions fermées", Object.assign(new Error("Signups not allowed for this instance"), { code: "signup_disabled", status: 422 }), "fermee"],
@@ -195,9 +196,37 @@ describe("connecterAvecGoogle", () => {
     await expect(connecterAvecGoogle(CLIENT)).resolves.toMatchObject({ kind: "erreur", raison: "fermee" });
   });
 
+  it("un jeton Google vide n’est jamais consommé par le serveur", async () => {
+    mockSignIn.mockResolvedValueOnce({ type: "success", data: { idToken: "  " } });
+    await expect(connecterAvecGoogle(CLIENT)).resolves.toMatchObject({ kind: "erreur", raison: "config" });
+    expect(mockSignInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ code: "bad_jwt", status: 400, message: "jeton refusé" }, "config"],
+    [{ code: "invalid_credentials", status: 400, message: "Invalid ID token" }, "config"],
+    [{ status: 503, name: "AuthRetryableFetchError", message: "indisponible" }, "fermee"],
+  ])("refus du serveur sans divulgation du jeton (%j)", async (error, raison) => {
+    mockSignInWithIdToken.mockResolvedValueOnce({ data: null, error: { ...error, message: error.message + " jeton-confidentiel" } });
+    const issue = await connecterAvecGoogle(CLIENT);
+    expect(issue).toMatchObject({ kind: "erreur", raison });
+    expect(JSON.stringify(issue)).not.toContain("jeton-confidentiel");
+    expect(mockSignInWithIdToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("une session et une identité incohérentes n’ouvrent pas le compte", async () => {
+    mockSignInWithIdToken.mockResolvedValueOnce({ data: { user: { id: "a" }, session: { user: { id: "b" } } }, error: null });
+    await expect(connecterAvecGoogle(CLIENT)).resolves.toMatchObject({ kind: "erreur", detail: "SANS_SESSION" });
+  });
+
+  it("un utilisateur sans session Google n’ouvre aucun compte", async () => {
+    mockSignInWithIdToken.mockResolvedValueOnce({ data: { user: { id: "compte-g" }, session: null }, error: null });
+    await expect(connecterAvecGoogle(CLIENT)).resolves.toMatchObject({ kind: "erreur", detail: "SANS_SESSION" });
+  });
+
   it("un échange qui lève ne fait jamais tomber l'écran", async () => {
     mockSignInWithIdToken.mockRejectedValueOnce(new Error("boum"));
-    await expect(connecterAvecGoogle(CLIENT)).resolves.toMatchObject({ kind: "erreur", raison: "inconnue", detail: "boum" });
+    await expect(connecterAvecGoogle(CLIENT)).resolves.toMatchObject({ kind: "erreur", raison: "inconnue", detail: "ECHANGE_REFUSE" });
     mockSignInWithIdToken.mockResolvedValueOnce({ data: { user: null, session: null }, error: null });
     await expect(connecterAvecGoogle(CLIENT)).resolves.toEqual({ kind: "erreur", raison: "inconnue", detail: "SANS_SESSION" });
   });

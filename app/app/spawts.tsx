@@ -11,13 +11,14 @@
 // lieux. Un lieu dépublié depuis le passage n'a plus de nom — on affiche alors
 // un libellé neutre plutôt que de masquer la ligne : le passage a bien eu lieu.
 
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { usePlaces } from "../src/lib/use-places";
+import { reviewDraftIds } from "../src/lib/review-drafts";
 import { DataLoadNotice } from "../src/components/DataLoadNotice";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { useSpawterStore } from "../src/store/spawter-store";
@@ -38,9 +39,16 @@ export default function SpawtsScreen() {
   const { t } = useTranslation();
 
   const spawts = useSpawterStore((s) => s.spawts);
+  const owner = useSpawterStore((s) => s.spawter?.id);
+  const [drafts, setDrafts] = useState<Set<string>>(new Set());
   const { places, loading, failed, reload } = usePlaces();
 
-
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setDrafts(new Set());
+    if (owner) void reviewDraftIds(owner).then(ids => { if (active) setDrafts(ids); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [owner]));
 
   const nomsParId = useMemo(() => {
     const m = new Map<string, string>();
@@ -159,7 +167,7 @@ export default function SpawtsScreen() {
                     </Text>
                   ) : null}
                 </View>
-                {item.note_etoiles === null && !item.is_seed && !item.is_cancelled ? (
+                {(item.note_etoiles === null || drafts.has(item.id)) && item.spawter_id === owner && !item.is_seed && !item.is_cancelled && !item.deleted_at ? (
                   <Pressable accessibilityRole="button" testID={`resume-review-${item.id}`}
                     onPress={(event) => { event.stopPropagation(); router.push(`/review/${item.id}`); }}
                     style={{ minHeight: 44, justifyContent: "center", marginTop: theme.spacing.xs }}>

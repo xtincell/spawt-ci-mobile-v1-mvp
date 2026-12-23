@@ -329,6 +329,14 @@ export async function savePalaisToSupabase(palais: UserPalais): Promise<void> {
   if (error) throw error;
 }
 
+/** Le succès de l’écriture privée ne garantit pas la présence dans la vue publique (0116). */
+export async function isReviewVisible(id: string, placeId: string, owner: string): Promise<boolean> {
+  const { data, error } = await withReadTimeout("public_review", signal =>
+    supabase.from("public_reviews").select("id").eq("id", id).eq("place_id", placeId)
+      .eq("spawter_id", owner).abortSignal(signal).maybeSingle());
+  return !error && data?.id === id;
+}
+
 /**
  * Story 4.3 — Upsert idempotent `spawt_checkin` (collision PK = update).
  * Retourne true si l'écriture a réussi, false sinon (caller offline-queue

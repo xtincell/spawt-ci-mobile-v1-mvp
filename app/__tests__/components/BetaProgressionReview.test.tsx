@@ -20,6 +20,7 @@ jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
 jest.mock("../../src/lib/storage-photos", () => ({ uploadReviewPhoto: jest.fn(), compressPhoto: jest.fn() }));
 jest.setTimeout(30_000);
 jest.mock("../../src/lib/data-source", () => ({ isSupabaseConfigured: false, getPlace: () => Promise.resolve({ name: "Le Chā" }) }));
+jest.mock("../../src/lib/use-menu-items", () => ({ useMenuItems: () => ({ items: [], loading: false }) }));
 jest.mock("../../src/lib/review-drafts", () => ({ ...jest.requireActual("../../src/lib/review-drafts"), removeDraftPhotos: jest.fn().mockResolvedValue(undefined) }));
 let mockFlags: Record<string, boolean> = {};
 jest.mock("../../src/store/feature-flags", () => ({ useFlag: (code: string) => mockFlags[code] ?? false }));
@@ -41,7 +42,8 @@ beforeEach(async () => {
 afterEach(async () => { if (renderer) await act(async () => renderer.unmount()); jest.restoreAllMocks(); mockFlags = {}; });
 
 async function publish(): Promise<AlertButton> {
-  await saveReviewDraft("alex", "visit", { note_cuisine: 4, note_cadre: 4, note_service: 3, tags: [], text: "", photoUris: [] });
+  await saveReviewDraft("alex", "visit", { note_cuisine: 4, note_cadre: 4, note_service: 3, tags: [], text: "", photoUris: [],
+    dish: { id: null, name: "Thé", price: null, offMenu: true } });
   await act(async () => { renderer = TestRenderer.create(<ReviewScreen />); });
   await act(async () => { renderer.root.findByProps({ testID: "review-submit" }).props.onPress(); });
   const call = (Alert.alert as jest.Mock).mock.calls.find((c) => c[0] === "review.published_title")!;

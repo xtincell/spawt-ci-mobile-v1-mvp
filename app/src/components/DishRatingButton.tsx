@@ -4,11 +4,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { useTheme } from "../theme/ThemeProvider";
-import { readMenuItemRating, writeMenuItemRating } from "../lib/menu-item-ratings";
+import { hasTastedMenuItem, readMenuItemRating, writeMenuItemRating } from "../lib/menu-item-ratings";
 import { Ico } from "./primitives/Ico";
 
-interface Props { owner?: string | undefined; dishId: string; name: string; published: boolean }
-export function DishRatingButton({ owner, dishId, name, published }: Props) {
+interface Props { owner?: string | undefined; placeId?: string; dishId: string; name: string; published: boolean }
+export function DishRatingButton({ owner, placeId, dishId, name, published }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors, spacing, radius, typography: { preset } } = useTheme();
@@ -16,6 +16,8 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
   const [phase, setPhase] = useState<"loading" | "ready" | "readingError" | "saving" | "writingError">("loading");
   const [saved, setSaved] = useState<number | null>(null);
   const [draft, setDraft] = useState<number | null>(null);
+  const [tasted, setTasted] = useState<boolean | null>(null);
+  const canRate = published && tasted === true;
   const request = useRef(0);
   const writing = useRef(false);
   function close() {
@@ -26,20 +28,27 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
   async function open() {
     if (!owner) { router.push("/consent"); return; }
     const key = ++request.current;
-    setVisible(true); setPhase("loading"); setSaved(null); setDraft(null);
+    setVisible(true); setPhase("loading"); setSaved(null); setDraft(null); setTasted(null);
     try {
-      const current = await readMenuItemRating(owner, dishId);
+      const [current, confirmed] = await Promise.all([
+        readMenuItemRating(owner, dishId),
+        published && placeId ? hasTastedMenuItem(owner, placeId, dishId).catch(() => null) : false,
+      ]);
       if (key !== request.current) return;
-      setSaved(current); setDraft(current); setPhase("ready");
+      setSaved(current); setDraft(current); setTasted(confirmed); setPhase("ready");
     } catch { if (key === request.current) setPhase("readingError"); }
   }
   async function save(value: number | null) {
-    if (!owner || writing.current) return;
+    if (!owner || writing.current || (value !== null && !canRate)) return;
     writing.current = true; setPhase("saving");
     try {
       await writeMenuItemRating(owner, dishId, value);
       setSaved(value); setDraft(value); setVisible(false);
-    } catch { setPhase("writingError"); }
+    } catch (error) {
+      if (error instanceof Error && error.message === "product_not_tasted") {
+        setTasted(false); setPhase("ready");
+      } else setPhase("writingError");
+    }
     finally { writing.current = false; }
   }
   const active = phase === "ready" || phase === "writingError";
@@ -68,7 +77,13 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
              phase === "readingError" ? <View><Text accessibilityRole="alert" style={{ ...preset.body, color: colors.text.primary }}>{t("dish_rating.read_error")}</Text>
              <Pressable accessibilityRole="button" onPress={() => void open()} style={button}><Text style={{...preset.body,color:colors.brand.accent}}>{t("common.retry")}</Text></Pressable></View> :
              <>
-               {published && <View style={{flexDirection:"row", flexWrap:"wrap",gap:spacing.sm}}>
+               {published && !canRate && <Text accessibilityRole="alert" style={{ ...preset.body, color: colors.text.primary }}>
+                 {t(tasted === null ? "dish_rating.tasting_error" : "dish_rating.requires_tasting")}
+               </Text>}
+               {!canRate && saved !== null && <Text style={{ ...preset.body, color: colors.text.primary }}>
+                 {t("dish_rating.score", { score: saved })}
+               </Text>}
+               {canRate && <View style={{flexDirection:"row", flexWrap:"wrap",gap:spacing.sm}}>
                  {[1,2,3,4,5].map(score => <Pressable key={score} testID={"dish-score-"+score} accessibilityRole="radio"
                    accessibilityState={{checked:draft===score,disabled:!active}} disabled={!active}
                    accessibilityLabel={t("dish_rating.score",{score})} onPress={() => setDraft(score)}
@@ -79,7 +94,10 @@ export function DishRatingButton({ owner, dishId, name, published }: Props) {
                </View>}
                {phase === "writingError" && <Text accessibilityRole="alert" style={{...preset.small,color:colors.state.danger}}>{t("dish_rating.write_error")}</Text>}
                <View style={{ flexDirection:"row", flexWrap:"wrap", gap:spacing.sm }}>
-                 {published && <Pressable testID="dish-rating-save" accessibilityRole="button" disabled={!active || draft===null || draft===saved}
+                 {published && tasted === null && <Pressable accessibilityRole="button" disabled={!active} onPress={() => void open()} style={button}>
+                   <Text style={{ ...preset.body, color: colors.brand.accent }}>{t("common.retry")}</Text>
+                 </Pressable>}
+                 {canRate && <Pressable testID="dish-rating-save" accessibilityRole="button" disabled={!active || draft===null || draft===saved}
                    onPress={() => void save(draft)} style={{...button, borderRadius:radius.md, backgroundColor:colors.brand.accent, opacity:!active || draft===null || draft===saved ? .55 : 1}}>
                    <Text style={{...preset.body,color:colors.text.inverse}}>{t("dish_rating.save")}</Text>
                  </Pressable>}

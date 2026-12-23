@@ -23,8 +23,8 @@ import {
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { useOnboardingDraft } from "../../src/store/onboarding-draft";
 import { track } from "../../src/lib/analytics";
-import { isSupabaseConfigured } from "../../src/lib/data-source";
-import { backendAnonKey, backendUrl } from "../../src/lib/backend-identity";
+import { isDemoMode, isSupabaseConfigured } from "../../src/lib/data-source";
+import { envoyerCode } from "../../src/lib/connexion-v2";
 import { GoogleButton, googleSignInAvailable } from "../../src/components/auth/GoogleButton";
 import { AppleButton } from "../../src/components/auth/AppleButton";
 import {
@@ -41,8 +41,6 @@ import { useFlag } from "../../src/store/feature-flags";
 //   `2X` : landlines Abidjan / autres zones (reste valide).
 const CIV_MOBILE_RE = /^\+225(0[1-9]\d{8}|2\d{8})$/;
 const FALLBACK_RE = /^\+\d{10,15}$/;
-// P-20 — 30s avant de relâcher le CTA si le réseau ne répond pas.
-const OTP_SEND_TIMEOUT_MS = 30_000;
 
 // P-16 round 3 — Phone trop court → REDACTED plutôt que clear en analytics.
 function maskPhone(p: string): string {
@@ -67,23 +65,14 @@ export default function PhoneScreen() {
   const [mode, setMode] = useState<"choix" | "numero">("choix");
   const google = useConnexionGoogle();
 
-  // P-21 — flag d'unmount + AbortController pour éviter setState après navigation.
-  // P-17 round 3 — tracker aussi le timeoutId pour pouvoir le clear si l'user
-  // tape rapidement 2× : sans ça, l'ancien setTimeout pouvait firer plus tard et
-  // abort le nouveau fetch arbitrairement.
   const mountedRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       abortRef.current?.abort();
       abortRef.current = null;
-      if (timeoutRef.current !== null) {
-        clearTimeout(timeoutRef.current);
-        timeoutRef.current = null;
-      }
     };
   }, []);
 
@@ -92,7 +81,7 @@ export default function PhoneScreen() {
   const valid = CIV_MOBILE_RE.test(phone) || FALLBACK_RE.test(phone);
 
   const onSubmit = async () => {
-    if (!valid || sending) return;
+    if (!valid || sending || abortRef.current || google.busy) return;
     setError(null);
     // P-18 — reset oauthError pour ne pas garder une erreur Google/Apple
     // périmée affichée pendant le flow OTP.
@@ -106,6 +95,10 @@ export default function PhoneScreen() {
     }
 
     if (!isSupabaseConfigured) {
+      if (!isDemoMode) {
+        setError(t("auth.error_sms_unavailable"));
+        return;
+      }
       // P-18 round 3 — gate via `sending` pour éviter le double-tap qui pousse
       // 2× vers /otp dans la même milliseconde.
       setSending(true);
@@ -122,67 +115,18 @@ export default function PhoneScreen() {
     }
 
     setSending(true);
-    // P-20 + P-21 — abort previous + timeout 30s + mountedRef guards.
-    abortRef.current?.abort();
-    // P-17 round 3 — clear l'ancien timeout AVANT de créer le nouveau pour ne
-    // pas laisser un timer orphelin qui aborterait le nouveau fetch.
-    if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
     const abort = new AbortController();
     abortRef.current = abort;
-    const timeoutId = setTimeout(() => abort.abort(), OTP_SEND_TIMEOUT_MS);
-    timeoutRef.current = timeoutId;
     try {
-      const url = backendUrl.valeur;
-      const anonKey = backendAnonKey.valeur;
-      const resp = await fetch(`${url}/functions/v1/otp-send`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          apikey: anonKey,
-          authorization: `Bearer ${anonKey}`,
-        },
-        body: JSON.stringify({ phone_e164: phone }),
-        signal: abort.signal,
-      });
-      if (!mountedRef.current) return;
-      if (resp.status === 429) {
-        setError(t("auth.error_rate_limited"));
+      const issue = await envoyerCode(phone, abort.signal);
+      if (!mountedRef.current || abort.signal.aborted) return;
+      if (issue.kind === "erreur") {
+        setError(t(issue.message));
         return;
       }
-      if (!resp.ok) {
-        setError(t("auth.error_network"));
-        return;
-      }
-      track({
-        name: "auth_otp_sent",
-        properties: { phone_masked: maskPhone(phone) },
-      });
-      // Le serveur signale lui-même qu'aucun SMS n'est réellement parti : en
-      // mode mock, `otp-send` renvoie un `request_id` préfixé « mock- ».
-      // Sans ce relais, l'app promet un SMS qu'elle ne peut pas délivrer et
-      // laisse attendre un code qui n'arrivera jamais — c'est exactement ce
-      // qui s'est produit sur l'APK de recette.
-      let mock = false;
-      try {
-        const corps = (await resp.clone().json()) as { request_id?: string };
-        mock = String(corps?.request_id ?? "").startsWith("mock-");
-      } catch {
-        // Réponse sans corps exploitable : on n'affirme rien.
-      }
-      router.push({
-        pathname: "/(onboarding)/otp",
-        params: mock ? { phone, mock: "1" } : { phone },
-      });
-    } catch (err) {
-      if ((err as { name?: string })?.name === "AbortError") {
-        // Soit unmount (silence), soit timeout (network).
-        if (mountedRef.current) setError(t("auth.error_network"));
-        return;
-      }
-      if (mountedRef.current) setError(t("auth.error_network"));
+      track({ name: "auth_otp_sent", properties: { phone_masked: maskPhone(phone) } });
+      router.push({ pathname: "/(onboarding)/otp", params: { phone } });
     } finally {
-      clearTimeout(timeoutId);
-      if (timeoutRef.current === timeoutId) timeoutRef.current = null;
       if (abortRef.current === abort) abortRef.current = null;
       if (mountedRef.current) setSending(false);
     }
@@ -225,6 +169,7 @@ export default function PhoneScreen() {
 
         <TextInput
           value={phone}
+          editable={!sending && !google.busy}
           onChangeText={setPhone}
           keyboardType="phone-pad"
           autoFocus
@@ -315,6 +260,7 @@ export default function PhoneScreen() {
               label={google.busy ? t("betaGoogle.busy") : t("auth.google")}
               disabled={google.busy || sending}
               onPress={() => {
+                setError(null);
                 setOauthError(null);
                 void google.lancer();
               }}

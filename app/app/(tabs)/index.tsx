@@ -17,6 +17,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -75,6 +76,7 @@ const HOME_SUGGESTIONS = 3;
 export default function HomeD() {
   const contentRevision = useContentRevision();
   const theme = useTheme();
+  const compact = useWindowDimensions().height < 760;
   const router = useRouter();
   // Le bandeau pratique des cartes : sur la photo par défaut ; `spawt://?bandeau=adresse` le pose
   // sous l'adresse, pour comparer les deux options comme sur le site (`?bandeau=adresse`).
@@ -103,8 +105,8 @@ export default function HomeD() {
 
   const feedViewedRef = useRef(false);
   // Bas de la zone visible de l'accueil : la carte du jour s'y ajuste pour tenir entière à l'écran.
-  const suggestionsPanel = useRef<View>(null);
-  const [viewportBottom, setViewportBottom] = useState<number | undefined>(undefined);
+  const [panelHeight, setPanelHeight] = useState(0);
+  const [editorialTop, setEditorialTop] = useState(0);
   const firstViewRef = useRef(false);
 
   const visited = useMemo(
@@ -311,14 +313,14 @@ export default function HomeD() {
 
       <View
         style={{
-          paddingTop: theme.spacing.xs,
-          paddingBottom: theme.spacing.sm,
+          paddingTop: compact ? 2 : theme.spacing.xs,
+          paddingBottom: compact ? 2 : theme.spacing.sm,
           borderBottomWidth: 1,
           borderBottomColor: theme.colors.border.subtle,
           backgroundColor: theme.colors.surface.base,
         }}
       >
-        <ModeStories selectedMode={selectedMode} onModePress={selectMode} />
+        <ModeStories compact={compact} selectedMode={selectedMode} onModePress={selectMode} />
       </View>
 
       {(["suggestions", "rapide", "selections", "duo", "spots"] as const).map(
@@ -327,13 +329,10 @@ export default function HomeD() {
             <View
               key={mode}
               testID={`home-panel-${mode}`}
-              ref={mode === "suggestions" ? suggestionsPanel : undefined}
               collapsable={false}
               onLayout={mode === "suggestions" ? (e) => {
                 const height = e.nativeEvent.layout.height;
-                suggestionsPanel.current?.measureInWindow((_x, y) => {
-                  if (Number.isFinite(y) && height > 0) setViewportBottom(Math.round(y + height));
-                });
+                if (height > 0) setPanelHeight(Math.floor(height));
               } : undefined}
               accessibilityElementsHidden={selectedMode !== mode}
               importantForAccessibility={
@@ -365,10 +364,9 @@ export default function HomeD() {
                       : theme.colors.surface.subtle,
                 }}
               >
-                {mode === "suggestions" && selectedMode === "suggestions" ? <AndroidGuetDisclosure placement="home" /> : null}
                 {/* En-tête de la maquette : titre vert à point doré, phrase, une pose de Moka par mode.
                     Le mode Rapide pose le sien dans RapideContent, au-dessus de sa pile. */}
-                {mode !== "rapide" ? (
+                {mode !== "rapide" && !(mode === "suggestions" && compact && !zero && ranked.length > 0) ? (
                   <ModeHeader
                     mode={mode}
                     tight={mode === "suggestions"}
@@ -401,7 +399,7 @@ export default function HomeD() {
 
                     {/* Bêta 1 — les puces, au-dessus des suggestions ; une combinaison vide laisse parler le Chat. */}
                     {chipRowShown ? (
-                      <AmbianceChipRow chips={chips} active={activeChips} onToggle={toggleChip} />
+                      <AmbianceChipRow compact={compact} chips={chips} active={activeChips} onToggle={toggleChip} />
                     ) : null}
                     {zero ? recalc(
                       <AmbianceZeroState
@@ -415,9 +413,10 @@ export default function HomeD() {
                       />,
                     ) : null}
 
-                    {!zero && ranked.length > 0 && recalc(<HomeEditorial
-                      // La rangée qui apparaît décale le carrousel : il se remesure pour tenir à l'écran.
-                      key={ambiancesOn ? (chipRowShown ? "avec-puces" : "sans-puces") : undefined}
+                    {!zero && ranked.length > 0 && <View testID="home-suggestions-area"
+                      onLayout={e => setEditorialTop(Math.ceil(e.nativeEvent.layout.y))}>
+                    {recalc(<HomeEditorial
+                      inlineTitle={compact ? t("home.discover_city", { city: getActiveCity().name }) : undefined}
                       mode="suggestions"
                       ranked={shown}
                       onPlacePress={onUnePress}
@@ -426,7 +425,7 @@ export default function HomeD() {
                       hasGps={position.source === "gps"}
                       activity={activity}
                       placement={placement}
-                      viewportBottom={viewportBottom}
+                      availableHeight={panelHeight - editorialTop}
                       onImpression={(item, position) =>
                         track({
                           name: "feed_card_impressed",
@@ -438,6 +437,8 @@ export default function HomeD() {
                         })
                       }
                     />)}
+                    </View>}
+                    {selectedMode === "suggestions" ? <AndroidGuetDisclosure placement="home" /> : null}
                     {/* SPAWT Wrapped — après les suggestions, pour que la carte du jour garde sa place. */}
                     {wrappedOnHome ? (
                       <View style={{ marginTop: theme.spacing.lg }}>

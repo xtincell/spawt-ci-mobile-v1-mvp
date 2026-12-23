@@ -121,7 +121,8 @@ function AmbianceChip({ chip, label, selected, onPress }: {
 }
 
 /** La rangée de puces, au-dessus des suggestions du jour. Elle défile ; la suivante dépasse. */
-export function AmbianceChipRow({ chips, active, onToggle }: {
+export function AmbianceChipRow({ chips, active, onToggle, compact = false }: {
+  compact?: boolean;
   chips: readonly HomeChip[];
   active: readonly HomeChip[];
   onToggle: (chip: HomeChip) => void;
@@ -139,8 +140,8 @@ export function AmbianceChipRow({ chips, active, onToggle }: {
       contentContainerStyle={{
         gap: spacing.sm,
         paddingHorizontal: spacing.base,
-        paddingTop: spacing.sm,
-        paddingBottom: spacing.md,
+        paddingTop: compact ? 2 : spacing.xs,
+        paddingBottom: compact ? 2 : spacing.xs,
       }}
     >
       {chips.map((chip) => (

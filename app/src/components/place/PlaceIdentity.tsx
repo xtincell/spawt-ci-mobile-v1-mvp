@@ -7,36 +7,36 @@ import review from "../../data/le-cha-review.json";
 import { placeDisplayName } from "../../lib/place-name";
 import { MacaronHeart, PlaceMacaron } from "./PlaceMacaron";
 
-const MACARON = 76;
-/** Le macaron mord de 44 px sur la photo de la fiche (maquette validée). */
-export const MACARON_OVERLAP = 44;
-
-/**
- * Tête de la fiche : le macaron rond de l'enseigne à cheval sur la photo, le coup de cœur
- * sur son bord, puis le nom, le type et la présentation. La note n'est plus à côté du macaron :
- * elle a son bloc sous le bloc pratique, comme dans la maquette (03/12/2026).
- */
-export function PlaceIdentity({ place, practical }: { place:Place; practical:PlacePractical|null }) {
+/** Le macaron empiète sur la photo. Le nom reste à sa droite même sur un petit écran. */
+export function PlaceIdentity({ place, practical, detailsOnly = false }: {
+  place: Place;
+  practical: PlacePractical | null;
+  detailsOnly?: boolean;
+}) {
   const {t} = useTranslation();
-  const {spacing, colors, radius, typography:{preset}} = useTheme();
-  const name = placeDisplayName(place);
+  const {spacing, colors, typography:{preset}} = useTheme();
   const compact = useWindowDimensions().width < 375;
-  const description = place.editorial_profile?.identity || practical?.official_description;
-  const specialties = place.editorial_profile?.specialties;
+  if (detailsOnly) {
+    const description = place.editorial_profile?.identity || practical?.official_description;
+    const specialties = place.editorial_profile?.specialties;
+    if (!description && !specialties) return null;
+    return <View testID="place-description" style={{gap:spacing.sm}}>
+      {description ? <Text style={{...preset.body,fontSize:15,lineHeight:23,color:colors.text.primary}}>{description}</Text> : null}
+      {specialties ? <Text style={{...preset.body,color:colors.text.secondary}}><Text style={{fontFamily:"Gotham-Bold",color:colors.text.primary}}>{t("editorial.specialties")} · </Text>{specialties}</Text> : null}
+    </View>;
+  }
+  const name = placeDisplayName(place);
   const cuisine = place.cuisine.filter(c => c !== "autre").map(c => t("cuisine." + c, {defaultValue:c})).join(" · ");
-  return <View style={{gap:spacing.sm}}>
-    <View style={{flexDirection:"row",alignItems:"flex-start",justifyContent:"space-between",gap:spacing.md,minHeight:MACARON - MACARON_OVERLAP + spacing.sm}}>
-      <View style={{width:MACARON,height:MACARON,marginTop:-MACARON_OVERLAP}}>
-        <PlaceMacaron place={place} size={MACARON}/>
-        <View style={{position:"absolute",right:-20,bottom:-2}}><MacaronHeart placeId={place.id} name={name}/></View>
-      </View>
+  const size = compact ? 60 : 68;
+  return <View style={{flexDirection:"row",alignItems:"flex-start",gap:spacing.md,minHeight:48}}>
+    <View style={{width:size+14,height:size+8,marginTop:-24}}>
+      <PlaceMacaron place={place} size={size}/>
+      <View style={{position:"absolute",right:0,bottom:0}}><MacaronHeart placeId={place.id} name={name}/></View>
     </View>
-    <View style={{gap:6}}>
-      <Text accessibilityRole="header" testID="place-identity-name" style={{...preset.display,fontSize:compact ? 30 : 38,lineHeight:compact ? 34 : 42,letterSpacing:-0.8,color:colors.brand.deep}}>{name}</Text>
-      {cuisine ? <Text style={{...preset.overline,fontSize:12,lineHeight:16,letterSpacing:0.96,color:colors.brand.accent}}>{cuisine}</Text> : null}
+    <View style={{flex:1,minWidth:0,paddingTop:spacing.sm,gap:spacing.xs}}>
+      <Text accessibilityRole="header" testID="place-identity-name" style={{...preset.display,fontSize:compact ? 23 : 28,lineHeight:compact ? 26 : 32,letterSpacing:-0.6,color:colors.brand.deep}}>{name}</Text>
+      {cuisine ? <Text style={{...preset.overline,fontSize:12,lineHeight:16,letterSpacing:0.6,color:colors.brand.accent}}>{cuisine}</Text> : null}
     </View>
-    {description ? <Text style={{...preset.body,fontSize:15,lineHeight:23,marginTop:spacing.sm,color:colors.text.primary}}>{description}</Text> : null}
-    {specialties ? <Text style={{...preset.body,color:colors.text.secondary}}><Text style={{fontFamily:"Gotham-Bold",color:colors.text.primary}}>{t("editorial.specialties")} · </Text>{specialties}</Text> : null}
   </View>;
 }
 

@@ -16,8 +16,9 @@ export interface ReviewDraft {
   tags: ReviewTag[];
   text: string;
   photoUris: string[];
-  /** Bêta (`beta-avis-structure`) : le plat pris. Absent des brouillons de la 63. */
+  /** Produit choisi ou recherche en cours. Absents des anciens brouillons. */
   dish?: ReviewDish | null;
+  dishQuery?: string;
   /** Bêta : prix payé par personne, tel que tapé. */
   pricePaid?: string;
   /** Bêta (`beta-ambiances`) : trois ambiances au plus. */
@@ -28,6 +29,13 @@ function draftKey(owner: string, spawtId: string): string {
   return `spawt:review-draft:${owner}:${spawtId}`;
 }
 
+/** La file peut déjà avoir enregistré la note locale. Le brouillon reste accessible. */
+export async function reviewDraftIds(owner: string): Promise<Set<string>> {
+  const prefix = draftKey(owner, "");
+  const keys = await AsyncStorage.getAllKeys();
+  return new Set(keys.filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)));
+}
+
 export async function loadReviewDraft(owner: string, spawtId: string): Promise<ReviewDraft | null> {
   const raw = await AsyncStorage.getItem(draftKey(owner, spawtId));
   if (!raw) return null;
@@ -36,10 +44,11 @@ export async function loadReviewDraft(owner: string, spawtId: string): Promise<R
       || typeof d.text !== "string" || !Array.isArray(d.tags) || !Array.isArray(d.photoUris)) {
     throw new Error("review_draft_invalid");
   }
-  const { placeSignals, dish, pricePaid, ambiances, ...values } = d;
+  const { placeSignals, dish, dishQuery, pricePaid, ambiances, ...values } = d;
   // Champs de la bêta : relus un à un. Une valeur abîmée est oubliée, jamais bloquante.
   const structured = {
     ...(dish !== undefined ? { dish: normalizeDish(dish) } : {}),
+    ...(typeof dishQuery === "string" ? { dishQuery: dishQuery.slice(0, 80) } : {}),
     ...(typeof pricePaid === "string" ? { pricePaid: pricePaid.replace(/\D/g, "").slice(0, 7) } : {}),
     ...(ambiances !== undefined ? { ambiances: normalizeAmbiances(ambiances) } : {}),
   };

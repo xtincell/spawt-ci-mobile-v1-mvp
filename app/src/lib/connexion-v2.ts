@@ -11,24 +11,41 @@ import { backendAnonKey, backendUrl } from "./backend-identity";
 
 export { enregistrerNumeroAVerifier } from "./numero-a-verifier";
 
-/** Ce qu'a donné la demande de code SMS. */
+/** Liste fermée de messages. Aucune erreur brute du fournisseur n’est affichée. */
+export async function erreurSms(resp: Response) {
+  if (resp.status === 410) return "auth.error_sms_closed";
+  if (resp.status === 429) return "auth.error_rate_limited";
+  if (resp.status === 503) return "auth.error_sms_unavailable";
+  if (resp.status >= 500) return "auth.error_server";
+  try {
+    const body = await resp.json();
+    const code = typeof body?.error === "string" ? body.error : body?.error?.code;
+    switch (code) {
+      case "phone_login_closed": return "auth.error_sms_closed";
+      case "phone_signup_closed": return "auth.error_signup_closed";
+      case "ACCOUNT_BANNED": return "auth.error_account_suspended";
+      case "invalid_phone": return "onboardingV2.numero_invalide";
+      case "invalid_otp": return "auth.error_invalid_otp";
+      case "no_pending_otp": return "auth.error_otp_expired";
+      case "otp_already_used": return "auth.error_otp_already_used";
+    }
+  } catch { /* Réponse non JSON de la passerelle. */ }
+  return "auth.error_server";
+}
+
 export type EnvoiCode =
-  | { kind: "envoye"; mock: boolean }
-  | { kind: "limite" }
-  | { kind: "reseau" }
-  | { kind: "serveur" };
+  | { kind: "envoye" }
+  | { kind: "erreur"; message: Awaited<ReturnType<typeof erreurSms>> | "auth.error_network" };
 
 const ENVOI_TIMEOUT_MS = 30_000;
 
-/**
- * Demande un code par SMS (`otp-send`), comme l'écran du numéro de la 63. `mock` dit que le serveur
- * n'a rien envoyé (Termii pas branché : `request_id` préfixé « mock- »), pour que l'écran le dise.
- */
+/** Demande initiale et renvoi passent par le même contrôle de disponibilité. */
 export async function envoyerCode(phone_e164: string, signal?: AbortSignal): Promise<EnvoiCode> {
+  if (signal?.aborted) return { kind: "erreur", message: "auth.error_network" };
   const abort = new AbortController();
   const relais = () => abort.abort();
   signal?.addEventListener("abort", relais);
-  const minuterie = setTimeout(() => abort.abort(), ENVOI_TIMEOUT_MS);
+  const minuterie = setTimeout(relais, ENVOI_TIMEOUT_MS);
   try {
     const cle = backendAnonKey.valeur;
     const resp = await fetch(`${backendUrl.valeur}/functions/v1/otp-send`, {
@@ -37,18 +54,16 @@ export async function envoyerCode(phone_e164: string, signal?: AbortSignal): Pro
       body: JSON.stringify({ phone_e164 }),
       signal: abort.signal,
     });
-    if (resp.status === 429) return { kind: "limite" };
-    if (!resp.ok) return { kind: resp.status >= 500 ? "serveur" : "reseau" };
-    let mock = false;
-    try {
-      const corps = (await resp.json()) as { request_id?: string };
-      mock = String(corps?.request_id ?? "").startsWith("mock-");
-    } catch {
-      mock = false;
+    if (!resp.ok) return { kind: "erreur", message: await erreurSms(resp) };
+    // Un envoi simulé ou une réponse illisible ne justifie pas d’attendre un code.
+    const corps = await resp.json().catch(() => null);
+    if (corps?.success !== true || typeof corps.request_id !== "string" ||
+        !corps.request_id.trim() || corps.request_id.startsWith("mock-")) {
+      return { kind: "erreur", message: "auth.error_sms_unavailable" };
     }
-    return { kind: "envoye", mock };
+    return { kind: "envoye" };
   } catch {
-    return { kind: "reseau" };
+    return { kind: "erreur", message: "auth.error_network" };
   } finally {
     clearTimeout(minuterie);
     signal?.removeEventListener("abort", relais);

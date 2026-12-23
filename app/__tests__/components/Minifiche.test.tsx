@@ -200,6 +200,22 @@ describe("carte de l'accueil : le recto de la mini-fiche", () => {
     expect(tree.root.findByType(OutingActions).props).toMatchObject({ placeId: leCha.placeId, name: "Le Chā", onHomeCard: true, homeCardSize: 48 });
   });
 
+  it("garde les informations et les actions à 360 px, puis agrandit la photo pour les avis", async () => {
+    mockReviews.mockResolvedValue(reviews);
+    await render(card(rated, {width:308,compact:true,photoHeight:120}));
+    const photo = () => pressable(`home-card-photo-${leCha.placeId}`)!.props.style.height;
+    expect(photo()).toBe(120);
+    expect(byId("practical-band-photo")).toHaveLength(1);
+    expect(text()).toContain("Le Chā");
+    expect(text()).toContain("Rue Paul Langevin, Zone 4");
+    expect(pressable(`home-card-open-${leCha.placeId}`)!.props.style({pressed:false}).height).toBe(48);
+    expect(tree.root.findByType(OutingActions).props.homeCardSize).toBe(48);
+    await act(async () => pressable(`home-card-faces-${leCha.placeId}`)!.props.onPress());
+    expect(photo()).toBeGreaterThan(120);
+    await act(async () => pressable(`home-card-photo-${leCha.placeId}`)!.props.onPress());
+    expect(photo()).toBe(120);
+  });
+
   it("charge les trois derniers avis du lieu, à la demande, et montre leurs visages avec la note", async () => {
     mockReviews.mockResolvedValue(reviews);
     await render(card(rated));

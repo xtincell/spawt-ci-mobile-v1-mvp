@@ -50,6 +50,10 @@ export interface SpawtCheckin {
   /** Avis structuré (bêta, migration 0101). Absents des lignes de la 63 : jamais envoyés par elle. */
   dish_id?: string | null;
   dish_name?: string | null;
+  /** Journal privé de la visite (0112). Seul le produit choisi pour l’avis est publié. */
+  consumed_products?: { id: string | null; name: string }[] | null;
+  review_products?: { id: string | null; name: string; rating: number }[] | null;
+  deleted_at?: string | null;
   price_paid_xof?: number | null;
   ambiances?: string[];
   is_cancelled: boolean;

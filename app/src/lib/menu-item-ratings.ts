@@ -21,11 +21,27 @@ export async function readMenuItemRating(owner: string, dish: string): Promise<n
   return row.rating;
 }
 
+/** Même périmètre que set_menu_item_rating (0112). Ne charge pas le journal privé. */
+export async function hasTastedMenuItem(owner: string, place: string, dish: string): Promise<boolean> {
+  const token = await userToken(owner);
+  const { data, error } = await withReadTimeout("menu_item_tasted", signal =>
+    supabase.from("spawt_checkin").select("id")
+      .eq("spawter_id", owner).eq("place_id", place)
+      .eq("is_seed", false).eq("is_cancelled", false).is("deleted_at", null)
+      .not("checked_in_at", "is", null).neq("check_in_type", "passive")
+      // Le SDK encode sinon un tableau JS en tableau SQL, pas en JSONB.
+      .contains("consumed_products", JSON.stringify([{ id: dish }]))
+      .limit(1).setHeader("Authorization", "Bearer " + token).abortSignal(signal).maybeSingle());
+  if (error) throw new Error("tasting_read_failed");
+  return !!data?.id;
+}
+
 export async function writeMenuItemRating(owner: string, dish: string, value: number | null): Promise<void> {
   if (value !== null && !validScore(value)) throw new Error("rating_value_invalid");
   const token = await userToken(owner);
   const { data, error } = await withReadTimeout("menu_item_rating_write", signal =>
     supabase.rpc("set_menu_item_rating", { p_menu_item_id: dish, p_rating: value })
       .setHeader("Authorization", "Bearer " + token).abortSignal(signal));
+  if (error?.message === "product_not_tasted") throw new Error("product_not_tasted");
   if (error || data !== value) throw new Error("rating_unconfirmed");
 }

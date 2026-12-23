@@ -95,7 +95,7 @@ export function SwipeDeck({
 
   const commitDecision = (direction: SwipeDirection) => {
     const item = deck[index];
-    if (!item || committedIndex.current === index) return;
+    if (!item || committedIndex.current >= index) return;
     committedIndex.current = index;
     translateX.value = 0;
     setIndex((i) => i + 1);
@@ -112,7 +112,11 @@ export function SwipeDeck({
     .onUpdate((e) => {
       translateX.value = e.translationX;
     })
-    .onEnd((e) => {
+    .onEnd((e, success) => {
+      if (success === false) {
+        translateX.value = withSpring(0, { damping: 18, stiffness: 220 });
+        return;
+      }
       const shouldCommit =
         Math.abs(e.translationX) > width * COMMIT_RATIO ||
         Math.abs(e.velocityX) > COMMIT_VELOCITY;
@@ -122,8 +126,8 @@ export function SwipeDeck({
         translateX.value = withTiming(
           Math.sign(e.translationX) * width * 1.4,
           { duration: 180 },
-          () => {
-            runOnJS(commitDecision)(direction);
+          (finished) => {
+            if (finished) runOnJS(commitDecision)(direction);
           },
         );
       } else {

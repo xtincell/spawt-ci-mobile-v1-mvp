@@ -1,10 +1,11 @@
 import {
   PRICE_PAID_MAX_XOF, PRICE_PAID_MIN_XOF, buildStructuredFields, cleanDishName, dishFromMenu, dishOffMenu, formatXof,
   hasStructuredKeys, isMissingColumnError, isPricePaidValid, isStructuredEmpty, isTypedDishNew, normalizeAmbiances,
-  normalizeDish, parsePricePaid, pickStructured, searchMenuDishes, toggleAmbiance, visitDay, withoutStructured,
+  normalizeDish, parsePricePaid, pickStructured, publicReviewFields, searchMenuDishes, toggleAmbiance, visitDay, withoutStructured,
 } from "../review-structured";
 import { inMenuId, placeDishes } from "../place-menu-catalog";
 import type { MenuItem } from "../outings";
+import { buildManualSpawt } from "../guet/guet-spawt-actions";
 
 const UUID = "a1b2c3d4-0000-4000-8000-000000000001";
 
@@ -68,6 +69,27 @@ describe("plat de l'avis", () => {
 
 describe("champs envoyés avec l'avis", () => {
   const input = { dish: { id: UUID, name: "Cheese Corn Dog", price: 3000, offMenu: false }, pricePaid: "8500", ambiances: ["tete-a-tete", "ferme-tard"] };
+
+  it("ne publie que le produit choisi et garde le reste du journal privé intact", () => {
+    const secret = { id: null, name: "Jus", price: 500 };
+    const dish = { id: UUID, name: "Cheese Corn Dog" };
+    const visit = { ...buildManualSpawt("owner", "place", 0, 0), consumed_products: [secret, { ...dish, price: 3000 }] };
+    const flags = { structure: false, ambiances: false };
+    expect(publicReviewFields(visit, input, 5, flags)).toEqual({
+      dish_id: dish.id, dish_name: dish.name, consumed_products: visit.consumed_products,
+      review_products: [{ ...dish, rating: 5 }],
+    });
+    expect(() => publicReviewFields(visit, { ...input, dish: null }, 5, flags)).toThrow("review_dish_required");
+    expect(() => publicReviewFields(visit, { ...input, dish: { ...input.dish, name: "   " } }, 5, flags)).toThrow("review_dish_required");
+  });
+
+  it("ne transforme pas une détection passive ou non confirmée en dégustation", () => {
+    const visit = buildManualSpawt("owner", "place", 0, 0);
+    const flags = { structure: false, ambiances: false };
+    const legacy = { dish_id: UUID, dish_name: input.dish.name };
+    expect(publicReviewFields({ ...visit, check_in_type: "passive" }, input, 4, flags)).toEqual(legacy);
+    expect(publicReviewFields({ ...visit, checked_in_at: null }, input, 4, flags)).toEqual(legacy);
+  });
 
   it("drapeaux éteints : rien, l'avis reste celui de la 63", () => {
     expect(buildStructuredFields(input, { structure: false, ambiances: false })).toBeUndefined();

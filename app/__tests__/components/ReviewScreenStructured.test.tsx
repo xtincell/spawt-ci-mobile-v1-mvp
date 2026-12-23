@@ -1,5 +1,4 @@
-// Écran d'avis de la bêta 1 : drapeaux éteints = formulaire de la 63 ; allumés = triple note
-// obligatoire puis tuiles facultatives (plat, prix payé, phrase, ambiances), dépliées en place.
+// La triple note et le produit sont communs aux deux formulaires.
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 import { Alert } from "react-native";
@@ -15,12 +14,13 @@ jest.mock("react-native-safe-area-context", () => {
 });
 jest.mock("../../src/lib/analytics", () => ({ track: jest.fn() }));
 jest.mock("../../src/lib/data-source", () => ({ isSupabaseConfigured: true, getPlace: () => Promise.resolve({ name: "Le Chā" }) }));
+jest.mock("../../src/lib/data-source.supabase", () => ({ isReviewVisible: async () => true }));
 jest.mock("../../src/lib/storage-photos", () => ({ uploadReviewPhoto: jest.fn(), compressPhoto: jest.fn() }));
 jest.mock("../../src/lib/review-drafts", () => ({ ...jest.requireActual("../../src/lib/review-drafts"), removeDraftPhotos: jest.fn().mockResolvedValue(undefined) }));
 const mockDish = { id: "a1b2c3d4-0000-4000-8000-000000000001", place_id: "place", name: "Garba royal", place_name: "Le Chā", price_xof: 1500, observed_on: "2026-11-26", photo_url: null, is_published: true };
 jest.mock("../../src/lib/use-menu-items", () => ({ useMenuItems: () => ({ items: [mockDish], failed: false, loading: false, reload: jest.fn() }) }));
 const mockAttach = jest.fn();
-const mockState = { spawter: { id: "alex" }, spawts: [{ id: "visit", spawter_id: "alex", place_id: "place", is_seed: false, is_cancelled: false, is_verified: true, arrived_at: new Date().toISOString(), note_etoiles: null }], attachReviewToSpawt: mockAttach };
+const mockState = { spawter: { id: "alex" }, spawts: [{ id: "visit", spawter_id: "alex", place_id: "place", is_seed: false, is_cancelled: false, is_verified: true, arrived_at: new Date().toISOString(), checked_in_at: new Date().toISOString(), check_in_type: "manual", note_etoiles: null }], attachReviewToSpawt: mockAttach };
 jest.mock("../../src/store/spawter-store", () => ({ useSpawterStore: (select: (s: typeof mockState) => unknown) => select(mockState) }));
 import ReviewScreen from "../../app/review/[spawt_id]";
 
@@ -33,6 +33,12 @@ const type = async (testID: string, text: string) => { await act(async () => { b
 const setFlags = (flags: Record<string, boolean>) => useFeatureFlagsStore.setState({ flags });
 async function mount() { await act(async () => { renderer = TestRenderer.create(<ReviewScreen />); }); }
 async function rate() { for (const c of ["note_cuisine", "note_cadre", "note_service"]) await press(`review-${c}-4`); }
+async function chooseDish() {
+ await type("review-dish-search", "Garba");
+ await press(`review-dish-option-${mockDish.id}`);
+}
+const product = { id: mockDish.id, name: mockDish.name };
+const tasting = { dish_id: product.id, dish_name: product.name, consumed_products: [product], review_products: [{ ...product, rating: 4 }] };
 
 beforeEach(async () => {
  await AsyncStorage.clear(); mockAttach.mockReset(); mockAttach.mockResolvedValue({ persisted: "remote" });
@@ -40,7 +46,7 @@ beforeEach(async () => {
 });
 afterEach(async () => { if (renderer) await act(async () => renderer.unmount()); jest.restoreAllMocks(); setFlags({}); });
 
-test("drapeaux éteints : le formulaire de la 63, sans tuile ni ambiance, et l'avis sans champ de la bêta", async () => {
+test("en production : un vrai produit est requis, sans prix ni ambiances", async () => {
  setFlags({});
  await saveReviewDraft("alex", "visit", { note_cuisine: 5, note_cadre: 4, note_service: 4, tags: [], text: "Mon avis", photoUris: [] });
  await mount();
@@ -48,9 +54,11 @@ test("drapeaux éteints : le formulaire de la 63, sans tuile ni ambiance, et l'a
  expect(has("review-tile-dish")).toBe(false);
  expect(has("review-ambiances")).toBe(false);
  expect(byId("review-text").props.maxLength).toBe(500);
+ expect(byId("review-submit").props.disabled).toBe(true);
+ await chooseDish();
  await press("review-submit");
  expect(mockAttach).toHaveBeenCalledTimes(1);
- expect("structured" in mockAttach.mock.calls[0][1]).toBe(false);
+ expect(mockAttach.mock.calls[0][1].structured).toEqual({ ...tasting, review_products: [{ ...product, rating: 5 }] });
 });
 
 test("drapeaux allumés : la note reste obligatoire, puis plat, prix, ambiances partent avec l'avis", async () => {
@@ -59,21 +67,17 @@ test("drapeaux allumés : la note reste obligatoire, puis plat, prix, ambiances 
  expect(has("review-structured")).toBe(true);
  expect(byId("review-place-name").props.children).toBe("Avis Le Chā");
  expect(has("review-verified")).toBe(true);
- for (const tile of ["dish", "price", "phrase", "ambiance", "photos", "tags"]) expect(has(`review-tile-${tile}`)).toBe(true);
+ for (const tile of ["price", "phrase", "ambiance", "photos", "tags"]) expect(has(`review-tile-${tile}`)).toBe(true);
  expect(byId("review-submit").props.disabled).toBe(true);
  await rate();
  expect(byId("review-word-note_cuisine").props.children).toBe("betaAvis.words.4");
+ expect(byId("review-submit").props.disabled).toBe(true);
+ await chooseDish();
  expect(byId("review-submit").props.disabled).toBe(false);
-
- await press("review-tile-dish");
- expect(has("review-panel-dish")).toBe(true);
- await press(`review-dish-option-${mockDish.id}`);
  expect(has("review-dish-chosen")).toBe(true);
 
- // Une seule tuile ouverte : ouvrir le prix replie le plat, qui montre sa valeur.
  await press("review-tile-price");
- expect(has("review-panel-dish")).toBe(false);
- expect(label("review-tile-dish")).toBe("betaAvis.tile_filled_a11y");
+ expect(has("review-dish-chosen")).toBe(true);
  await type("review-price", "8 500");
  expect(byId("review-price").props.value).toBe("8500");
 
@@ -90,7 +94,7 @@ test("drapeaux allumés : la note reste obligatoire, puis plat, prix, ambiances 
  await press("review-submit");
  expect(mockAttach).toHaveBeenCalledWith("visit", expect.objectContaining({
   note_cuisine: 4, note_cadre: 4, note_service: 4, texte_avis: "Le garba est bien chaud",
-  structured: { dish_id: mockDish.id, dish_name: "Garba royal", price_paid_xof: 8500, ambiances: ["maquis", "terrasse", "business"] },
+  structured: { ...tasting, price_paid_xof: 8500, ambiances: ["maquis", "terrasse", "business"] },
  }));
 });
 
@@ -98,12 +102,13 @@ test("rien de facultatif ne bloque : un prix hors bornes est signalé et ne part
  setFlags({ "beta-avis-structure": true, "beta-ambiances": true });
  await mount();
  await rate();
+ await chooseDish();
  await press("review-tile-price");
  await type("review-price", "50");
  expect(has("review-price-bounds")).toBe(true);
  expect(byId("review-submit").props.disabled).toBe(false);
  await press("review-submit");
- expect(mockAttach.mock.calls[0][1].structured).toEqual({ dish_id: null, dish_name: null, price_paid_xof: null, ambiances: [] });
+ expect(mockAttach.mock.calls[0][1].structured).toEqual({ ...tasting, price_paid_xof: null, ambiances: [] });
 });
 
 test("un plat pas sur la carte se garde par son nom, et se retire", async () => {
@@ -111,7 +116,6 @@ test("un plat pas sur la carte se garde par son nom, et se retire", async () => 
  await mount();
  await rate();
  expect(has("review-tile-ambiance")).toBe(false);
- await press("review-tile-dish");
  await type("review-dish-search", "Mochi mangue");
  await press("review-dish-keep-typed");
  expect(has("review-dish-chosen")).toBe(true);
@@ -120,7 +124,8 @@ test("un plat pas sur la carte se garde par son nom, et se retire", async () => 
  await type("review-dish-search", "Mochi mangue");
  await press("review-dish-keep-typed");
  await press("review-submit");
- expect(mockAttach.mock.calls[0][1].structured).toEqual({ dish_id: null, dish_name: "Mochi mangue", price_paid_xof: null });
+ expect(mockAttach.mock.calls[0][1].structured).toMatchObject({ dish_id: null, dish_name: "Mochi mangue", price_paid_xof: null,
+   review_products: [{ id: null, name: "Mochi mangue", rating: 4 }] });
 });
 
 test("ambiances seules : la grille s'ajoute au formulaire de la 63", async () => {
@@ -130,8 +135,9 @@ test("ambiances seules : la grille s'ajoute au formulaire de la 63", async () =>
  expect(has("review-structured")).toBe(false);
  expect(has("review-ambiances")).toBe(true);
  await press("review-ambiance-tete-a-tete");
+ await chooseDish();
  await press("review-submit");
- expect(mockAttach.mock.calls[0][1].structured).toEqual({ ambiances: ["tete-a-tete"] });
+ expect(mockAttach.mock.calls[0][1].structured).toMatchObject({ ambiances: ["tete-a-tete"] });
 });
 
 test("le brouillon garde les champs de la bêta d'une ouverture à l'autre", async () => {
@@ -139,9 +145,9 @@ test("le brouillon garde les champs de la bêta d'une ouverture à l'autre", asy
  await saveReviewDraft("alex", "visit", { note_cuisine: 4, note_cadre: 4, note_service: 3, tags: [], text: "", photoUris: [],
   dish: { id: null, name: "Cheese Corn Dog", price: 3000, offMenu: false }, pricePaid: "8500", ambiances: ["calme"] });
  await mount();
- expect(label("review-tile-dish")).toBe("betaAvis.tile_filled_a11y");
+ expect(has("review-dish-chosen")).toBe(true);
  expect(label("review-tile-price")).toBe("betaAvis.tile_filled_a11y");
  expect(label("review-tile-phrase")).toBe("betaAvis.tile_empty_a11y");
  await press("review-submit");
- expect(mockAttach.mock.calls[0][1].structured).toEqual({ dish_id: null, dish_name: "Cheese Corn Dog", price_paid_xof: 8500, ambiances: ["calme"] });
+ expect(mockAttach.mock.calls[0][1].structured).toMatchObject({ dish_id: null, dish_name: "Cheese Corn Dog", price_paid_xof: 8500, ambiances: ["calme"] });
 });
