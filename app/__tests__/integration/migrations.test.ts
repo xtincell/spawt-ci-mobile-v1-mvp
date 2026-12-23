@@ -1,3 +1,4 @@
+/** @jest-environment node */
 // Story 2.2 — AC #7-6 : validation sémantique migration 0006 sur PGlite.
 //
 // Pattern : Epic 1 retro §4 #1 — `@electric-sql/pglite` (Postgres en WASM Node)
@@ -34,6 +35,9 @@ function tryLoadPGlite(): PGliteCtor | null {
   }
 }
 
+// Le préréglage Expo recrée window même sous Node. Dans cette suite isolée,
+// l'absence de DOM doit laisser PGlite charger son WebAssembly pour Node.
+if (typeof document === "undefined") Reflect.deleteProperty(globalThis, "window");
 const PGlite = tryLoadPGlite();
 const MIGRATIONS_DIR = path.resolve(__dirname, "../../../supabase/migrations");
 
@@ -49,11 +53,13 @@ describeOrSkip("Migrations 0001 → 0006 — PGlite semantic validation (Story 2
   beforeAll(async () => {
     if (!PGlite) return;
     db = new PGlite();
-    // PGlite n'a pas le schéma auth.users de Supabase — on stub la dépendance
-    // FK avec un mock minimal (REFERENCES auth.users(id) ON DELETE CASCADE).
+    // Supabase fournit auth.users et auth.uid() aux clés étrangères et aux règles RLS.
     await db.exec(`
       CREATE SCHEMA IF NOT EXISTS auth;
       CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);
+      CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+        SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
+      $$;
     `);
     // Applique les 6 migrations en ordre (skip 0002-0004 si elles déclenchent
     // des dépendances hors scope — on cible ici uniquement spawters + triggers).
