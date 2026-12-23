@@ -28,6 +28,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 import { isReviewerPhone as isReviewerPhoneShared } from "../_shared/reviewer.ts";
 import { termiiUrl } from "../_shared/termii.ts";
+import { isPhoneLoginClosed, keepsReviewerOpen, PHONE_LOGIN_CLOSED_BODY } from "../_shared/phone-login.ts";
 
 // @ts-expect-error — Deno global
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (req: Request) => Promise<Response> | Response) => void };
@@ -112,6 +113,15 @@ export async function handleRequest(req: Request): Promise<Response> {
 
   if (!payload?.phone_e164 || !PHONE_RE.test(payload.phone_e164)) {
     return json({ error: "invalid_phone" }, req, 400);
+  }
+
+  // Fermeture de la connexion par numéro (`_shared/phone-login.ts`) : aucun code
+  // n'est plus envoyé. Seul le numéro reviewer peut rester ouvert, sur demande.
+  if (
+    isPhoneLoginClosed(Deno.env) &&
+    !(keepsReviewerOpen(Deno.env) && isReviewerPhone(payload.phone_e164))
+  ) {
+    return json(PHONE_LOGIN_CLOSED_BODY, req, 410);
   }
 
   // P5 — Prioriser les headers IP des proxies trusted (Cloudflare, reverse-proxy)

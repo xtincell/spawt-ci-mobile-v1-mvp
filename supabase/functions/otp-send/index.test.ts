@@ -159,3 +159,19 @@ Deno.test("isReviewerPhone: REVIEWER_OTP_CODE malformé (trop court) → false (
   }
   clearReviewerEnv();
 });
+
+Deno.test("otp-send: connexion par numéro fermée → 410 phone_login_closed, aucun SMS", async () => {
+  resetEnv();
+  // @ts-expect-error — Deno global
+  Deno.env.set("PHONE_LOGIN_CLOSES_AT", "2000-01-01T00:00:00Z");
+  try {
+    const resp = await handleRequest(makeRequest({ phone_e164: "+2250707000000" }));
+    assertEquals(resp.status, 410);
+    const body = await resp.json();
+    assertEquals(body.error, "phone_login_closed");
+    assertEquals(body.login, "google");
+  } finally {
+    // @ts-expect-error — Deno global
+    Deno.env.delete("PHONE_LOGIN_CLOSES_AT");
+  }
+});
