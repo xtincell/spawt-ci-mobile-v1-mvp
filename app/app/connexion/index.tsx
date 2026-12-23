@@ -36,10 +36,10 @@ export default function ConnexionScreen() {
     if (liaison) return;
     setLiaison(true);
     setMessage(null);
-    const issue = await lierCompteGoogle();
+    const issue = await lierCompteGoogle(useSpawterStore.getState().spawter?.id);
     if (issue.kind === "lie") {
       setMessage({ ok: true, texte: t("onboardingV2.lier_ok") });
-      await charger();
+      setEtat((prev) => prev ? { ...prev, google: { email: issue.email } } : prev);
     } else if (issue.kind === "erreur") {
       setMessage({ ok: false, texte: t(`onboardingV2.lier_${issue.raison}`) });
     }

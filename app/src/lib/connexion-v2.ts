@@ -114,21 +114,34 @@ export function classerLiaison(code: string, message: string): "deja_pris" | "fe
 }
 
 /** Choix du compte Google, puis liaison au compte connecté. Ne lève jamais. */
-export async function lierCompteGoogle(): Promise<IssueLiaison> {
+export async function lierCompteGoogle(owner: string | undefined): Promise<IssueLiaison> {
+  const echec = (detail: string): IssueLiaison => ({ kind: "erreur", raison: "echec", detail });
+  if (!owner) return echec("SANS_SESSION");
   const webClientId = googleWebClientId();
   if (!webClientId) return { kind: "erreur", raison: "ferme", detail: "SANS_CLIENT" };
-  const jeton = await obtenirJetonGoogle(webClientId);
-  if (jeton.kind === "annule") return { kind: "annule" };
-  if (jeton.kind !== "jeton") return { kind: "erreur", raison: "echec", detail: jeton.kind === "erreur" ? jeton.detail : "SANS_JETON" };
   try {
+    const jeton = await obtenirJetonGoogle(webClientId);
+    if (jeton.kind === "annule") return { kind: "annule" };
+    if (jeton.kind !== "jeton" || !jeton.idToken.trim()) return echec("SANS_JETON");
+    // Le compte peut changer pendant le choix du compte Google.
+    const current = await supabase.auth.getSession();
+    if (current.error || current.data.session?.user?.id !== owner) return echec("SESSION_MODIFIEE");
     const { data, error } = await supabase.auth.linkIdentity({ provider: "google", token: jeton.idToken });
     if (error) {
       const code = String((error as { code?: string }).code ?? "");
-      return { kind: "erreur", raison: classerLiaison(code, error.message ?? ""), detail: `${code} ${error.message ?? ""}`.trim().slice(0, 120) };
+      return { kind: "erreur", raison: classerLiaison(code, error.message ?? ""), detail: "LIAISON_REFUSEE" };
     }
-    const identite = (data as { user?: { identities?: { provider: string; identity_data?: Record<string, unknown> }[] } } | null)?.user?.identities?.find((i) => i.provider === "google");
-    return { kind: "lie", email: String(identite?.identity_data?.email ?? "") };
-  } catch (e) {
-    return { kind: "erreur", raison: "echec", detail: e instanceof Error ? e.message.slice(0, 120) : "INCONNUE" };
+    if ((data?.user && data.user.id !== owner) || (data?.session && data.session.user?.id !== owner)) {
+      return echec("SESSION_MODIFIEE");
+    }
+    // Lecture indépendante sur le serveur, avant d'annoncer la réussite.
+    const confirmed = await supabase.auth.getUser();
+    const user = confirmed.data?.user;
+    if (confirmed.error || user?.id !== owner) return echec("COMPTE_NON_CONFIRME");
+    const google = user.identities?.find((identity) => identity.provider === "google");
+    if (!google) return echec("LIAISON_NON_CONFIRMEE");
+    return { kind: "lie", email: String(google.identity_data?.email ?? "") };
+  } catch {
+    return echec("LIAISON_INDISPONIBLE");
   }
 }
