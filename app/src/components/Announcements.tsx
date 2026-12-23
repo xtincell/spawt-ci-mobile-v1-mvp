@@ -69,7 +69,15 @@ function Article({ row, detail, compact }: { row: Announcement; detail: boolean;
   </View>;
 }
 
-export function Announcements({ compact = false, id }: { compact?: boolean; id?: string }) {
+type Props = { compact?: boolean; id?: string };
+
+export function Announcements(props: Props) {
+  // Seule la navigation change de lecteur. Une révision ou un nouvel essai
+  // garde la recherche, la zone et les lignes déjà affichées de cet article.
+  return <AnnouncementList key={props.id} {...props}/>;
+}
+
+function AnnouncementList({ compact = false, id }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   const revision = useContentRevision();
@@ -81,20 +89,26 @@ export function Announcements({ compact = false, id }: { compact?: boolean; id?:
     let cancelled = false;
     setLoading(true);
     setFailed(false);
-    setRows([]);
     async function load() {
       const data = await listAnnouncements(id);
-      if (cancelled || !id) return data;
+      if (cancelled) return;
+      if (!id) return setRows(data);
       const selected = data.find(row => row.id === id);
-      if (!selected) return [];
+      if (!selected) return setRows([]);
       const link = linkedPart(selected);
-      if (!link) return [selected];
-      // Si le second lot est indisponible, le premier reste consultable et conserve son lien.
-      const other = directoryPair(selected, data) ??
-        directoryPair(selected, await listAnnouncements(link).catch(() => []));
-      return other ? [selected, other] : [selected];
+      if (!link) return setRows([selected]);
+      const pair = directoryPair(selected, data);
+      if (pair) return setRows([selected, pair]);
+      // Le nouveau lot remplace l'ancien. En attendant la réponse, seule
+      // une suite toujours réciproque peut rester visible.
+      setRows(previous => {
+        const cached = directoryPair(selected, previous);
+        return cached ? [selected, cached] : [selected];
+      });
+      const other = directoryPair(selected, await listAnnouncements(link));
+      if (!cancelled) setRows(other ? [selected, other] : [selected]);
     }
-    void load().then(data => { if (!cancelled) setRows(data); })
+    void load()
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -110,7 +124,6 @@ export function Announcements({ compact = false, id }: { compact?: boolean; id?:
     {!id && <View style={s.head}><View style={s.dot}/>
       <Text accessibilityRole="header" style={s.heading}>{t("announcements.title")}</Text>
     </View>}
-    <DataLoadNotice loading={loading} failed={failed} onRetry={() => setRetry(n => n + 1)} />
     {!loading && !failed && !groups.length ? <Text testID="announcements-empty" style={s.body}>{t("announcements.empty")}</Text> : null}
     {(compact ? groups.slice(0, 3) : groups).map(group => {
       const { article, partner, entries } = group;
@@ -119,6 +132,7 @@ export function Announcements({ compact = false, id }: { compact?: boolean; id?:
       if (id) return <DirectoryReader key={current.id} article={current} entries={entries}/>;
       return <DirectoryCard key={article.id} id={article.id} count={entries.length}/>;
     })}
+    <DataLoadNotice loading={loading && !rows.length} failed={failed} onRetry={() => setRetry(n => n + 1)} />
     {compact ? <Pressable accessibilityRole="button" onPress={() => router.push("/actualites" as Href)}
       style={({pressed})=>[s.all,pressed&&s.pressed]}>
       <Text style={s.allText}>{t("announcements.all")}</Text><Ico name="arrow-right" color={forest} size={17}/>

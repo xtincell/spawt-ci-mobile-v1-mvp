@@ -1,6 +1,8 @@
 import TestRenderer, { act } from "react-test-renderer";
 import { ThemeProvider } from "../../src/theme/ThemeProvider";
 import { Announcements } from "../../src/components/Announcements";
+import { DataLoadNotice } from "../../src/components/DataLoadNotice";
+import { invalidatePublishedContent } from "../../src/lib/content-sync";
 import { directoryGroups, directoryRows, matchingEntries } from "../../src/components/announcement-directory";
 import type { Announcement } from "../../src/lib/announcements";
 import type { DirectoryLink } from "../../src/lib/directory-links";
@@ -16,7 +18,6 @@ jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (s: string, opts?: {count?:number}) =>
   opts?.count == null ? s : String(opts.count) }) }));
 jest.mock("../../src/components/DataLoadNotice", () => ({ DataLoadNotice: () => null }));
-jest.mock("../../src/lib/content-sync", () => ({ useContentRevision: () => 0 }));
 jest.mock("../../src/lib/announcements", () => ({ listAnnouncements: (id?: string) => mockRead(id) }));
 
 const article: Announcement = { id:"a",kind:"news",title:"La rédaction",body:"Une visite",starts_at:"2026-12-18",deep_link:"/explore" };
@@ -137,4 +138,104 @@ it("présente tous les lieux du groupe avant d'ouvrir la fiche choisie",async()=
   expect(mockPush).not.toHaveBeenCalled();
   press("directory-spawt-open-B");
   expect(mockPush).toHaveBeenCalledWith({pathname:"/place/[id]",params:{id:"B"}});
+});
+
+const refresh = () => act(async()=>{ invalidatePublishedContent(); });
+const search = () => tree.root.findByProps({testID:"directory-search"});
+const notice = () => tree.root.findByType(DataLoadNotice).props;
+const lighthouse = {name:"Le phare",area:"Port-Bouët et Vridi",place_id:"b",place_name:"Le phare"};
+
+it("garde la recherche, la zone et la fiche pendant la synchronisation, la coupure et la reprise",async()=>{
+  mockLinks.mockResolvedValue([lighthouse]);
+  await render("p1");
+  act(()=>search().props.onChangeText("le"));
+  press("directory-zone");
+  press("directory-zone-Port-Bouët et Vridi");
+  const input = search();
+  const checkReader = () => {
+    expect(search()).toBe(input);
+    expect(search().props.value).toBe("le");
+    expect(findButton("directory-zone").findAll(n=>n.props.children==="Port-Bouët et Vridi").length).toBeGreaterThan(0);
+    expect(findButton("directory-spawt-Le phare")).toBeDefined();
+  };
+  let fail!: (e: Error)=>void;
+  mockRead.mockReturnValueOnce(new Promise((_,reject)=>{fail=reject;}));
+  mockLinks.mockRejectedValueOnce(new Error("offline"));
+  await refresh();
+  checkReader();
+  expect(notice().loading).toBe(false);
+  await act(async()=>fail(new Error("offline")));
+  checkReader();
+  expect(notice().failed).toBe(true);
+  await act(async()=>notice().onRetry());
+  await act(async()=>findButton("directory-retry").props.onPress());
+  expect(notice().failed).toBe(false);
+  checkReader();
+  press("directory-spawt-Le phare");
+  expect(mockPush).toHaveBeenCalledWith({pathname:"/place/[id]",params:{id:"b"}});
+});
+
+it("conserve le second lot sur erreur et le retire si la réponse confirme sa suppression",async()=>{
+  await render("p1");
+  act(()=>search().props.onChangeText("phare"));
+  mockRead.mockResolvedValueOnce([first]).mockRejectedValueOnce(new Error("offline"));
+  await refresh();
+  expect(content()).toContain("Le phare");
+  expect(notice().failed).toBe(true);
+  mockRead.mockResolvedValueOnce([first]).mockResolvedValueOnce([]);
+  await refresh();
+  expect(search().props.value).toBe("phare");
+  expect(content()).not.toContain("Le phare");
+  expect(content()).toContain("vacancesPlus.emptySearch");
+  expect(notice().failed).toBe(false);
+  mockRead.mockResolvedValueOnce([]);
+  await refresh();
+  expect(content()).toContain("announcements-empty");
+  expect(content()).not.toContain("directory-reader");
+});
+
+it("retire de la feuille ouverte les fiches qui disparaissent après relecture",async()=>{
+  mockLinks.mockResolvedValue([lighthouse,{...lighthouse,place_id:"c",place_name:"Port"}]);
+  await render("p1");
+  press("directory-spawt-Le phare");
+  mockLinks.mockResolvedValue([lighthouse]);
+  await refresh();
+  expect(findButton("directory-spawt-open-c")).toBeUndefined();
+  expect(findButton("directory-spawt-open-b")).toBeDefined();
+  mockLinks.mockResolvedValue([]);
+  await refresh();
+  expect(content()).not.toContain("directory-spawts");
+  expect(findButton("directory-spawt-Le phare")).toBeUndefined();
+});
+
+it("conserve la pagination et remplace les lignes retirées du premier lot",async()=>{
+  const ideas = Array.from({length:15},(_,i)=>"Sortie "+String(i+1).padStart(2,"0")+" · Non confirmé");
+  const long = {...first,body:ideas.join("\n")};
+  mockRead.mockResolvedValueOnce([long,last]);
+  await render("p1");
+  press("directory-more");
+  expect(content()).toContain("Sortie 15");
+  mockRead.mockRejectedValueOnce(new Error("offline"));
+  await refresh();
+  expect(content()).toContain("Sortie 15");
+  mockRead.mockResolvedValueOnce([{...long,body:ideas.slice(1).join("\n")},last]);
+  await refresh();
+  expect(content()).toContain("Sortie 15");
+  expect(content()).not.toContain("Sortie 01");
+});
+
+it("ne réaffiche pas l'ancien lecteur lors de la navigation malgré une réponse tardive",async()=>{
+  await render("p1");
+  act(()=>search().props.onChangeText("Baobab"));
+  let finish!: (data: Announcement[])=>void;
+  mockRead.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;}));
+  await refresh();
+  mockRead.mockRejectedValueOnce(new Error("offline"));
+  await act(async()=>tree.update(<ThemeProvider><Announcements id="p2"/></ThemeProvider>));
+  await act(async()=>finish([first,last]));
+  expect(content()).not.toContain("directory-reader");
+  await act(async()=>notice().onRetry());
+  expect(search().props.value).toBe("");
+  expect(content()).toContain("article-title-p2");
+  expect(content()).not.toContain("article-title-p1");
 });

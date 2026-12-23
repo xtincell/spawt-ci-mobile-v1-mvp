@@ -93,17 +93,26 @@ export function DirectoryReader({ article, entries: rows }: { article: Announcem
   const router = useRouter();
   const revision = useContentRevision();
   const [retry, setRetry] = useState(0);
-  const [snapshot,setSnapshot] = useState<{ revision:number; links:DirectoryLink[] | null } | null>(null);
-  const current = snapshot?.revision === revision ? snapshot : null;
-  const links = current?.links ?? null;
-  const [chosen,setChosen] = useState<DirectoryEntry|null>(null);
+  const [snapshot,setSnapshot] = useState<{
+    revision:number; retry:number; failed:boolean; links:DirectoryLink[] | null;
+  } | null>(null);
+  const current = snapshot?.revision === revision && snapshot.retry === retry;
+  const links = snapshot?.links ?? null;
+  const [selection,setChosen] = useState<DirectoryEntry|null>(null);
   useEffect(()=>{
     let cancelled = false;
-    void listDirectoryLinks().then(data=>{ if (!cancelled) setSnapshot({ revision, links:data }); })
-      .catch(()=>{ if (!cancelled) setSnapshot({ revision, links:null }); });
+    void listDirectoryLinks().then(data=>{
+      if (!cancelled) setSnapshot({ revision, retry, failed:false, links:data });
+    }).catch(()=>{
+      if (!cancelled) setSnapshot(previous=>({ revision, retry, failed:true, links:previous?.links ?? null }));
+    });
     return ()=>{ cancelled = true; };
   },[revision,retry]);
   const entries = useMemo(()=>withSpawts(rows,links ?? []),[rows,links]);
+  // La feuille ouverte suit les données relues, y compris un retrait de fiche.
+  const chosen = selection && entries.find(row=>row.articleId===selection.articleId &&
+    row.title===selection.title && row.spawts?.length);
+  useEffect(()=>{ if (selection && !chosen) setChosen(null); },[selection,chosen]);
   const open = (spawt:DirectorySpawt) => {
     setChosen(null);
     router.push({pathname:"/place/[id]",params:{id:spawt.id}} as Href);
@@ -166,10 +175,10 @@ export function DirectoryReader({ article, entries: rows }: { article: Announcem
         {t("holidays.ideas",{count:found.length})}
       </Text>
     </View>
-    {current && !links ? <View style={[s.notice,s.row]}>
+    {current && snapshot.failed ? <View style={[s.notice,s.row]}>
       <Text style={[s.caution,{flex:1}]}>{t("announcements.linksUnavailable")}</Text>
       <Pressable testID="directory-retry" accessibilityRole="button" style={{minHeight:44,justifyContent:"center"}}
-        onPress={()=>{setSnapshot(null);setRetry(n=>n+1);}}>
+        onPress={()=>setRetry(n=>n+1)}>
         <Text style={s.strong}>{t("common.retry")}</Text>
       </Pressable>
     </View> : null}
@@ -199,7 +208,7 @@ export function DirectoryReader({ article, entries: rows }: { article: Announcem
     {found.length ? <View style={[s.list,miniShadow]}>
       {found.slice(0,limit).map((item,index)=><View key={item.title}>
         {index>0?<View style={s.divider}/> : null}
-        <DirectoryLine item={item} loading={links === null} onChoose={setChosen}/>
+        <DirectoryLine item={item} loading={!item.spawts?.length && (!current || snapshot.failed)} onChoose={setChosen}/>
       </View>)}
     </View> : <View style={s.row}>
       <CatMark pose="cherche" size={60}/>
