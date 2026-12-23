@@ -285,3 +285,27 @@ Deno.test("matchesPhoneAccount: un préfixe n'est pas une correspondance", () =>
   const compte = { phone: "22507000001010", email: "x@y.z" };
   assertEquals(matchesPhoneAccount(compte, "+2250700000101", EMAIL_SUBSTITUT), false);
 });
+
+Deno.test("otp-verify: connexion par numéro fermée → 410, même avec le code de test", async () => {
+  resetEnv();
+  // @ts-expect-error — Deno global
+  Deno.env.set("SUPABASE_URL", "https://example.supabase.co");
+  // @ts-expect-error — Deno global
+  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
+  // @ts-expect-error — Deno global
+  Deno.env.set("SUPABASE_ANON_KEY", "anon-key");
+  // @ts-expect-error — Deno global
+  Deno.env.set("MOCK_TERMII", "true");
+  // @ts-expect-error — Deno global
+  Deno.env.set("PHONE_LOGIN_CLOSES_AT", "2000-01-01T00:00:00Z");
+  try {
+    const resp = await handleRequest(makeRequest({ phone_e164: "+2250707000000", otp_code: "123456" }));
+    assertEquals(resp.status, 410);
+    const body = await resp.json();
+    assertEquals(body.error, "phone_login_closed");
+  } finally {
+    // @ts-expect-error — Deno global
+    Deno.env.delete("PHONE_LOGIN_CLOSES_AT");
+    resetEnv();
+  }
+});

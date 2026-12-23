@@ -37,6 +37,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 import { isReviewerLogin as isReviewerLoginShared } from "../_shared/reviewer.ts";
 import { termiiUrl } from "../_shared/termii.ts";
+import {
+  isPhoneLoginClosed,
+  isPhoneSignupClosed,
+  keepsReviewerOpen,
+  PHONE_LOGIN_CLOSED_BODY,
+  PHONE_SIGNUP_CLOSED_BODY,
+} from "../_shared/phone-login.ts";
 
 // @ts-expect-error — Deno global
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (req: Request) => Promise<Response> | Response) => void };
@@ -224,6 +231,13 @@ export async function handleRequest(req: Request): Promise<Response> {
   // vérif Termii, pas de burn (rien à rejouer). Le provisioning et l'émission
   // de session restent STRICTEMENT identiques au flux normal.
   const reviewerLogin = isReviewerLogin(payload.phone_e164, payload.otp_code);
+
+  // Fermeture de la connexion par numéro (`_shared/phone-login.ts`) : plus aucun
+  // code accepté, code universel de test compris. Seul le reviewer peut rester
+  // ouvert, sur demande explicite (PHONE_LOGIN_KEEP_REVIEWER=true).
+  if (isPhoneLoginClosed(Deno.env) && !(reviewerLogin && keepsReviewerOpen(Deno.env))) {
+    return json(PHONE_LOGIN_CLOSED_BODY, req, 410);
+  }
   let pinId: string | null = null;
 
   // ── Le code de test est FIXE : il doit donc rester valide ────────────────
@@ -348,7 +362,11 @@ export async function handleRequest(req: Request): Promise<Response> {
   // P-09 — distinguer les erreurs createUser transitoires (rate limit, 5xx)
   // des erreurs "user existe déjà" (continue → listUsers OK). Une transient
   // → return 500 explicite + un-burn (P-07).
-  try {
+  // Création fermée (PHONE_SIGNUP_CLOSED=true, ou fermeture passée) : on ne
+  // crée plus de compte, on cherche seulement un compte existant plus bas.
+  const signupClosed = isPhoneSignupClosed(Deno.env) && !reviewerLogin;
+
+  if (!signupClosed) try {
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
       phone: payload.phone_e164,
       email: placeholderEmail,
@@ -419,6 +437,11 @@ export async function handleRequest(req: Request): Promise<Response> {
       userId = existing.id;
       userHasEmail = Boolean(existing.email);
     }
+  }
+
+  if (!userId && signupClosed) {
+    await unburn();
+    return json(PHONE_SIGNUP_CLOSED_BODY, req, 403);
   }
 
   if (!userId) {
