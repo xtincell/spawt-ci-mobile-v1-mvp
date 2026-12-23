@@ -116,9 +116,10 @@ export function HomeEditorial({
   // La carte suivante dépasse toujours de 24 px : marge de 16, écart de 12, 24 visibles.
   const cardWidth = Math.min(width - (productsEnabled ? (places.length===1?32:44) : theme.spacing.base + theme.spacing.md + theme.spacing.lg), 440);
   const step = cardWidth + theme.spacing.md;
-  const natural = homeCardPhotoHeight(cardWidth);
+  const natural = productsEnabled ? Math.floor(cardWidth * .94) : homeCardPhotoHeight(cardWidth);
   const paddingTop = productsEnabled ? (inlineCity ? 2 : 7) : theme.spacing.xs;
-  const minimum = productsEnabled ? 104 : MIN_FITTED_PHOTO;
+  // Même sur 320 × 568, le bouton d'enregistrement garde ses 44 px sur la photo.
+  const minimum = productsEnabled ? 70 : MIN_FITTED_PHOTO;
   // La patte centrale dépasse de la barre. Le repère de trajet reste au-dessus.
   const room = availableHeight === undefined ? natural
     : availableHeight > 0 && railTop > 0 && rest > 0

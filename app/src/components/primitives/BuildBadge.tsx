@@ -10,7 +10,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 // Un aperçu ou un APK autonome ne doit pas se présenter comme une version Play.
 const playReleases = [
   { channel: "production", version: "1.2.0", code: "64", patch: 2, label: "profile.build_public" },
-  { channel: "beta", version: "1.2.0-beta.6", code: "106", patch: 2, label: "profile.build_closed_beta" },
+  { channel: "beta", version: "1.2.0-beta.6", code: "106", patch: 3, label: "profile.build_closed_beta" },
 ] as const;
 
 export function BuildBadge({ onCopied }: { onCopied?: () => void }) {

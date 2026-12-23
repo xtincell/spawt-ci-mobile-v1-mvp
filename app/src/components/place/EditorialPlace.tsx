@@ -60,6 +60,7 @@ export type FactsProps={place:Place;score:number|null;count:number;distanceKm:nu
   onReviews:()=>void;onDetails:()=>void;onTrip?:(()=>void)|undefined;onContribute?:(()=>void)|undefined};
 export function PlaceFacts({place,score,count,distanceKm,onReviews,onDetails,onTrip,onContribute,dense=false}:FactsProps){
   const {t}=useTranslation(),instant=useMinuteClock();
+  const slim = useWindowDimensions().width < 350 && dense;
   const tier=getPlaceBudgetTier(place.price);
   const hours=bandHours(place,instant,t);
   const {lat,lng}=place.location;
@@ -70,7 +71,7 @@ export function PlaceFacts({place,score,count,distanceKm,onReviews,onDetails,onT
   const cell=(key:string,icon:ReactNode,title:string,label:string,action:()=>void,alt?:string)=>
     <MotionPressable accessibilityRole="button" accessibilityLabel={alt||[title,label].join(" ")} onPress={action} testID={"repere-"+key} style={({pressed})=>[s.stat,dense&&{paddingVertical:0,gap:1},{backgroundColor:pressed?editorialColors.softPaper:"transparent"}]}>
       <View style={{height:dense?19:21,justifyContent:"center"}}>{icon}</View>
-      <Text style={[s.value,{color:key==="hours"&&hours?.open?editorialColors.ticketAction:print.ink}]}>{title}</Text>
+      <Text style={[s.value,slim&&{fontSize:12},{color:key==="hours"&&hours?.open?editorialColors.ticketAction:print.ink}]}>{title}</Text>
       <Text style={s.sub}>{label}</Text>
     </MotionPressable>;
   const travel=route?(route.mode==="direct"?distanceLabel(route.km):t("place.band_trip_minutes",{minutes:route.minutes})):"—";

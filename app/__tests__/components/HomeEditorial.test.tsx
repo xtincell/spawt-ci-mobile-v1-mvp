@@ -104,6 +104,7 @@ it("uses official covers, falls back inside the same card, and gates the communi
 
 it.each([
   // largeur, hauteur, marges haute/basse, modes, titre et filtres, résumé mesuré
+  [320, 568, 0, 0, 57, 48, 199],
   [360, 640, 24, 48, 57, 48, 165],
   [393, 852, 47, 34, 75, 124, 208],
 ])("place les informations éditoriales au-dessus de la barre à %i × %i", async (width,height,top,bottom,modes,filters,summary) => {
@@ -127,7 +128,7 @@ it.each([
       cell().onRestLayout(summary);
     });
     expect(cell().edition).toBe(true);
-    expect(cell().photoHeight).toBeGreaterThanOrEqual(104);
+    expect(cell().photoHeight).toBeGreaterThanOrEqual(width < 350 ? 70 : 104);
     expect(cell().photoHeight).toBeLessThan(190);
     const cardTop = start + 44 + tree.root.findByType(FlatList).props.contentContainerStyle.paddingTop;
     expect(cardTop + cell().photoHeight + summary).toBeLessThanOrEqual(bar - 18);

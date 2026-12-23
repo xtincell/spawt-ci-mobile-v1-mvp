@@ -23,7 +23,7 @@ import { Ico } from "./primitives/Ico";
 import { InkPrice, PlaceFacts, PlaceSignature, print } from "./place/EditorialPlace";
 
 export function HomeEditionCard({item,index,width,hasGps,activity,onPress,onOpenReviews,onOpenProduct,
-  products=[],photoHeight,onRestLayout,onLegendLayout}:HomeCardProps) {
+  products=[],photoHeight,onRestLayout,onLegendLayout,legendHeight}:HomeCardProps) {
   const {t}=useTranslation();
   const router=useRouter();
   const social=useFlag(BETA_SOCIAL_FLAG);
@@ -49,14 +49,15 @@ export function HomeEditionCard({item,index,width,hasGps,activity,onPress,onOpen
   const opts=product?{dish:product.dish,name:product.dish.name+" · "+name}:{name};
   const flags=activity?.[place.id];
   const short=useWindowDimensions().height<760;
-  const height=Math.max(104,Math.min(width*.94,photoHeight??width*.88));
+  const height=Math.max(70,Math.min(width*.94,photoHeight??width*.88));
   const illustrated=Boolean(product?.visual?.illustration||product?.visual?.fallback);
   const choice=product?.dish.id;
   const openQuote=()=>{
     if(social&&quote?.id)router.push({pathname:"/bande/avis/[id]",params:{id:quote.id}});
     else onOpenReviews();
   };
-  return <View testID={"home-place-card-"+place.id} style={[cardShadow,{width,borderRadius:22,alignSelf:"flex-start",backgroundColor:editorialColors.white}]}>
+  return <View style={{width,alignSelf:"flex-start"}}>
+    <View testID={"home-place-card-"+place.id} style={[cardShadow,s.frame]}>
     <View style={s.paper}>
     <View testID={"home-cover-frame-"+place.id} style={{height,backgroundColor:print.forest}}>
       <MotionPressable scaleTo={0.992} testID={"home-card-photo-"+place.id} accessibilityRole="button" onPress={open}
@@ -71,23 +72,28 @@ export function HomeEditionCard({item,index,width,hasGps,activity,onPress,onOpen
       {next?<MotionPressable testID={"home-product-next-"+place.id} onPress={()=>select(next.dish.id)}
         accessibilityRole="button" accessibilityLabel={t("home.carousel_next")+" · "+next.dish.name}
         style={({pressed})=>[s.switcher,{bottom:height<135?6:illustrated?29:12,opacity:pressed?.8:1},
-          height<135&&illustrated ? {left:13} : {right:13}]}>
+          height<135 ? {left:13} : {right:13}]}>
         <Text style={s.counter}>{t("home.carousel_position",{index:current+1,total:available.length})}</Text>
         <Ico name="chevron-right" color={editorialColors.white} size={16}/>
       </MotionPressable>:null}
     </View>
-    <View testID={"home-card-legend-"+place.id} onLayout={onLegendLayout?e=>onLegendLayout(e.nativeEvent.layout.height):undefined}>
+    <View testID={"home-card-legend-"+place.id} style={{minHeight:legendHeight}} onLayout={onLegendLayout?e=>onLegendLayout(e.nativeEvent.layout.height):undefined}>
       <View testID={"home-card-summary-"+place.id} onLayout={onRestLayout?e=>onRestLayout(e.nativeEvent.layout.height):undefined}>
       {product?<MotionView preset="slide" replayKey={choice ?? place.id}><MotionPressable testID={"home-product-"+choice} onPress={open} accessibilityRole="button" style={[s.heading,short&&{paddingVertical:4,paddingHorizontal:12}]}>
         <Text style={[s.title,short&&{fontSize:20,lineHeight:22}]} accessibilityLiveRegion="polite">{product.dish.name}</Text>
         <InkPrice amount={product.dish.price_xof} small={short}/>
       </MotionPressable></MotionView>:null}
-      <View style={[s.body,short&&{paddingHorizontal:12,gap:3},!product&&{paddingTop:8}]}>
+      <View style={[s.body,short&&{paddingHorizontal:width<290?7:12,gap:3},!product&&{paddingTop:8}]}>
         <PlaceSignature dense={short} place={place} onOpen={open} testID={"home-card-open-"+place.id}/>
         <PlaceFacts dense={short} place={place} count={count} score={score} distanceKm={hasGps?item.distance_km:null}
           onReviews={onOpenReviews} onDetails={onPress}/>
       </View>
       </View>
+    </View>
+    </View>
+    </View>
+    <View testID={"home-feedback-"+place.id} style={[cardShadow,s.frame,{marginTop:22}]}>
+    <View style={s.paper}>
       <MotionPressable testID={quote?"home-quote-"+quote.id:"home-card-first-review-"+place.id} accessibilityRole="button"
         onPress={openQuote} style={({pressed})=>[s.comment,{opacity:pressed?.88:1}]}>
         {quote?<><ReviewFace url={quote.avatar} pose={mokaPose(quote.author,0)} size={34}/>
@@ -109,6 +115,7 @@ export function HomeEditionCard({item,index,width,hasGps,activity,onPress,onOpen
   </View>
 }
 const s=StyleSheet.create({
+  frame:{borderRadius:22,backgroundColor:editorialColors.white},
   paper:{borderRadius:22,overflow:"hidden",backgroundColor:editorialColors.white},
   heading:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:8,minHeight:44,paddingVertical:10,paddingHorizontal:16},
   title:{fontFamily:"KlinsmanTypefaceBold",fontSize:24,lineHeight:26,letterSpacing:-.5,flexGrow:1,flexBasis:138,color:print.ink},

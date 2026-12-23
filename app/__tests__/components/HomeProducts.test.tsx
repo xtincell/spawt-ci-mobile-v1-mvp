@@ -51,6 +51,10 @@ it("sur téléphone court, la photo laisse place au prix, à l’enseigne et aux
         products={homeProducts(place.id,[dish,drink],[review])}/></ThemeProvider>);
     });
     const summary = tree.root.findByProps({testID:"home-card-summary-"+place.id});
+    const main = tree.root.findByProps({testID:"home-place-card-"+place.id});
+    const feedback = tree.root.findByProps({testID:"home-feedback-"+place.id});
+    expect(main.findAllByProps({testID:"home-quote-x"})).toHaveLength(0);
+    expect(feedback.findAllByProps({testID:"home-quote-x"}).length).toBeGreaterThan(0);
     expect(tree.root.findByProps({testID:"home-cover-frame-"+place.id}).props.style.height).toBe(104);
     for (const id of ["home-product-a","home-card-name","repere-reviews","repere-budget","repere-hours","repere-trip"]) {
       expect(summary.findAllByProps({testID:id}).length).toBeGreaterThan(0);

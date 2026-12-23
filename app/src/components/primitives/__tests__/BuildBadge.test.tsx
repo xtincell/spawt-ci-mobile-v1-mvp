@@ -58,7 +58,7 @@ afterEach(() => {
 describe("Version installée dans À propos", () => {
   it.each([
     ["production", "1.2.0", "64", "SPAWT 1.2.0 · Android n° 64\nVersion publique · Correctif 2"],
-    ["beta", "1.2.0-beta.6", "106", "SPAWT 1.2.0-beta.6 · Android n° 106\nBêta fermée · Réservée aux testeurs · Correctif 2"],
+    ["beta", "1.2.0-beta.6", "106", "SPAWT 1.2.0-beta.6 · Android n° 106\nBêta fermée · Réservée aux testeurs · Correctif 3"],
   ])("affiche et partage le même descriptif en %s", async (channel, version, code, expected) => {
     Object.assign(mockNative, { channel, version, code });
     const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
