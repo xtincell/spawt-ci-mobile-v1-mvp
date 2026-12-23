@@ -1,0 +1,46 @@
+name: SPAWT Android · Contrôle des canaux public 64 et bêta 106
+on:
+  push:
+    branches: ['release/patch-public-64']
+    paths: ['.github/workflows/controle-canaux-android.yml']
+permissions:
+  contents: read
+jobs:
+  canaux:
+    if: github.repository == 'xtincell/spawt-ci-mobile-v1-mvp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lire les deux canaux sans les modifier
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          const project = '15ac2301-e901-4caa-a8c8-864c6621bcd0';
+          assert.equal(process.env.GITHUB_REPOSITORY, 'xtincell/spawt-ci-mobile-v1-mvp');
+          const res = await fetch('https://api.expo.dev/graphql', {
+            method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer '+process.env.EXPO_TOKEN, 'user-agent': 'eas-cli/22.5.0' },
+            body: JSON.stringify({query: `query Routes($id:String!) {
+              app { byId(appId:$id) { id updateChannels(offset:0,limit:50) {
+                name isPaused branchMapping updateBranches(offset:0,limit:5) {
+                  id name updateGroups(offset:0,limit:4) { id platform group runtimeVersion createdAt isRollBackToEmbedded }
+                }
+              }}}
+            }`, variables:{id:project}}), signal: AbortSignal.timeout(25000)
+          });
+          assert.ok(res.ok, 'Projet inaccessible ('+res.status+')');
+          const out=await res.json();
+          if(out.errors) throw Error(out.errors.map(e=>String(e.message).slice(0,160)).join(' '));
+          const app=out.data.app.byId;
+          assert.equal(app.id,project);
+          const channels=app.updateChannels.filter(c=>['production','beta'].includes(c.name));
+          for(const c of channels) {
+            console.log('CANAL',c.name,'suspendu',c.isPaused,'aiguillage',JSON.stringify(c.branchMapping));
+            for(const b of c.updateBranches) console.log('BRANCHE',b.name,JSON.stringify(b.updateGroups.flat().map(u=>[u.platform,u.runtimeVersion,u.createdAt,u.group,u.id,u.isRollBackToEmbedded])));
+          }
+          console.log('TOTAL',app.updateChannels.length,'CIBLES',channels.length);
+          JS
