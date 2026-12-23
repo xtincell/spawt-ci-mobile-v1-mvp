@@ -73,6 +73,7 @@ import PhoneScreen from "../../app/(onboarding)/phone";
 
 type Node = { props: Record<string, any>; children: unknown[] };
 type Tree = {
+  toJSON: () => unknown;
   root: {
     findByProps: (props: Record<string, unknown>) => Node;
     findAllByProps: (props: Record<string, unknown>) => Node[];
@@ -208,7 +209,7 @@ describe("parcours", () => {
     expect(mockSignOut).toHaveBeenCalledWith({ scope: "local" });
     expect(mockPush).not.toHaveBeenCalled();
     expect(texte("phone-google-error")).toBe("betaGoogle.error_closed");
-    expect(texte("phone-google-detail")).toBe("GOOGLE · 0107");
+    expect(has("phone-google-detail")).toBe(false);
   });
 
   it("annuler le choix du compte : rien ne se passe", async () => {
@@ -229,13 +230,27 @@ describe("parcours", () => {
     ["config", "betaGoogle.error_config"],
     ["inconnue", "betaGoogle.error_unknown"],
   ])("erreur %s : son message, le numéro reste proposé", async (raison, cle) => {
-    mockConnecter.mockResolvedValue({ kind: "erreur", raison, detail: "10 · DEVELOPER_ERROR" });
+    mockConnecter.mockResolvedValue({ kind: "erreur", raison, detail: "10 · DEVELOPER_ERROR: Follow troubleshooting instructions at https://example.invalid" });
     render();
     await toucherGoogle();
     expect(texte("phone-google-error")).toBe(cle);
-    expect(texte("phone-google-detail")).toBe("GOOGLE · 10 · DEVELOPER_ERROR");
+    expect(JSON.stringify(tree.toJSON())).not.toMatch(/DEVELOPER_ERROR|troubleshooting|example\.invalid/);
+    expect(has("phone-google-detail")).toBe(false);
     expect(has("phone-choose-number")).toBe(true);
     expect(mockRecover).not.toHaveBeenCalled();
+  });
+
+  it("en bêta, garde le message et le choix du numéro sans le diagnostic technique", async () => {
+    const dev = __DEV__;
+    try {
+      Reflect.set(globalThis, "__DEV__", false);
+      mockConnecter.mockResolvedValue({ kind: "erreur", raison: "config", detail: "10 · DEVELOPER_ERROR" });
+      render();
+      await toucherGoogle();
+      expect(texte("phone-google-error")).toBe("betaGoogle.error_config");
+      expect(has("phone-google-detail")).toBe(false);
+      expect(has("phone-choose-number")).toBe(true);
+    } finally { Reflect.set(globalThis, "__DEV__", dev); }
   });
 
   it("session ouverte mais compte illisible : on peut réessayer", async () => {

@@ -338,7 +338,7 @@ export default function PhoneScreen() {
             {oauthError}
           </Text>
         ) : null}
-        {googleDabord ? <ErreurConnexion erreur={google.erreur} detail={google.detail} /> : null}
+        {googleDabord ? <ErreurConnexion erreur={google.erreur} /> : null}
       </View>
     </KeyboardAvoidingView>
   );

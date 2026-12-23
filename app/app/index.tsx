@@ -127,14 +127,9 @@ export default function SplashScreen() {
             </Pressable>
             {google.erreur ? (
               <View style={{ borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface.paper, padding: theme.spacing.md, gap: 4 }}>
-                <Text testID="accueil-google-erreur" style={{ ...theme.typography.preset.body, color: theme.colors.state.danger, textAlign: "center" }}>
+                <Text accessibilityRole="alert" accessibilityLiveRegion="polite" testID="accueil-google-erreur" style={{ ...theme.typography.preset.body, color: theme.colors.state.danger, textAlign: "center" }}>
                   {google.erreur}
                 </Text>
-                {google.detail ? (
-                  <Text selectable style={{ ...theme.typography.preset.small, color: theme.colors.text.secondary, textAlign: "center" }}>
-                    {google.detail}
-                  </Text>
-                ) : null}
               </View>
             ) : null}
             <Pressable

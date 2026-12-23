@@ -1,54 +1,38 @@
-// Story 7.1 — AC #3 : surface in-app du build courant.
-//
-// Affiche « v1.0.0 — build N (YYYY-MM-DD) » pour que les testeurs citent le
-// build exact dans un bug report. Tappable → partage/copie via Share (pas de
-// dépendance expo-clipboard ajoutée — Share couvre la copie, cf. Story 3.7).
-//
-// Sources runtime :
-//   - version    : Application.nativeApplicationVersion (fallback "1.0.0")
-//   - buildNumber: Application.nativeBuildVersion (versionCode/buildNumber natif)
-//   - buildDate  : Constants.expoConfig.extra.buildDate (injecté CI Story 7.1
-//                  AC #2) ou EXPO_PUBLIC_BUILD_DATE.
-// Valeurs absentes (dev / Expo Go) → fallback « — » plutôt que crash.
-
-import { Pressable, Share, Text, View } from "react-native";
+import { Platform, Pressable, Share, Text } from "react-native";
 import { useTranslation } from "react-i18next";
-import Constants from "expo-constants";
 import * as Application from "expo-application";
+import { channel } from "expo-updates";
 
 import { useTheme } from "../../theme/ThemeProvider";
 
-interface Props {
-  /** Injections pour tests — sinon dérivées de expo-application / Constants. */
-  version?: string | null;
-  buildNumber?: string | null;
-  buildDate?: string | null;
-  /** Hook test : appelé après le partage (sinon Share natif). */
-  onCopied?: () => void;
-}
+// Le numéro Android concerne l'installation. La révision suit le code JS livré.
+// Un aperçu ou un APK autonome ne doit pas se présenter comme une version Play.
+const playReleases = [
+  { channel: "production", version: "1.2.0", code: "64", patch: 1, label: "profile.build_public" },
+  { channel: "beta", version: "1.2.0-beta.6", code: "106", patch: 1, label: "profile.build_closed_beta" },
+] as const;
 
-/** Premier candidat non-vide ; sinon le fallback fourni. */
-function pick(fallback: string, ...vals: (string | null | undefined)[]): string {
-  for (const v of vals) {
-    if (typeof v === "string" && v.length > 0) return v;
-  }
-  return fallback;
-}
-
-export function BuildBadge({ version, buildNumber, buildDate, onCopied }: Props) {
+export function BuildBadge({ onCopied }: { onCopied?: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const version = Application.nativeApplicationVersion?.trim();
+  const n = Application.nativeBuildVersion?.trim();
+  const release = Platform.OS === "android" && Application.applicationId === "com.upgraders.spawt"
+    ? playReleases.find(item => item.channel === channel && item.version === version && item.code === n)
+    : undefined;
 
-  const extraDate = Constants.expoConfig?.extra?.buildDate as string | undefined;
-  const v = pick("1.0.0", version, Application.nativeApplicationVersion);
-  const n = pick("—", buildNumber, Application.nativeBuildVersion);
-  const d = pick("—", buildDate, extraDate, process.env.EXPO_PUBLIC_BUILD_DATE);
-
-  const label = t("profile.build_format", { version: v, n, date: d });
+  // Une date de compilation embarquée ne donne pas la date du correctif.
+  const label = release
+    ? t(release.label, { version, n, patch: release.patch })
+    : !version || Application.applicationId === "host.exp.exponent"
+      ? t("profile.build_unavailable")
+      : n ? t("profile.build_format", { version, n }) : t("profile.build_version", { version });
 
   const onCopy = () => {
     void Share.share({ message: label })
-      .then(() => onCopied?.())
+      .then(result => {
+        if (result.action === Share.sharedAction) onCopied?.();
+      })
       .catch((err: unknown) => {
         if (__DEV__) console.warn("[BuildBadge] share failed", err);
       });
