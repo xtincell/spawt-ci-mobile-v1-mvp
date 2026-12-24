@@ -42,6 +42,7 @@ import {
 } from "../../src/components/ExploreCollections";
 import { useNavigationAction } from "../../src/lib/use-navigation-action";
 import { HomeEditorial } from "../../src/components/HomeEditorial";
+import { HolidaySpotlight } from "../../src/components/HolidaySpotlight";
 import { DEFAULT_BAND_PLACEMENT } from "../../src/components/PracticalBand";
 import { FeuilletonRow } from "../../src/components/FeuilletonRow";
 import { FeedSkeleton } from "../../src/components/FeedSkeleton";
@@ -106,6 +107,7 @@ export default function HomeD() {
   const feedViewedRef = useRef(false);
   // Bas de la zone visible de l'accueil : la carte du jour s'y ajuste pour tenir entière à l'écran.
   const [panelHeight, setPanelHeight] = useState(0);
+  const [holidayHeight, setHolidayHeight] = useState(0);
   const [editorialTop, setEditorialTop] = useState(0);
   const firstViewRef = useRef(false);
 
@@ -364,6 +366,17 @@ export default function HomeD() {
                       : theme.colors.surface.subtle,
                 }}
               >
+                {mode === "suggestions" ? (
+                  <View collapsable={false} onLayout={e => setHolidayHeight(Math.ceil(e.nativeEvent.layout.height))}>
+                    <HolidaySpotlight
+                      owner={spawter?.id}
+                      availableHeight={panelHeight}
+                      revision={contentRevision}
+                      refreshKey={editorialRefresh}
+                      onVenue={id => navigate(() => router.push({ pathname: "/place/[id]", params: { id, ref: "feed" } }))}
+                    />
+                  </View>
+                ) : null}
                 {/* En-tête de la maquette : titre vert à point doré, phrase, une pose de Moka par mode.
                     Le mode Rapide pose le sien dans RapideContent, au-dessus de sa pile. */}
                 {mode !== "rapide" && !(mode === "suggestions" && compact && !zero && ranked.length > 0) ? (
@@ -425,7 +438,7 @@ export default function HomeD() {
                       hasGps={position.source === "gps"}
                       activity={activity}
                       placement={placement}
-                      availableHeight={panelHeight - editorialTop}
+                      availableHeight={panelHeight - Math.max(0, editorialTop - holidayHeight)}
                       onImpression={(item, position) =>
                         track({
                           name: "feed_card_impressed",
