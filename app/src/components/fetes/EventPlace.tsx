@@ -19,22 +19,27 @@ export function EventPlace({ event, open, reviews, directions }: {
 }) {
   const { t } = useTranslation();
   const { typography: { preset } } = useTheme();
-  const { places } = usePlaces();
+  const { places } = usePlaces(!!event.place_id);
   const place = places.find(p => p.id === event.place_id);
   const rating = useBandeNote(place?.adn);
   const position = useSpawterPosition();
   const address = [...new Set([event.places.neighborhood, event.commune, event.places.city].filter(Boolean))].join(" · ");
-  if (!place) return (
-    <MotionPressable accessibilityRole="button" onPress={open} accessibilityLabel={t("holidays.place") + " · " + event.places.name}
-      style={({ pressed }) => ({ padding: 16, gap: 10, flexDirection: "row", alignItems: "center", opacity: pressed ? .7 : 1 })}>
+  if (!place) {
+    const style = { padding: 16, gap: 10, flexDirection: "row", alignItems: "center" } as const;
+    const summary = <>
       <Ico name="pin" color={print.forest} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: "Fraunces-BoldItalic", fontSize: 22, lineHeight: 27, color: print.ink }}>{event.places.name}</Text>
         {address ? <Text style={{ ...preset.small, color: print.muted }}>{address}</Text> : null}
       </View>
+    </>;
+    if (!event.place_id) return <View style={style}>{summary}</View>;
+    return <MotionPressable accessibilityRole="button" onPress={open} accessibilityLabel={t("holidays.place") + " · " + event.places.name}
+      style={({ pressed }) => [style, { opacity: pressed ? .7 : 1 }]}>
+      {summary}
       <Ico name="arrow-right" color={print.forest} />
-    </MotionPressable>
-  );
+    </MotionPressable>;
+  }
   const note = rating ?? bandeNote(place.adn);
   const distance = position.source === "gps" ? haversineKm(
     position.lat, position.lng, place.location.lat, place.location.lng,

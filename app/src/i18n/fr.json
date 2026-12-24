@@ -127,6 +127,15 @@
     "editBody": "Tu as déjà enregistré cette dégustation ici, sans publier d’avis."
   },
   "betaHome": {
+    "holiday": {
+      "title": "Fêtes à Abidjan",
+      "agenda": "Tout l’agenda",
+      "details": "Voir la sortie",
+      "next": "Sortie suivante",
+      "previous": "Sortie précédente",
+      "places": "Voir les adresses où manger",
+      "art_unavailable": "Affiche indisponible"
+    },
     "shortSelections": "Sélections",
     "modes": {
       "suggestions": "À la Une",
@@ -1599,7 +1608,18 @@
     "date_changed": "Date ou horaire modifié. Vérifie la fiche.",
     "choose_places": "Choisir avec mes proches",
     "verified": "Vérifié le {{date}}",
+    "consulted": "Source consultée le {{date}}",
     "open_source": "Voir la source",
+    "source_label": "Source",
+    "event_count_one": "{{count}} rendez-vous",
+    "event_count_other": "{{count}} rendez-vous",
+    "view_image": "Agrandir",
+    "image_label": "Visuel de {{title}}",
+    "image_open": "Agrandir le visuel de {{title}}",
+    "image_unavailable": "Ce visuel n’est pas disponible pour le moment.",
+    "illustration": "Illustration",
+    "zoom_in": "Agrandir davantage",
+    "zoom_out": "Réduire",
     "until": "Jusqu’au {{end}}",
     "includes": "Ce qui est inclus",
     "in_practice": "En pratique",

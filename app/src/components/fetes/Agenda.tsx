@@ -103,11 +103,12 @@ export function Agenda({ plan, day, pick, edit, period, ideas, events }: Props) 
         const amount = cost(item);
         const warning = item.source === "article" ? "unverified" : eventWarning(item, events);
         const near = scheduleConflict(item, plan.items);
-        const source: Href | null = item.source === "holiday" ?
+        const program = item.source === "personal" && !!item.sourceId;
+        const event = events.find(e => e.id === item.sourceId && (program ? e.program : e.source === item.source));
+        const source: Href | null = item.source === "holiday" || (program && event) ?
           { pathname: "/fetes/[id]", params: { id: item.sourceId, day: item.day } } as Href :
           item.source === "article" ? ("/actualites/" + item.sourceId) as Href :
           item.placeId ? ("/place/" + item.placeId) as Href : null;
-        const event = item.ticket && events.find(e => e.id === item.sourceId && e.source === item.source);
         const cover = event?.image_url ?? (item.placeId ? peekPlace(item.placeId)?.cover_photo_url : null);
         const label = amount === null ? t("holidays.price_pending") : item.spent !== null ?
           t("vacancesPlus.spent", { amount: money(amount) }) : money(amount);

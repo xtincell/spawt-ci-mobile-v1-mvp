@@ -7,6 +7,7 @@ import HolidayAgendaScreen from "../../app/fetes";
 
 const mockPush = jest.fn();
 const mockDay = "2026-12-25";
+let mockView: string | undefined;
 let mockBeta = true;
 const mockEvent = holidayEventSchema.parse({
   id: "10000000-0000-4000-8000-000000000001", place_id: "10000000-0000-4000-8000-000000000002",
@@ -15,10 +16,11 @@ const mockEvent = holidayEventSchema.parse({
   verified_at: "2026-12-19T10:00:00Z", source: "Programme fictif", image_url: "https://example.org/noel.jpg",
   kind: "table", status: "tentative", adult_xof: 0,
 });
+let mockEvents = [mockEvent];
 jest.mock("react-native-safe-area-context", () => ({ SafeAreaView: jest.requireActual("react-native").View }));
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({ day: mockDay }), useRouter: () => ({ push: mockPush }) }));
+jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({ day: mockDay, view: mockView }), useRouter: () => ({ push: mockPush }) }));
 jest.mock("../../src/store/holiday-events-store", () => ({
-  useHolidayEvents: () => ({ enabled: true, events: [mockEvent], status: "ready" }),
+  useHolidayEvents: () => ({ enabled: true, events: mockEvents, status: "ready" }),
 }));
 jest.mock("../../src/store/feature-flags", () => ({ useFlag: () => mockBeta }));
 jest.mock("@react-native-community/datetimepicker", () => () => null);
@@ -27,7 +29,7 @@ jest.mock("react-i18next", () => ({
 }));
 
 let ui: TestRenderer.ReactTestRenderer;
-beforeEach(() => { mockPush.mockClear(); mockBeta = true; });
+beforeEach(() => { mockPush.mockClear(); mockBeta = true; mockView = undefined; mockEvents = [mockEvent]; });
 afterEach(async () => { await act(async () => ui?.unmount()); });
 const render = async () => { await act(async () => { ui = TestRenderer.create(<HolidayAgendaScreen />); }); };
 const targetOfCard = () => {
@@ -86,4 +88,36 @@ it("reste utilisable si l’affiche distante ne répond plus", async () => {
   expect(targetOfCard().findAllByProps({ testID: "holiday-no-photo" }).length).toBeGreaterThan(0);
   await act(async () => targetOfCard().props.onPress());
   expect(mockPush).toHaveBeenCalledWith({ pathname: "/fetes/[id]", params: { id: mockEvent.id, day: mockDay } });
+});
+
+it("ouvre toute la liste depuis la Une, puis revient au jour choisi", async () => {
+  mockView = "list";
+  await render();
+  expect(ui.root.findAllByProps({ children: "holidays.event_count" }).length).toBeGreaterThan(0);
+  expect(targetOfCard().findByProps({ testID: "holiday-artwork" }).props.resizeMode).toBe("contain");
+  await act(async () => targetOfCard().props.onPress());
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/fetes/[id]", params: { id: mockEvent.id } });
+  const calendar = ui.root.findAllByType(HolidayButton).find(button => button.props.children === "holidays.calendar");
+  await act(async () => calendar!.props.onPress());
+  expect(targetOfCard().findByProps({ testID: "holiday-artwork" }).props.resizeMode).toBe("contain");
+  await act(async () => targetOfCard().props.onPress());
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/fetes/[id]", params: { id: mockEvent.id, day: mockDay } });
+});
+
+it("affiche toutes les séances du jour sans prolonger le réveillon au lendemain", async () => {
+  const program = { ...mockEvent, place_id: null, program: true, time_known: false, multiple_days: true };
+  mockEvents = [mockEvent,
+    { ...program, id: "long", starts_at: "2026-12-24T22:00:00Z", ends_at: "2026-12-25T05:00:00Z" },
+    { ...program, id: "nuit", starts_at: "2026-12-24T22:00:00Z", ends_at: "2026-12-25T05:00:00Z", multiple_days: false },
+    { ...program, id: "seance", starts_at: "2026-12-25T00:00:00Z", ends_at: null, multiple_days: false },
+  ];
+  await render();
+  const cards = ui.root.findAllByType(HolidayEventCard);
+  expect(cards.map(card => card.props.event.id)).toEqual([mockEvent.id, "long", "seance"]);
+  for (const card of cards) {
+    expect(card.props.day).toBe(mockDay);
+    expect(card.findByProps({ accessibilityRole: "button" }).props.accessibilityLabel).toContain("vacancesPlus.unknownTime");
+  }
+  await act(async () => cards[1]!.props.onOpen());
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/fetes/[id]", params: { id: "long", day: mockDay } });
 });

@@ -1,4 +1,4 @@
-import { availableHolidayDays, entryPrice, eventSpansDay, holidayEditorialPick, HOLIDAY_DAYS, holidayEventSchema, holidaySelectionChanged, isHolidayFeatured, isHolidaySeason, parseHolidayEvents } from "../holiday-season";
+import { availableHolidayDays, displayHolidayDay, entryPrice, eventSpansDay, holidayEditorialPick, HOLIDAY_DAYS, holidayEventSchema, holidaySelectionChanged, isHolidayFeatured, isHolidaySeason, parseHolidayEvents, sessionClock } from "../holiday-season";
 
 const event = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -44,6 +44,36 @@ describe("agenda des fêtes", () => {
     expect(holidayEditorialPick([{ ...pick, editorial_byline: null }], today)).toBeUndefined();
     expect(holidayEditorialPick([{ ...pick, holiday_featured_until: null }], today)).toBeUndefined();
     expect(isHolidayFeatured(pick, new Date("2026-12-23T11:00:00Z"))).toBe(false);
+  });
+
+  it("retient la date de début d’un réveillon du programme, sans séance le lendemain", () => {
+    const single = holidayEventSchema.parse({ ...event, program: true, multiple_days: false, time_known: true });
+    expect(availableHolidayDays(single, new Date("2026-12-20"))).toEqual(["2026-12-31"]);
+    expect(sessionClock(single, "2026-12-31")).toBe("20:00");
+    expect(eventSpansDay(single, "2027-01-01")).toBe(false);
+  });
+
+  it("conserve le dernier jour d’un marché commencé avant les fêtes, sans reprendre l’heure d’ouverture", () => {
+    const market = { ...event, program: true, place_id: null, multiple_days: true, time_known: true,
+      starts_at: "2026-11-30T09:00:00Z", ends_at: "2026-12-26T00:00:00Z", status: "tentative" };
+    const now = new Date("2026-12-26T15:00:00Z");
+    const events = parseHolidayEvents([market], now);
+    expect(events).toHaveLength(1);
+    expect(availableHolidayDays(events[0]!, now)).toEqual(["2026-12-26"]);
+    expect(displayHolidayDay(events[0]!, now)).toBe("2026-12-26");
+    expect(sessionClock(events[0]!, "2026-12-26")).toBeNull();
+    expect(parseHolidayEvents([market], new Date("2026-12-27"))).toEqual([]);
+  });
+
+  it("garde les dates sans heure toute la journée et préserve les identifiants historiques", () => {
+    const now = new Date("2026-12-31T17:00:00Z");
+    const unknown = { ...event, starts_at: "2026-12-31T00:00:00Z", ends_at: null, place_id: null,
+      program: true, time_known: false, multiple_days: false };
+    const parsed = parseHolidayEvents([unknown], now);
+    expect(parsed).toHaveLength(1);
+    expect(sessionClock(parsed[0]!, "2026-12-31")).toBeNull();
+    expect(parseHolidayEvents([unknown, event, unknown], now)).toEqual([holidayEventSchema.parse(event)]);
+    expect(parseHolidayEvents([{ ...unknown, program: false }], now)).toHaveLength(0);
   });
 
   it("propose les jours restants et signale un changement de date ou d'heure", () => {

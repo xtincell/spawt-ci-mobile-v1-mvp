@@ -16,21 +16,21 @@ import { eventDays } from "../../src/lib/vacation";
 
 export default function HolidayAgendaScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ day?: string }>();
+  const params = useLocalSearchParams<{ day?: string; view?: string }>();
   const { t } = useTranslation();
   const showEventAction = useFlag("beta-accueil");
   const { colors, spacing, typography } = useTheme();
   const { enabled, events, status, fetchedAt, retry } = useHolidayEvents();
   const [day, setDay] = useState(() => params.day && HOLIDAY_DAYS.includes(params.day)
     ? params.day : holidayDay(new Date()));
-  const [calendar, setCalendar] = useState(true);
+  const [calendar, setCalendar] = useState(params.view !== "list");
   const [kind, setKind] = useState<HolidayEvent["kind"] | null>(null);
   const [priceFilter, setPriceFilter] = useState<"free" | "small" | null>(null);
   const [area, setArea] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const filterCount = Number(kind !== null) + Number(priceFilter !== null) + Number(area !== null);
   const areas = [...new Set(events.map((event) => (event.commune ?? event.places.neighborhood)).filter((value): value is string => Boolean(value)))].sort();
-  const sessions = events.map(event => event.ends_at && eventDays({ ...event, source: "holiday" }).length === 1
+  const sessions = events.map(event => !event.program && event.ends_at && eventDays({ ...event, source: "holiday" }).length === 1
     ? { ...event, ends_at: event.starts_at } : event);
   const matching = sessions.filter((event) => {
     const price = entryPrice(event);
@@ -111,6 +111,10 @@ export default function HolidayAgendaScreen() {
           {status === "offline" ? (
             <Text accessibilityLiveRegion="polite" style={{ ...typography.preset.small, color: colors.text.secondary }}>{fetchedAt ? t("holidays.offline_since", { date: holidayTimeLabel(new Date(fetchedAt).toISOString()) }) : t("holidays.offline")}</Text>
           ) : null}
+          {!calendar && visible.length > 0 ? <Text accessibilityRole="header"
+            style={{ ...typography.preset.h3, color: print.forest }}>
+            {t("holidays.event_count", { count: visible.length })}
+          </Text> : null}
           {visible.length === 0 ? (
             <Text accessibilityLiveRegion="polite" style={{ ...typography.preset.body, color: colors.text.secondary }}>
               {t(loading ? "holidays.loading" : failed ? "holidays.unavailable" : "holidays.empty")}

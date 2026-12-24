@@ -12,6 +12,7 @@ import {
   type HolidayEvent,
 } from "../lib/holiday-season";
 import { supabase } from "../lib/supabase";
+import { loadProgram } from "../lib/load-program";
 import { useFeatureFlagsStore, useFlag } from "./feature-flags";
 import { useSpawterStore } from "./spawter-store";
 
@@ -30,13 +31,26 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 let requestedRevision: number | null = null;
 let requestId = 0;
 
-async function readEvents(): Promise<HolidayEvent[]> {
-  if (dataSourceMode !== "supabase") return [];
+async function readAgenda(): Promise<unknown[]> {
   const { data, error } = await withReadTimeout("holiday_events", signal =>
     supabase.rpc("holiday_agenda", { p_year: HOLIDAY_YEAR }).abortSignal(signal)
   );
   if (error || !Array.isArray(data)) throw error ?? new Error("holiday_events_unavailable");
-  return parseHolidayEvents(data);
+  return data;
+}
+
+async function readEvents(): Promise<HolidayEvent[]> {
+  if (dataSourceMode !== "supabase") return [];
+  const [agenda, program] = await Promise.allSettled([readAgenda(), loadProgram()]);
+  // Une interruption de la sélection éditoriale ne doit pas vider l'agenda historique.
+  const rows = agenda.status === "fulfilled" ? agenda.value : [];
+  const additional = program.status === "fulfilled" ? program.value.flatMap(row =>
+    row && typeof row === "object" ? [{ ...row, program: true }] : []) : [];
+  const events = parseHolidayEvents([...rows, ...additional]);
+  if (!events.length && (agenda.status === "rejected" || program.status === "rejected")) {
+    throw new Error("holiday_events_unavailable");
+  }
+  return events;
 }
 
 async function readCache(owner: string): Promise<{ events: HolidayEvent[]; fetchedAt: number } | null> {

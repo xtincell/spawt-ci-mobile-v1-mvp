@@ -25,9 +25,32 @@ export function holidayDay(date: string | Date): string {
 }
 
 export function eventSpansDay(event: HolidayEvent, day: string): boolean {
-  return holidayDay(event.starts_at) <= day && holidayDay(event.ends_at ?? event.starts_at) >= day;
+  const last = event.multiple_days === false ? event.starts_at : event.ends_at ?? event.starts_at;
+  return holidayDay(event.starts_at) <= day && holidayDay(last) >= day;
 }
 
+type Schedule = Pick<HolidayEvent, "starts_at" | "ends_at" | "program" | "time_known" | "multiple_days">;
+
+export function sessionClock(event: Schedule, day: string): string | null {
+  // L'heure d'ouverture du premier jour ne vaut pas pour toute la semaine.
+  const known = event.time_known ?? !event.program;
+  return known && holidayDay(event.starts_at) === day
+    ? new Date(event.starts_at).toISOString().slice(11, 16) : null;
+}
+
+export function isSessionCurrent(event: Schedule, now = new Date()): boolean {
+  const end = event.ends_at ?? event.starts_at;
+  // Les bornes techniques d'une date sans horaire ne sont pas des heures de clôture.
+  if (event.program && (!event.time_known || event.multiple_days)) return holidayDay(end) >= holidayDay(now);
+  return Date.parse(end) >= now.getTime();
+}
+
+export function displayHolidayDay(event: Schedule, now = new Date()): string {
+  const today = holidayDay(now);
+  const first = holidayDay(event.starts_at);
+  return event.multiple_days && first < today && event.ends_at && today <= holidayDay(event.ends_at)
+    ? today : first;
+}
 
 export function availableHolidayDays(event: HolidayEvent, now = new Date()): string[] {
   const today = holidayDay(now);
@@ -44,7 +67,11 @@ const place = z.object({
 
 export const holidayEventSchema = z.object({
   id: z.string().uuid(),
-  place_id: z.string().uuid(),
+  place_id: z.string().uuid().nullable(),
+  program: z.boolean().optional(),
+  time_known: z.boolean().optional(),
+  multiple_days: z.boolean().optional(),
+  source_label: z.string().trim().nullish(),
   title: z.string().trim().min(1),
   description: z.string().nullish(),
   starts_at: instant,
@@ -67,23 +94,24 @@ export const holidayEventSchema = z.object({
   places: z.union([place, z.tuple([place])]).transform((value) =>
     Array.isArray(value) ? value[0] : value,
   ),
-});
+}).refine(event => !!event.place_id || !!event.program);
 
 export type HolidayEvent = z.output<typeof holidayEventSchema>;
 
 export function parseHolidayEvents(rows: unknown[], now = new Date()): HolidayEvent[] {
-  const events: HolidayEvent[] = [];
+  const events = new Map<string, HolidayEvent>();
   for (const row of rows) {
     const parsed = holidayEventSchema.safeParse(row);
     if (!parsed.success) continue;
     const event = parsed.data;
     const ends = Date.parse(event.ends_at ?? event.starts_at);
     const starts = Date.parse(event.starts_at);
-    if (starts < Date.parse(HOLIDAY_START) || starts >= Date.parse(HOLIDAY_END)) continue;
-    if (ends < starts || ends < now.getTime() || Date.parse(event.verified_at) > now.getTime()) continue;
-    events.push(event);
+    const overlaps = event.program && event.multiple_days && ends >= Date.parse(HOLIDAY_START);
+    if ((!overlaps && starts < Date.parse(HOLIDAY_START)) || starts >= Date.parse(HOLIDAY_END)) continue;
+    if (ends < starts || !isSessionCurrent(event, now) || Date.parse(event.verified_at) > now.getTime()) continue;
+    if (!events.has(event.id) || !event.program) events.set(event.id, event);
   }
-  return events.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  return [...events.values()].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
 
 export function isHolidayFeatured(event: HolidayEvent, now = new Date()): boolean {

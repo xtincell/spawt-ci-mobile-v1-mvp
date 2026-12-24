@@ -94,7 +94,8 @@ function Trip({ owner, params }: { owner: string; params: Params }) {
   const valid = !!target && !!params.day && canPlan(target, params.day);
   useEffect(() => {
     if (!linked || !plan || !valid || !target || !params.day) return;
-    const existing = plan.items.find(i => i.source === target.source && i.sourceId === target.id && i.day === params.day);
+    const source = target.program ? "personal" : target.source;
+    const existing = plan.items.find(i => i.source === source && i.sourceId === target.id && i.day === params.day);
     edit(existing ?? fromEvent(randomUUID(), target, params.day));
     setLinked(false);
   }, [linked, plan, target, valid, params.day]);

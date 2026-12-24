@@ -10,10 +10,10 @@ import { listAnnouncements, type Announcement } from "../../lib/announcements";
 import { useContentRevision } from "../../lib/content-sync";
 import { useSpawterStore } from "../../store/spawter-store";
 import { useOutings } from "../../store/outings-store";
-import { HOLIDAY_DAYS, holidayDay } from "../../lib/holiday-season";
+import { HOLIDAY_DAYS, holidayDay, sessionClock } from "../../lib/holiday-season";
 import { canPlan, directoryIdeas, eventDays, fromEvent, newActivity, searchable, xof, type Activity, type EventIdea, type Vacation } from "../../lib/vacation";
 import type { useVacationEvents } from "../../lib/vacation-events";
-import { CalendarLine, sessionClock } from "./Affiche";
+import { CalendarLine } from "./Affiche";
 import { CatMark } from "../brand/CatMark";
 import { Action, Field, shortDate } from "./Controls";
 
@@ -57,8 +57,8 @@ export function Ideas({ day, plan, feed, edit }: {
   const today = holidayDay(new Date());
   function eventCard(event: EventIdea, selected: string): Idea {
     const item = fromEvent("preview", event, selected);
-    const existing = plan.items.find(a => a.source === event.source && a.sourceId === event.id && a.day === selected);
-    const price = event.adult_xof == null ? t("holidays.price_pending") : event.adult_xof === 0 ?
+    const existing = plan.items.find(a => a.source === item.source && a.sourceId === event.id && a.day === selected);
+    const price = event.adult_xof == null ? event.price_label || t("holidays.price_pending") : event.adult_xof === 0 ?
       t("holidays.free") : t("holidays.adult_price", { price: xof(event.adult_xof) });
     return { id: event.id, title: event.title, image: event.image_url, existing, day: selected, session: { event, price },
       subtitle: [shortDate(selected), item.time ?? t("vacancesPlus.unknownTime"), event.places.name, price,
@@ -139,7 +139,7 @@ export function Ideas({ day, plan, feed, edit }: {
         borderBottomColor: colors.border.subtle, borderBottomWidth: 1 }}>
         {i.session && i.day ? (
           <View style={{ overflow: "hidden", borderRadius: radius.lg, borderColor: colors.border.subtle, borderWidth: 1 }}>
-            <CalendarLine day={i.day} time={sessionClock(i.session.event.starts_at, i.day)}
+            <CalendarLine day={i.day} time={sessionClock(i.session.event, i.day)}
               title={i.title} place={i.session.event.places.name} image={i.image} price={i.session.price}
               muted={i.session.event.status === "cancelled" || i.session.event.status === "sold_out"}
               status={i.session.event.status === "confirmed" ? null : t("holidays.status." + i.session.event.status)} />

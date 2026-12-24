@@ -45,6 +45,7 @@ import {
 } from "../../src/components/ExploreCollections";
 import { useNavigationAction } from "../../src/lib/use-navigation-action";
 import { HomeEditorial } from "../../src/components/HomeEditorial";
+import { HomeHolidayLead, homeHolidayPosters } from "../../src/components/HomeHolidayLead";
 import { DEFAULT_BAND_PLACEMENT } from "../../src/components/PracticalBand";
 import { FeuilletonRow } from "../../src/components/FeuilletonRow";
 import { FeedSkeleton } from "../../src/components/FeedSkeleton";
@@ -71,7 +72,7 @@ import { withBandeRating } from "../../src/components/place/PlaceGout";
 import { WrappedBanner, useWrappedHidden } from "../../src/components/share/WrappedBanner";
 import { isWrappedSeason, wrappedTeaser, wrappedYearFor } from "../../src/lib/wrapped";
 // Bêta 1 — ambiances et « Ouvert maintenant » (drapeau `beta-ambiances`). Drapeau éteint : rien ne change.
-import { MotionView } from "../../src/motion";
+import { MotionView, useReducedMotion } from "../../src/motion";
 import { AmbianceChipRow, AmbianceZeroState, RecalcFade } from "../../src/components/HomeAmbiances";
 import { analyseZero, filterByChips, visibleChips, type HomeChip } from "../../src/lib/ambiance-filters";
 import { usePlaceAmbiances } from "../../src/lib/place-ambiances";
@@ -115,6 +116,9 @@ export default function HomeD() {
   // Bas de la zone visible de l'accueil : la carte du jour s'y ajuste pour tenir entière à l'écran.
   const [panelHeight, setPanelHeight] = useState(0);
   const [editorialTop, setEditorialTop] = useState(0);
+  const [leadHeight, setLeadHeight] = useState(0);
+  const suggestionsScroll = useRef<ScrollView>(null);
+  const reduced = useReducedMotion();
   const firstViewRef = useRef(false);
 
   const visited = useMemo(
@@ -235,6 +239,9 @@ export default function HomeD() {
   const holidays = useHolidayEvents();
   const holidayPick = holidays.status === "ready" ? holidayEditorialPick(holidays.events) : undefined;
   const holidayTileOnHome = holidays.enabled && holidays.events.length > 0;
+  const holidayPosters = betaHome && holidayTileOnHome && holidays.status === "ready"
+    ? homeHolidayPosters(holidays.events) : [];
+  const showHolidayLead = holidayPosters.length > 0;
   const wrappedOnHome = !holidays.enabled && wrappedEnabled && isWrappedSeason() && wrappedHidden === false && wrappedYearSpawts.tables > 0;
 
   // Événements & promos (0049/0050) — pastilles de cartes chargées par LOT :
@@ -286,6 +293,7 @@ export default function HomeD() {
       properties: { places_count: places.length },
     });
     void reload();
+    if (betaHome && holidays.enabled) holidays.retry();
     setEditorialRefresh((n) => n + 1);
     if (ambiancesOn) setChipNow(new Date());
   };
@@ -386,6 +394,7 @@ export default function HomeD() {
             >
               <MotionView preset="fade" replayKey={visits[mode] ?? 0} style={{ flex: 1 }}>
               <ScrollView
+                ref={mode === "suggestions" ? suggestionsScroll : undefined}
                 nestedScrollEnabled
                 testID={`home-scroll-${mode}`}
                 refreshControl={
@@ -406,6 +415,17 @@ export default function HomeD() {
                       : theme.colors.surface.subtle,
                 }}
               >
+                {mode === "suggestions" && showHolidayLead ? (
+                  <View onLayout={e => setLeadHeight(Math.ceil(e.nativeEvent.layout.height))}>
+                    <HomeHolidayLead events={holidayPosters} panelHeight={panelHeight}
+                      onOpen={(id, day) => router.push({ pathname: "/fetes/[id]", params: { id, day } } as never)}
+                      onAgenda={day => router.push({ pathname: "/fetes", params: { day, view: "list" } } as never)}
+                      onPlaces={ranked.length > 0 ? () => suggestionsScroll.current?.scrollTo({
+                        y: leadHeight, animated: !reduced,
+                      }) : undefined}
+                    />
+                  </View>
+                ) : null}
                 {/* En-tête de la maquette : titre vert à point doré, phrase, une pose de Moka par mode.
                     Le mode Rapide pose le sien dans RapideContent, au-dessus de sa pile. */}
                 {mode !== "rapide" && mode !== "spawters" && !(mode === "suggestions" && shortEdition && !zero && ranked.length > 0) ? (
@@ -478,7 +498,7 @@ export default function HomeD() {
                       hasGps={position.source === "gps"}
                       activity={activity}
                       placement={placement}
-                      availableHeight={panelHeight - editorialTop}
+                      availableHeight={panelHeight - Math.max(0, editorialTop - (showHolidayLead ? leadHeight : 0))}
                       buttonOnly={betaHome}
                       onImpression={(item, position) =>
                         track({
@@ -493,7 +513,7 @@ export default function HomeD() {
                     />)}
                     </View>}
                     {selectedMode === "suggestions" ? <AndroidGuetDisclosure placement="home" /> : null}
-                    {betaHome ? holidayTile ?? eventsWeek : null}
+                    {betaHome && !showHolidayLead ? holidayTile ?? eventsWeek : null}
                     {betaHome && !zero ? <OutingDiscovery buttonOnly ranked={shown} onOpen={onUnePress}
                       hasGps={position.source==="gps"} refreshKey={editorialRefresh}/> : null}
                     <MokaGuide />

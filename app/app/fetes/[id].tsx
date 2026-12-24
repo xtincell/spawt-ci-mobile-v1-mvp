@@ -8,10 +8,11 @@ import * as Crypto from "expo-crypto";
 import { HolidayButton, HolidayEventPhoto, holidayDateLabel, holidayTimeLabel, useHolidayPrice } from "../../src/components/HolidayCalendar";
 import { PosterAction } from "../../src/components/fetes/Affiche";
 import { EventPlace } from "../../src/components/fetes/EventPlace";
+import { EventSource, eventSourceLink } from "../../src/components/fetes/EventSource";
 import { Ico } from "../../src/components/primitives/Ico";
 import { print } from "../../src/components/place/EditorialPlace";
 import { PlaceReviews } from "../../src/components/PlaceReviews";
-import { availableHolidayDays, holidayDay, HOLIDAY_YEAR } from "../../src/lib/holiday-season";
+import { availableHolidayDays, holidayDay, HOLIDAY_YEAR, sessionClock } from "../../src/lib/holiday-season";
 import { useHolidayEvents } from "../../src/store/holiday-events-store";
 import { useOutings } from "../../src/store/outings-store";
 import { useTheme } from "../../src/theme/ThemeProvider";
@@ -31,7 +32,7 @@ export default function HolidayEventScreen() {
   const event = events.find((item) => item.id === id);
   const price = useHolidayPrice(event);
   const list = snapshot.lists.find((item) => item.holiday_season === HOLIDAY_YEAR);
-  const saved = snapshot.items.find((item) => item.list_id === list?.id && item.event_id === id);
+  const saved = event?.program ? undefined : snapshot.items.find((item) => item.list_id === list?.id && item.event_id === id);
   const savedDay = saved?.event_selected_on ?? (saved?.event_starts_at ? holidayDay(saved.event_starts_at) : null);
   const today = holidayDay(new Date());
   const days = useMemo(() => {
@@ -44,7 +45,7 @@ export default function HolidayEventScreen() {
   const selectedDay = [requestedDay, savedDay]
     .find((value): value is string => !!value && days.includes(value)) ?? days[0];
   const canSave = !!selectedDay && !!event && canPlan({ ...event, source: "holiday" }, selectedDay) && !staleDay;
-  const canToggle = !staleDay && (canSave || !!saved);
+  const canToggle = !event?.program && !staleDay && (canSave || !!saved);
   const changeDay = !!saved && canSave && selectedDay !== savedDay;
   const savedHere = !!saved && selectedDay === savedDay;
   const saveLabel = t(saving ? "holidays.saving" : changeDay ? "holidays.change_day" : saved ? "holidays.saved_action" : "holidays.save");
@@ -63,7 +64,8 @@ export default function HolidayEventScreen() {
   const caption = { ...typography.preset.small, color: colors.text.secondary };
   const body = { ...typography.preset.body, color: colors.text.primary };
   const title = { ...typography.preset.h3, color: colors.text.primary };
-  const lookup = event ? [event.places.name, event.places.neighborhood, event.places.city].filter(Boolean).join(", ") : "";
+  const lookup = event ? [...new Set([event.places.name, event.places.neighborhood, event.commune, event.places.city]
+    .filter(Boolean))].join(", ") : "";
   const back = () => router.canGoBack() ? router.back() : router.replace("/fetes" as never);
 
   async function openLink(url: string) {
@@ -72,7 +74,7 @@ export default function HolidayEventScreen() {
   }
 
   async function toggleSaved() {
-    if (!event || saving || !canToggle) return;
+    if (!event || event.program || !event.place_id || saving || !canToggle) return;
     const removing = !!saved && !changeDay;
     setSaving(true);
     try {
@@ -122,7 +124,7 @@ export default function HolidayEventScreen() {
                       disabled={saving} onPress={() => void toggleSaved()}
                       style={({ pressed }) => ({ maxWidth: "100%", opacity: pressed || saving ? .7 : 1 })}>
                       <PosterAction label={saveLabel} />
-                    </MotionPressable> :
+                    </MotionPressable> : event.program && canSave ? null :
                       <MotionPressable accessibilityRole="button" onPress={() => router.push("/fetes" as never)}
                         style={({ pressed }) => ({ maxWidth: "100%", opacity: pressed ? .7 : 1 })}>
                         <PosterAction label={t("holidays.open")} />
@@ -133,21 +135,7 @@ export default function HolidayEventScreen() {
               </View>
             </View>
             <View style={{ padding: spacing.base, gap: spacing.base }}>
-              <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.subtle }}>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.xs }}>
-                  <Text style={title}>{price}</Text>
-                  <Text style={{ ...typography.preset.caption, color: colors.brand.deep }}>
-                    {t("holidays.verified", { date: holidayDateLabel(event.verified_at) })}
-                  </Text>
-                </View>
-                {event.source.startsWith("https://") ? (
-                  <MotionPressable accessibilityRole="link" onPress={() => void openLink(event.source)}
-                    style={{ alignSelf: "flex-start", justifyContent: "center", minHeight: 44 }}>
-                    <Text style={{ ...caption, color: colors.brand.deep, textDecorationLine: "underline" }}>{t("holidays.open_source")}</Text>
-                  </MotionPressable>
-                ) : <Text style={caption}>{event.source}</Text>}
-                {event.child_xof != null ? <Text style={caption}>{t("holidays.child_price", { price: event.child_xof.toLocaleString("fr-CI") })}</Text> : null}
-              </View>
+              <EventSource event={event} open={openLink} />
               {status === "offline" ? (
                 <Text style={caption}>{fetchedAt ? t("holidays.offline_since", { date: holidayTimeLabel(new Date(fetchedAt).toISOString()) }) : t("holidays.offline")}</Text>
               ) : null}
@@ -169,14 +157,16 @@ export default function HolidayEventScreen() {
                 <Action primary icon="calendar" label={t("vacancesPlus.plan")}
                   onPress={() => router.push({ pathname: "/vacances", params: { eventId: event.id, day: selectedDay } } as never)} />
                 <Action label={t("vacancesPlus.invite")} onPress={() => {
-                  const date = selectedDay === holidayDay(event.starts_at) ? holidayTimeLabel(event.starts_at) :
+                  const date = sessionClock(event, selectedDay) ? holidayTimeLabel(event.starts_at) :
                     holidayDateLabel(selectedDay) + " · " + t("vacancesPlus.unknownTime");
-                  const message = t("vacancesPlus.invitation", { title: event.title, date, place: lookup, price }) +
-                    (event.source.startsWith("https://") ? "\n" + event.source : "");
+                  const source = eventSourceLink(event.source);
+                  const message = [t("vacancesPlus.invitation", { title: event.title, date, place: lookup, price }),
+                    event.status === "tentative" ? t("vacancesPlus.warn.tentative") : null,
+                    source?.url ?? event.source_label].filter(Boolean).join("\n");
                   void Share.share({ message }).catch(() => Alert.alert(t("holidays.link_failed")));
                 }} />
               </View> : null}
-              <TraceAdn kind="event" id={event.id} />
+              {!event.program ? <TraceAdn kind="event" id={event.id} /> : null}
               {savedDay && saved && (changeDay || !days.includes(savedDay)) ? (
                 <Text style={caption}>{t("holidays.saved_on", { day: holidayDateLabel(savedDay) })}</Text>
               ) : null}
@@ -194,7 +184,9 @@ export default function HolidayEventScreen() {
                 </View>
               ) : null}
               <Text accessibilityRole="header" style={title}>{t("holidays.in_practice")}</Text>
-              {event.ends_at ? <Text style={caption}>{t("holidays.until", { end: holidayTimeLabel(event.ends_at) })}</Text> : null}
+              {event.ends_at && (!event.program || event.multiple_days) ? <Text style={caption}>{t("holidays.until", {
+                end: event.program ? holidayDateLabel(event.ends_at) : holidayTimeLabel(event.ends_at),
+              })}</Text> : null}
               <View style={{ flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
                 {phone && /^\+?\d{6,15}$/.test(phone) ? (
                   <HolidayButton onPress={() => void openLink(`tel:${phone}`)}>{t("holidays.call")}</HolidayButton>
@@ -204,14 +196,14 @@ export default function HolidayEventScreen() {
                     {t("holidays.directions")}
                   </HolidayButton>
                 ) : null}
-                {canSave && event.booking_url && event.status === "confirmed" && status === "ready" ? (
+                {!event.program && canSave && event.booking_url && event.status === "confirmed" && status === "ready" ? (
                   <HolidayButton onPress={() => void openLink(event.booking_url!)}>{t("holidays.book")}</HolidayButton>
                 ) : null}
-                <HolidayButton onPress={openPlace}>
+                {event.place_id ? <HolidayButton onPress={openPlace}>
                   {t("holidays.place")}
-                </HolidayButton>
+                </HolidayButton> : null}
               </View>
-              <PlaceReviews placeId={event.place_id} limit={2} compact onSeeAll={openReviews} />
+              {event.place_id ? <PlaceReviews placeId={event.place_id} limit={2} compact onSeeAll={openReviews} /> : null}
             </View>
           </>
         ) : (

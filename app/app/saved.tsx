@@ -37,7 +37,7 @@ function votePlaces(items: PersonalListItem[], dishes: MenuItem[], holidays: Ret
       const event = holidays.events.find(e => e.id === item.event_id);
       const day = item.event_selected_on ?? (item.event_starts_at ? holidayDay(item.event_starts_at) : null);
       // Les événements annulés, complets ou replanifiés restent lisibles dans la liste.
-      if (event?.status !== "confirmed" || !day || day < holidayDay(new Date())
+      if (event?.status !== "confirmed" || event.program || !event.place_id || !day || day < holidayDay(new Date())
         || Date.parse(event.ends_at ?? event.starts_at) <= Date.now()
         || holidaySelectionChanged(event, day, item.event_starts_at)
         || (item.event_place_id && item.event_place_id !== event.place_id)) continue;
@@ -171,7 +171,7 @@ export default function SavedScreen() {
       {!adding && hasItems && <MotionView preset="fade" replayKey={selected ?? "all"} style={{ gap: 16 }}>
         {savedEvents.length > 0 ? <Text accessibilityRole="header" style={sectionTitle}>{t("holidays.saved_events")}</Text> : null}
         {savedEvents.map(event => {
-          const current = holidays.events.find(row => row.id === event.event_id);
+          const current = holidays.events.find(row => !row.program && row.id === event.event_id);
           const day = event.event_selected_on ?? (event.event_starts_at ? holidayDay(event.event_starts_at) : null);
           const date = !day ? null : event.event_starts_at && holidayDay(event.event_starts_at) === day
             ? holidayTimeLabel(event.event_starts_at) : holidayDateLabel(day);

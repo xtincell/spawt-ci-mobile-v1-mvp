@@ -1,11 +1,11 @@
 import { MotionPressable, useReducedMotion } from "../motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { Affiche, CalendarLine, PosterAction, sessionClock } from "./fetes/Affiche";
+import { Affiche, CalendarLine, PosterAction } from "./fetes/Affiche";
 import { Ico } from "./primitives/Ico";
 import { print } from "./place/EditorialPlace";
 import { useTranslation } from "react-i18next";
-import { entryPrice, eventSpansDay, HOLIDAY_DAYS, HOLIDAY_PERIODS, holidayDay, isHolidayFeatured, type HolidayEvent } from "../lib/holiday-season";
+import { displayHolidayDay, entryPrice, eventSpansDay, HOLIDAY_DAYS, HOLIDAY_PERIODS, holidayDay, isHolidayFeatured, sessionClock, type HolidayEvent } from "../lib/holiday-season";
 import { formatXofAmount } from "../lib/format-price";
 import { useTheme } from "../theme/ThemeProvider";
 import { CatMark } from "./brand/CatMark";
@@ -93,7 +93,7 @@ function HolidayMomentStrip({ day, events, onPeriodDay }: {
     <View style={{ flexDirection: "row", gap: spacing.xs }}>
       {HOLIDAY_PERIODS.map(item => {
         const count = events.filter(event => holidayDay(event.starts_at) <= item.end
-          && holidayDay(event.ends_at ?? event.starts_at) >= item.start).length;
+          && (holidayDay(event.starts_at) >= item.start || eventSpansDay(event, item.start))).length;
         const selected = item === period;
         const ink = selected ? colors.text.primary : colors.text.inverse;
         return (
@@ -188,7 +188,7 @@ export function HolidayEventPhoto({ event, height, day, header, action, full = f
 }) {
   const price = useDisplayPrice(event);
   return <Affiche event={event} header={header} full={full} height={height}
-    action={action} day={day ?? holidayDay(event.starts_at)} price={price} />;
+    action={action} day={day ?? displayHolidayDay(event)} price={price} />;
 }
 
 export function HolidayEventCard({ event, onOpen, height = 176, day, agenda = false, buttonOnly = false, showAction = false }: {
@@ -205,8 +205,8 @@ export function HolidayEventCard({ event, onOpen, height = 176, day, agenda = fa
   const price = useDisplayPrice(event);
   const fullPrice = useHolidayPrice(event);
   const kind = t("holidays.kind." + event.kind);
-  const when = day ?? holidayDay(event.starts_at);
-  const time = sessionClock(event.starts_at, when);
+  const when = day ?? displayHolidayDay(event);
+  const time = sessionClock(event, when);
   const moment = time ? holidayTimeLabel(event.starts_at) :
     holidayDateLabel(when) + " · " + t("vacancesPlus.unknownTime");
   const status = t("holidays.status." + event.status);

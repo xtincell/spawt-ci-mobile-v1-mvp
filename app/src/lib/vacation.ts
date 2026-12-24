@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { SpawtCheckin } from "../types/spawt";
-import { HOLIDAY_DAYS, HOLIDAY_END, HOLIDAY_START, holidayDay, isHolidaySeason, type HolidayEvent } from "./holiday-season";
+import { HOLIDAY_DAYS, HOLIDAY_END, HOLIDAY_START, holidayDay, isHolidaySeason, isSessionCurrent, sessionClock, type HolidayEvent } from "./holiday-season";
 import { journalEntry } from "./tasting";
 import { formatXofAmount } from "./format-price";
 import type { Announcement } from "./announcements";
@@ -50,7 +50,8 @@ export function newActivity(id: string, day: string): Activity {
 }
 
 export type EventIdea = Pick<HolidayEvent, "id" | "title" | "place_id" | "starts_at" | "ends_at" | "adult_xof" |
-  "child_xof" | "status" | "places"> & { source: "holiday" | "event"; image_url?: string | null };
+  "child_xof" | "status" | "places" | "program" | "time_known" | "multiple_days" | "price_label"> &
+  { source: "holiday" | "event"; image_url?: string | null };
 
 /** Dans le Fil, le répertoire est publié par lots. Garder chaque ligne et
  * sa source sans déduire une date, une adresse ou un tarif de son libellé. */
@@ -71,6 +72,10 @@ export const searchable = (s: string) =>
 
 export function eventDays(event: EventIdea): string[] {
   const first = holidayDay(event.starts_at);
+  if (event.program) {
+    const last = event.multiple_days && event.ends_at ? holidayDay(event.ends_at) : first;
+    return HOLIDAY_DAYS.filter(day => first <= day && day <= last);
+  }
   // Une soirée qui se poursuit après minuit conserve un seul créneau.
   if (!event.ends_at || Date.parse(event.ends_at) - Date.parse(event.starts_at) < DAY) return [first];
   return listDays(first, holidayDay(event.ends_at));
@@ -78,22 +83,29 @@ export function eventDays(event: EventIdea): string[] {
 
 export function canPlan(event: EventIdea, day: string, now = new Date()) {
   return (event.status === "confirmed" || event.status === "tentative") &&
-    eventDays(event).includes(day) && day >= holidayDay(now) && Date.parse(event.ends_at ?? event.starts_at) >= now.getTime();
+    eventDays(event).includes(day) && day >= holidayDay(now) && isSessionCurrent(event, now);
 }
 
 export function fromEvent(id: string, event: EventIdea, day: string): Activity {
-  return { ...newActivity(id, day), source: event.source, sourceId: event.id, title: event.title.slice(0, 180),
-    time: holidayDay(event.starts_at) === day ? new Date(event.starts_at).toISOString().slice(11, 16) : null,
-    placeId: event.place_id, place: event.places.name.slice(0, 180),
+  const activity = { ...newActivity(id, day), sourceId: event.id, title: event.title.slice(0, 180),
+    time: sessionClock(event, day), placeId: event.place_id, place: event.places.name.slice(0, 180) };
+  // Le programme peut être consulté à nouveau depuis le carnet, sans émettre de billet.
+  if (event.program) return activity;
+  return { ...activity, source: event.source,
     ticket: { startsAt: event.starts_at, endsAt: event.ends_at ?? null, adult: event.adult_xof ?? null,
       child: event.child_xof ?? null, tentative: event.status === "tentative" } };
 }
 
 export function eventWarning(item: Activity, events: EventIdea[], now = new Date()) {
-  if (!item.ticket || item.day < holidayDay(now)) return null;
-  const current = events.find(e => e.id === item.sourceId && e.source === item.source);
+  const program = item.source === "personal" && !!item.sourceId;
+  if ((!item.ticket && !program) || item.day < holidayDay(now)) return null;
+  const current = events.find(e => e.id === item.sourceId && (program ? e.program : e.source === item.source));
   if (!current) return "unverified";
   if (current.status === "cancelled" || current.status === "sold_out") return current.status;
+  if (!item.ticket) {
+    if (!eventDays(current).includes(item.day)) return "unverified";
+    return current.status === "tentative" ? "tentative" : null;
+  }
   const { startsAt, endsAt, adult, child } = item.ticket;
   if (Date.parse(current.starts_at) !== Date.parse(startsAt) ||
     (current.ends_at ? Date.parse(current.ends_at) : null) !== (endsAt ? Date.parse(endsAt) : null) ||
@@ -125,7 +137,8 @@ export function scheduleConflict(item: Activity, others: readonly Activity[]) {
 
 export function putActivity(plan: Vacation, item: Activity): Vacation {
   const rest = plan.items.filter(i => i.id !== item.id);
-  if (item.ticket && rest.some(a => a.source === item.source && a.sourceId === item.sourceId && a.day === item.day)) {
+  if ((item.ticket || (item.source === "personal" && item.sourceId)) &&
+    rest.some(a => a.source === item.source && a.sourceId === item.sourceId && a.day === item.day)) {
     throw new Error("duplicate_session");
   }
   return vacationSchema.parse({ ...plan, items: [...rest, item].sort((a, b) =>

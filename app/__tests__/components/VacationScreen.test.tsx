@@ -154,6 +154,21 @@ it("ne substitue pas une autre date à un lien périmé", async () => {
   expect(mockSave).not.toHaveBeenCalled();
 });
 
+it.each([true, false])("propose une activité personnelle modifiable et sans billet, heure connue %s", async known => {
+  mockParams = { day: "2026-12-25", eventId: "one" };
+  mockEvents = [{ ...event, program: true, place_id: null, time_known: known, status: "tentative" }];
+  await mount();
+  expect(mockSave).not.toHaveBeenCalled();
+  expect(JSON.stringify(screen.toJSON())).toContain("vacancesPlus.warn.tentative");
+  await field("trip-name", "Mon brunch");
+  await save();
+  expect(mockPlan.items).toMatchObject([{ day: "2026-12-25", time: known ? "11:30" : null,
+    title: "Mon brunch", place: "Le lieu", placeId: null, source: "personal", sourceId: event.id,
+    ticket: null, booking: "none" }]);
+  await tap("details");
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/fetes/[id]", params: { id: "one", day: "2026-12-25" } });
+});
+
 it("ne propose aucune séance complète, puis ouvre le détail et planifie une idée disponible", async () => {
   mockParams = { tab: "ideas" };
   mockEvents = [event, { ...event, id: "deux", status: "sold_out" }];
